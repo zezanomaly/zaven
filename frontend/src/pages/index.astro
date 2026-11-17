@@ -154,25 +154,37 @@ const heroDarkBg = (typeof storefrontContent?.hero?.background_image_dark === 's
   import { SessionManager } from '../lib/session';
   import { DemoStorage } from '../lib/demo-storage';
 
-  function hydrateDemoStorefront() {
-    if (typeof window === 'undefined' || !SessionManager.isDemoActive()) return;
+  async function hydrateStorefront() {
+    if (typeof window === 'undefined') return;
 
     try {
-      const demoContent = DemoStorage.getStorefrontContent();
-      if (!demoContent) return;
+      let liveContent: any = null;
+      if (SessionManager.isDemoActive()) {
+        liveContent = DemoStorage.getStorefrontContent();
+      } else {
+        try {
+          const res = await fetch('/v1/storefront?t=' + Date.now(), { cache: 'no-store' });
+          if (res.ok) {
+            liveContent = await res.json();
+          }
+        } catch {
+          // Fallback al HTML estático renderizado
+        }
+      }
+      if (!liveContent) return;
 
-      if (demoContent.hero) {
+      if (liveContent.hero) {
         const lightLayer = document.querySelector<HTMLElement>('.hero__bg-layer--light');
         const darkLayer = document.querySelector<HTMLElement>('.hero__bg-layer--dark');
         const defaultLight = '/images/hero/hero-bg-default-light.webp';
         const defaultDark = '/images/hero/hero-bg-default-dark.webp';
 
-        const rawLight = demoContent.hero.background_image_light;
+        const rawLight = liveContent.hero.background_image_light;
         const lightUrl = typeof rawLight === 'string' && rawLight.trim()
           ? rawLight.trim()
           : (typeof rawLight === 'object' && rawLight !== null ? (rawLight.url || rawLight.public_url || defaultLight) : defaultLight);
 
-        const rawDark = demoContent.hero.background_image_dark;
+        const rawDark = liveContent.hero.background_image_dark;
         const darkUrl = typeof rawDark === 'string' && rawDark.trim()
           ? rawDark.trim()
           : (typeof rawDark === 'object' && rawDark !== null ? (rawDark.url || rawDark.public_url || defaultDark) : defaultDark);
@@ -181,36 +193,36 @@ const heroDarkBg = (typeof storefrontContent?.hero?.background_image_dark === 's
         if (darkLayer && darkUrl) darkLayer.style.backgroundImage = `url('${darkUrl}')`;
 
         const titleEl = document.getElementById('hero-title');
-        if (titleEl && demoContent.hero.title) titleEl.textContent = demoContent.hero.title;
+        if (titleEl && liveContent.hero.title) titleEl.textContent = liveContent.hero.title;
 
         const badgeEl = document.querySelector<HTMLElement>('.hero-badge');
-        if (badgeEl && demoContent.hero.badge) badgeEl.textContent = demoContent.hero.badge;
+        if (badgeEl && liveContent.hero.badge) badgeEl.textContent = liveContent.hero.badge;
 
         const leadEl = document.querySelector<HTMLElement>('.hero-lead');
-        if (leadEl && demoContent.hero.lead) leadEl.textContent = demoContent.hero.lead;
+        if (leadEl && liveContent.hero.lead) leadEl.textContent = liveContent.hero.lead;
 
         const ctaBtn = document.getElementById('hero-cta-btn');
         if (ctaBtn) {
-          if (demoContent.hero.cta_destination) ctaBtn.setAttribute('href', demoContent.hero.cta_destination);
+          if (liveContent.hero.cta_destination) ctaBtn.setAttribute('href', liveContent.hero.cta_destination);
           const ctaSpan = ctaBtn.querySelector('span');
-          if (ctaSpan && demoContent.hero.cta_text) ctaSpan.textContent = demoContent.hero.cta_text;
+          if (ctaSpan && liveContent.hero.cta_text) ctaSpan.textContent = liveContent.hero.cta_text;
         }
 
         const coverImg = document.querySelector<HTMLImageElement>('.image-frame .hero-image img, .image-frame img');
-        const fallbackCover = demoContent.hero.cover_image?.public_url || demoContent.hero.cover_image?.url;
+        const fallbackCover = liveContent.hero.cover_image?.public_url || liveContent.hero.cover_image?.url;
         if (coverImg && fallbackCover) {
           coverImg.src = fallbackCover;
-          if (demoContent.hero.cover_image?.alt_text) coverImg.alt = demoContent.hero.cover_image.alt_text;
+          if (liveContent.hero.cover_image?.alt_text) coverImg.alt = liveContent.hero.cover_image.alt_text;
         }
 
         const lightCoverImg = document.querySelector<HTMLImageElement>('.hero-cover-layer--light img');
         const darkCoverImg = document.querySelector<HTMLImageElement>('.hero-cover-layer--dark img');
-        const rawCoverLight = demoContent.hero.cover_image_light;
+        const rawCoverLight = liveContent.hero.cover_image_light;
         const lightCoverUrl = typeof rawCoverLight === 'string' && rawCoverLight.trim()
           ? rawCoverLight.trim()
           : (typeof rawCoverLight === 'object' && rawCoverLight !== null ? (rawCoverLight.url || rawCoverLight.public_url || fallbackCover) : fallbackCover);
 
-        const rawCoverDark = demoContent.hero.cover_image_dark;
+        const rawCoverDark = liveContent.hero.cover_image_dark;
         const darkCoverUrl = typeof rawCoverDark === 'string' && rawCoverDark.trim()
           ? rawCoverDark.trim()
           : (typeof rawCoverDark === 'object' && rawCoverDark !== null ? (rawCoverDark.url || rawCoverDark.public_url || fallbackCover) : fallbackCover);
@@ -219,14 +231,14 @@ const heroDarkBg = (typeof storefrontContent?.hero?.background_image_dark === 's
         if (darkCoverImg && darkCoverUrl) darkCoverImg.src = darkCoverUrl;
       }
 
-      if (demoContent.branding) {
+      if (liveContent.branding) {
         const logoDark = document.querySelector<HTMLImageElement>('.brand-isologo.isologo-negativo');
         const logoLight = document.querySelector<HTMLImageElement>('.brand-isologo.isologo-positivo');
-        if (logoDark && demoContent.branding.header_logo_dark?.public_url) {
-          logoDark.src = demoContent.branding.header_logo_dark.public_url;
+        if (logoDark && liveContent.branding.header_logo_dark?.public_url) {
+          logoDark.src = liveContent.branding.header_logo_dark.public_url;
         }
-        if (logoLight && demoContent.branding.header_logo_light?.public_url) {
-          logoLight.src = demoContent.branding.header_logo_light.public_url;
+        if (logoLight && liveContent.branding.header_logo_light?.public_url) {
+          logoLight.src = liveContent.branding.header_logo_light.public_url;
         }
       }
 
@@ -249,28 +261,28 @@ const heroDarkBg = (typeof storefrontContent?.hero?.background_image_dark === 's
         if (dark) dark.style.backgroundImage = darkUrl ? `url('${darkUrl}')` : '';
       };
 
-      hydrateThemeBg('#tagline-reveal', demoContent.tagline);
-      hydrateThemeBg('#beneficios-showcase', demoContent.benefits);
-      hydrateThemeBg('#como-funciona-showcase', demoContent.how_it_works);
-      hydrateThemeBg('#social-proof-showcase', demoContent.social_proof);
-      hydrateThemeBg('#faq-showcase', demoContent.faq);
-      hydrateThemeBg('.final-cta-section-card', demoContent.final_cta);
+      hydrateThemeBg('#tagline-reveal', liveContent.tagline);
+      hydrateThemeBg('#beneficios-showcase', liveContent.benefits);
+      hydrateThemeBg('#como-funciona-showcase', liveContent.how_it_works);
+      hydrateThemeBg('#social-proof-showcase', liveContent.social_proof);
+      hydrateThemeBg('#faq-showcase', liveContent.faq);
+      hydrateThemeBg('.final-cta-section-card', liveContent.final_cta);
 
-      if (demoContent.tagline) {
+      if (liveContent.tagline) {
         const taglineVis = document.querySelector<HTMLElement>('.tagline-quote');
         const taglineHidden = document.querySelector<HTMLElement>('#tagline-reveal .visually-hidden');
-        if (demoContent.tagline.quote) {
-          if (taglineHidden) taglineHidden.textContent = demoContent.tagline.quote;
+        if (liveContent.tagline.quote) {
+          if (taglineHidden) taglineHidden.textContent = liveContent.tagline.quote;
           if (taglineVis) {
-            const words = demoContent.tagline.quote.split(/\s+/).filter(Boolean);
+            const words = liveContent.tagline.quote.split(/\s+/).filter(Boolean);
             taglineVis.innerHTML = words.map((w: string, i: number) =>
               `<span class="reveal-word" data-word-index="${i}" style="--word-index: ${i}; --total-words: ${words.length}; opacity: 1;">${w}&nbsp;</span>`
             ).join('');
           }
         }
         const labelEl = document.querySelector<HTMLElement>('.tagline-label');
-        if (labelEl && demoContent.tagline.label) {
-          labelEl.textContent = demoContent.tagline.label;
+        if (labelEl && liveContent.tagline.label) {
+          labelEl.textContent = liveContent.tagline.label;
         }
       }
     } catch {
@@ -339,11 +351,11 @@ const heroDarkBg = (typeof storefrontContent?.hero?.background_image_dark === 's
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
-      hydrateDemoStorefront();
+      hydrateStorefront();
       setupTelemetry();
     });
   } else {
-    hydrateDemoStorefront();
+    hydrateStorefront();
     setupTelemetry();
   }
 </script>
