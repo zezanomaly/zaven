@@ -41,8 +41,8 @@ const twitterCard = resolveTwitterCardType(pathname);
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Content Security Policy (FR-003: Autorización de entrega CDN Cloudinary y backend local) -->
-    <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: https://res.cloudinary.com http://localhost:8000 http://127.0.0.1:8000;" />
+    <!-- Content Security Policy (FR-003: Autorización de entrega CDN Cloudinary y backend local / producción) -->
+    <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: https://res.cloudinary.com https://*.railway.app https://*.up.railway.app http://localhost:8000 http://127.0.0.1:8000;" />
     <link rel="icon" type="image/svg+xml" href="/assets/isologo-negativo.svg" />
 
     <!-- Anti-FOUC: Inicialización síncrona temprana de tema antes de renderizar el DOM (FR-006, SC-002) -->

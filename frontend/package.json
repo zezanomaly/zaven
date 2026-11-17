@@ -13,8 +13,7 @@
   },
   "dependencies": {
     "astro": "^5.0.0",
-    "three": "^0.170.0",
-    "zaven-workspace": "file:.."
+    "three": "^0.170.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
