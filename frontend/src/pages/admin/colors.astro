@@ -1,0 +1,198 @@
+---
+// frontend/src/pages/admin/colors.astro
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminPageHeader from '../../components/admin/AdminPageHeader.astro';
+import AdminCard from '../../components/admin/AdminCard.astro';
+import AdminButton from '../../components/admin/AdminButton.astro';
+import AdminAlert from '../../components/admin/AdminAlert.astro';
+import AdminTable from '../../components/admin/AdminTable.astro';
+import ModalDialog from '../../components/ModalDialog.astro';
+---
+
+<AdminLayout title="Catálogo de Colores" activePath="/admin/colors">
+  <div class="colors-page">
+    <AdminPageHeader
+      title="CATÁLOGO DE COLORES"
+      description="Administración centralizada de tonalidades y códigos cromáticos para variantes de prendas y galería multimedia."
+    >
+      <AdminButton id="btn-new-color" variant="primary" data-tooltip="Registrar un nuevo color en el catálogo">
+        + Nuevo Color
+      </AdminButton>
+    </AdminPageHeader>
+
+    <!-- Banner de Notificación / Error -->
+    <AdminAlert id="colors-error" type="error" hidden={true}>
+      <span>No fue posible sincronizar el catálogo de colores.</span>
+      <AdminButton slot="action" id="btn-retry-colors" variant="secondary" size="sm">
+        Reintentar
+      </AdminButton>
+    </AdminAlert>
+
+    <!-- Card Principal con Filtros y Tabla -->
+    <AdminCard title="COLORES REGISTRADOS" subtitle="Colores disponibles para asociar a variantes de productos y material fotográfico.">
+      <div slot="header-action" class="colors-filter-bar">
+        <div class="filter-item">
+          <label for="search-colors" class="visually-hidden">Buscar color:</label>
+          <input
+            type="search"
+            id="search-colors"
+            placeholder="Buscar por código, nombre o HEX..."
+            class="form-input form-input-sm"
+            data-tooltip="Filtrar por código alfanumérico, nombre comercial o muestra HEX"
+          />
+        </div>
+        <div class="filter-item">
+          <label for="filter-status" class="visually-hidden">Estado:</label>
+          <select id="filter-status" class="form-select form-select-sm" data-tooltip="Filtrar colores por estado de vigencia">
+            <option value="all">Todos los estados</option>
+            <option value="active" selected>Activos</option>
+            <option value="inactive">Inactivos</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="colors-loading" class="colors-loading-state hidden">
+        <div class="skeleton-box" style="height: 60px; margin-bottom: 8px;"></div>
+        <div class="skeleton-box" style="height: 60px;"></div>
+      </div>
+
+      <AdminTable
+        id="table-colors"
+        ariaLabel="Catálogo maestro de colores"
+        headers={[
+          { label: 'Código (SKU)', sortKey: 'code' },
+          { label: 'Nombre Comercial', sortKey: 'name' },
+          'Muestra Cromática (HEX)',
+          'Estado',
+          { label: 'Acciones', align: 'right' }
+        ]}
+        tbodyId="colors-table-body"
+      >
+        <tr>
+          <td colspan="5" class="text-center py-6">
+            <div class="skeleton-box" style="height: 48px;"></div>
+          </td>
+        </tr>
+      </AdminTable>
+
+      <div id="colors-empty" class="empty-state hidden" style="text-align: center; padding: 3rem 1rem;">
+        <p style="color: var(--color-text-muted); font-size: 0.95rem; margin-bottom: 1rem;">No se encontraron colores que coincidan con los criterios de búsqueda.</p>
+        <AdminButton id="btn-empty-reset" variant="secondary" size="sm">Limpiar filtros</AdminButton>
+      </div>
+    </AdminCard>
+
+    <!-- Modal de Creación / Edición de Color -->
+    <ModalDialog id="modal-color" title="Nuevo Color">
+      <form id="form-color" class="color-form">
+        <div id="modal-color-error" class="alert alert-error hidden" style="margin-bottom: 1rem;"></div>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label for="input-color-code" class="form-label" style="display: block; font-weight: 600; margin-bottom: 0.25rem;">
+            Código Alfanumérico * <span style="font-size: 0.8rem; font-weight: 400; color: var(--color-text-muted);">(Inmutable tras su creación, 2 a 4 caracteres)</span>
+          </label>
+          <input
+            type="text"
+            id="input-color-code"
+            name="code"
+            class="form-input"
+            required
+            maxlength="4"
+            placeholder="Ej. LAV, NEG, MAR"
+            pattern="^[A-Za-z0-9]{2,4}$"
+            style="text-transform: uppercase; font-family: var(--font-family-mono);"
+          />
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label for="input-color-name" class="form-label" style="display: block; font-weight: 600; margin-bottom: 0.25rem;">
+            Nombre Comercial *
+          </label>
+          <input
+            type="text"
+            id="input-color-name"
+            name="name"
+            class="form-input"
+            required
+            maxlength="60"
+            placeholder="Ej. Lavanda Humo, Asfalto Negro"
+          />
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label for="input-color-hex" class="form-label" style="display: block; font-weight: 600; margin-bottom: 0.25rem;">
+            Valor Hexadecimal (HEX) *
+          </label>
+          <div style="display: flex; gap: 0.75rem; align-items: center;">
+            <input
+              type="color"
+              id="input-color-picker"
+              value="#111110"
+              style="width: 48px; height: 44px; padding: 2px; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); cursor: pointer; background: transparent;"
+              aria-label="Selector visual de color"
+            />
+            <input
+              type="text"
+              id="input-color-hex"
+              name="hex_code"
+              class="form-input"
+              required
+              maxlength="7"
+              placeholder="#111110"
+              pattern="^#?[0-9A-Fa-f]{6}$"
+              style="text-transform: uppercase; font-family: var(--font-family-mono); flex: 1;"
+            />
+          </div>
+        </div>
+
+        <div class="modal-footer" slot="footer">
+          <button type="button" id="btn-cancel-modal" class="btn btn-secondary" data-close-dialog="modal-color">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-save-color" class="btn btn-primary">
+            Guardar Color
+          </button>
+        </div>
+      </form>
+    </ModalDialog>
+  </div>
+</AdminLayout>
+
+<style>
+  .colors-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .colors-filter-bar {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .color-form {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .form-label {
+    color: var(--color-text-primary);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+</style>
+
+<script>
+  import { initColorsPage } from '../../scripts/colors';
+  initColorsPage();
+</script>

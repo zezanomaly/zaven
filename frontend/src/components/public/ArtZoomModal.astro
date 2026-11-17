@@ -1,0 +1,373 @@
+---
+interface Props {
+  imageSrc: string;
+  imageAlt: string;
+  artworkTitle?: string;
+}
+
+const { imageSrc, imageAlt, artworkTitle = 'Detalle de la Obra Gráfica' } = Astro.props;
+
+const cloudName = import.meta.env.PUBLIC_CLOUDINARY_CLOUD_NAME || 'zaven_cloudinary';
+const isCloudinaryActive = Boolean(cloudName && cloudName !== 'zaven_cloudinary');
+const apiBaseUrl = (import.meta.env.PUBLIC_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+
+// Optimización a alta resolución (>= 1600px) para Cloudinary o resolución local
+const highResSrc = imageSrc.startsWith('http')
+  ? (imageSrc.includes('res.cloudinary.com')
+      ? (isCloudinaryActive
+          ? imageSrc.replace(/\/image\/upload\/(?:[^\/]+\/)?/, '/image/upload/w_1600,h_1600,c_fit,f_auto,q_auto/')
+          : (imageSrc.includes('/zaven_cloudinary/')
+              ? `${apiBaseUrl}/media/${imageSrc.split('/image/upload/')[1]?.replace(/^(?:[a-z0-9_,]+)\//i, '').replace(/^\/+/, '')}`
+              : imageSrc))
+      : imageSrc)
+  : (imageSrc.startsWith('/') || imageSrc.startsWith('data:')
+      ? imageSrc
+      : (isCloudinaryActive
+          ? `https://res.cloudinary.com/${cloudName}/image/upload/w_1600,h_1600,c_fit,f_auto,q_auto/${imageSrc.replace(/^\/+/, '')}`
+          : `${apiBaseUrl}/media/${imageSrc.replace(/^\/+/, '')}`));
+---
+
+<div class="art-zoom-container">
+  <!-- Botón disparador / contenedor con lupa -->
+  <button
+    type="button"
+    id="open-art-zoom-btn"
+    class="art-zoom-trigger"
+    aria-haspopup="dialog"
+    aria-expanded="false"
+    aria-label={`Ampliar detalle de ilustración: ${artworkTitle}`}
+  >
+    <img
+      src={imageSrc}
+      alt={imageAlt}
+      class="trigger-thumbnail"
+      loading="lazy"
+      width="600"
+      height="600"
+      onerror="this.onerror=null; this.src='/assets/prototipo_zaven.jpeg';"
+    />
+    <span class="zoom-badge">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        <line x1="11" y1="8" x2="11" y2="14"></line>
+        <line x1="8" y1="11" x2="14" y2="11"></line>
+      </svg>
+      Ver en 2.0x (Detalle de Ilustración)
+    </span>
+  </button>
+
+  <!-- Diálogo modal a pantalla completa con soporte accesible WCAG -->
+  <dialog id="art-zoom-dialog" class="zoom-dialog" role="dialog" aria-modal="true" aria-labelledby="zoom-dialog-title">
+    <div class="zoom-dialog-inner">
+      <header class="zoom-header">
+        <div class="zoom-header-info">
+          <span class="zoom-tag">Alta Definición · 2.0x</span>
+          <h2 id="zoom-dialog-title" class="zoom-artwork-title">{artworkTitle}</h2>
+        </div>
+        <button
+          type="button"
+          id="close-art-zoom-btn"
+          class="zoom-close-btn"
+          aria-label="Cerrar visor de arte"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </header>
+
+      <!-- Lienzo interactivo con Pan & Zoom -->
+      <div id="zoom-canvas" class="zoom-canvas" role="region" aria-label="Lienzo de ampliación interactiva">
+        <img
+          id="zoom-high-res-img"
+          src={highResSrc}
+          alt={imageAlt}
+          class="zoom-img-interactive"
+          draggable="false"
+          onerror="this.onerror=null; this.src='/assets/prototipo_zaven.jpeg';"
+        />
+      </div>
+
+      <footer class="zoom-footer">
+        <span class="zoom-hint">Arrastra para desplazarte (&plusmn; pan) · Clic en la cruz o tecla Esc para cerrar</span>
+      </footer>
+    </div>
+  </dialog>
+</div>
+
+<style>
+  .art-zoom-container {
+    width: 100%;
+  }
+
+  .art-zoom-trigger {
+    display: block;
+    position: relative;
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md, 6px);
+    overflow: hidden;
+    cursor: zoom-in;
+    padding: 0;
+    aspect-ratio: 1 / 1;
+    transition: border-color var(--transition-fast, 150ms ease);
+  }
+
+  .art-zoom-trigger:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .trigger-thumbnail {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+  }
+
+  .art-zoom-trigger:hover .trigger-thumbnail {
+    transform: scale(1.02);
+  }
+
+  .zoom-badge {
+    position: absolute;
+    bottom: 0.75rem;
+    right: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.85rem;
+    background-color: var(--color-surface-overlay);
+    border: 1px solid var(--color-border-subtle);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: var(--radius-sm, 4px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Modal a pantalla completa */
+  .zoom-dialog {
+    border: none;
+    background-color: transparent;
+    padding: 0;
+    max-width: 100vw;
+    max-height: 100vh;
+    width: 100%;
+    height: 100%;
+  }
+
+  .zoom-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(8px);
+  }
+
+  .zoom-dialog-inner {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-surface-overlay);
+    color: var(--color-text-primary);
+    transition: background-color var(--transition-fast, 150ms ease);
+  }
+
+  .zoom-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-overlay);
+    z-index: 10;
+  }
+
+  .zoom-tag {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    background-color: var(--primitive-graphite);
+    color: var(--color-action);
+    padding: 3px 8px;
+    border-radius: var(--radius-xs, 3px);
+    width: fit-content;
+    margin-bottom: 4px;
+    letter-spacing: 0.1em;
+    display: block;
+  }
+
+  .zoom-artwork-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    margin: 0;
+  }
+
+  .zoom-close-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--min-touch-target, 44px);
+    min-height: var(--min-touch-target, 44px);
+    background: transparent;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm, 4px);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    transition: background-color var(--transition-fast, 150ms ease), border-color var(--transition-fast, 150ms ease);
+  }
+
+  .zoom-close-btn:hover {
+    background-color: var(--color-action-secondary-hover);
+    border-color: var(--color-field-border-focus);
+  }
+
+  .zoom-close-btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .zoom-canvas {
+    flex: 1 1 auto;
+    position: relative;
+    overflow: hidden;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    user-select: none;
+    background-color: var(--color-surface-sunken);
+  }
+
+  .zoom-canvas:active {
+    cursor: grabbing;
+  }
+
+  .zoom-img-interactive {
+    max-width: none;
+    width: auto;
+    height: auto;
+    min-width: 1600px;
+    transform-origin: center center;
+    transform: scale(1) translate(0px, 0px);
+    will-change: transform;
+    transition: transform 0.05s linear;
+  }
+
+  .zoom-footer {
+    padding: 0.75rem 1.5rem;
+    border-top: 1px solid var(--color-border-subtle);
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    background-color: var(--color-surface-overlay);
+  }
+
+  @media (max-width: 768px) {
+    .zoom-img-interactive {
+      min-width: 1200px;
+    }
+  }
+</style>
+
+<script>
+  function setupArtZoomModal() {
+    const trigger = document.getElementById('open-art-zoom-btn');
+    const dialog = document.getElementById('art-zoom-dialog') as HTMLDialogElement | null;
+    const closeBtn = document.getElementById('close-art-zoom-btn');
+    const canvas = document.getElementById('zoom-canvas');
+    const zoomImg = document.getElementById('zoom-high-res-img') as HTMLImageElement | null;
+
+    if (!trigger || !dialog || !closeBtn || !canvas || !zoomImg) return;
+
+    let isPanning = false;
+    let startX = 0;
+    let startY = 0;
+    let translateX = 0;
+    let translateY = 0;
+
+    trigger.addEventListener('click', () => {
+      dialog.showModal();
+      trigger.setAttribute('aria-expanded', 'true');
+      translateX = 0;
+      translateY = 0;
+      updateTransform();
+      closeBtn.focus();
+    });
+
+    const closeZoom = () => {
+      dialog.close();
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus();
+    };
+
+    closeBtn.addEventListener('click', closeZoom);
+
+    // Escape listener y Focus Trap (WCAG 2.1 AA)
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeZoom();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusable = dialog.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
+    function updateTransform() {
+      if (zoomImg) {
+        zoomImg.style.transform = `translate(${translateX}px, ${translateY}px)`;
+      }
+    }
+
+    // Pointer events para arrastre libre (pan)
+    canvas.addEventListener('pointerdown', (e) => {
+      isPanning = true;
+      startX = e.clientX - translateX;
+      startY = e.clientY - translateY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isPanning) return;
+      translateX = e.clientX - startX;
+      translateY = e.clientY - startY;
+      updateTransform();
+    });
+
+    const stopPan = (e: PointerEvent) => {
+      if (!isPanning) return;
+      isPanning = false;
+      try {
+        canvas.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+    };
+
+    canvas.addEventListener('pointerup', stopPan);
+    canvas.addEventListener('pointercancel', stopPan);
+  }
+
+  document.addEventListener('DOMContentLoaded', setupArtZoomModal);
+</script>

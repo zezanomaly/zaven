@@ -1,0 +1,103 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Public Storefront Hero API Contract
+  version: 1.0.0
+  description: >
+    Contrato público de entrega de contenido para la sección HERO del Storefront,
+    exponiendo concurrentemente las URLs de fondo para modo Light y modo Dark.
+paths:
+  /v1/storefront:
+    get:
+      summary: Obtener contenido dinámico completo del Storefront
+      description: Retorna la configuración publicada del Storefront incluyendo ambas URLs de fondo del HERO.
+      operationId: getPublicStorefrontContent
+      responses:
+        '200':
+          description: Contenido obtenido exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=60, s-maxage=300
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicStorefrontContentOut'
+        '503':
+          description: Servicio temporalmente degradado (el cliente debe recurrir al fallback estático local).
+
+components:
+  schemas:
+    MediaRef:
+      type: object
+      required:
+        - url
+      properties:
+        media_asset_id:
+          type: integer
+          nullable: true
+        url:
+          type: string
+          format: uri
+        alt_text:
+          type: string
+          nullable: true
+        is_decorative:
+          type: boolean
+          default: false
+
+    PublicHeroOut:
+      type: object
+      required:
+        - badge
+        - title
+        - lead
+        - cta_text
+        - cta_destination
+        - proof_strip_text
+        - cover_image
+        - background_image_light
+        - background_image_dark
+      properties:
+        badge:
+          type: string
+          example: Drop Inaugural · Edición Limitada
+        title:
+          type: string
+          example: Viste arte gráfico de autor sin uniformarte
+        lead:
+          type: string
+          example: Prendas de corte exclusivo en algodón de alto gramaje con ilustraciones originales.
+        cta_text:
+          type: string
+          example: EXPLORAR PIEZAS
+        cta_destination:
+          type: string
+          example: '#drop-activo'
+        proof_strip_text:
+          type: string
+          example: 100 unidades numeradas por referencia
+        cover_image:
+          $ref: '#/components/schemas/MediaRef'
+        background_image_light:
+          type: string
+          format: uri
+          description: URL garantizada de fondo para modo claro (personalizada o por defecto)
+          example: https://res.cloudinary.com/zaven/image/upload/v1/hero/hero-bg-light.webp
+        background_image_dark:
+          type: string
+          format: uri
+          description: URL garantizada de fondo para modo oscuro (personalizada o por defecto)
+          example: https://res.cloudinary.com/zaven/image/upload/v1/hero/hero-bg-dark.webp
+
+    PublicStorefrontContentOut:
+      type: object
+      required:
+        - hero
+        - updated_at
+      properties:
+        hero:
+          $ref: '#/components/schemas/PublicHeroOut'
+        updated_at:
+          type: string
+          format: date-time

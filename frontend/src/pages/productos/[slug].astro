@@ -1,0 +1,618 @@
+---
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import VariantSelector from '../../components/public/VariantSelector.astro';
+import SizeChartModal from '../../components/public/SizeChartModal.astro';
+import ArtZoomModal from '../../components/public/ArtZoomModal.astro';
+import CloudinaryImage from '../../components/common/CloudinaryImage.astro';
+import { publicApi } from '../../lib/public-api';
+import { formatCOP } from '../../lib/format';
+import { generateProductSchema } from '../../lib/seo';
+import type { ProductDetailOut } from '../../types/storefront';
+
+export async function getStaticPaths() {
+  try {
+    const products = await publicApi.getProducts();
+    if (products && products.length > 0) {
+      return products.map((p) => ({
+        params: { slug: p.slug },
+      }));
+    }
+  } catch (e) {
+    // Continuar con rutas fallback
+  }
+
+  return [
+    { params: { slug: 'camiseta-totem' } },
+    { params: { slug: 'camiseta-metamorfosis' } },
+    { params: { slug: 'camiseta-vortice' } },
+  ];
+}
+
+const { slug } = Astro.params;
+
+let product: ProductDetailOut;
+
+try {
+  product = await publicApi.getProductBySlug(slug!);
+} catch (e) {
+  // Datos fallback estáticos durante compilación
+  product = {
+    slug: slug || 'camiseta-totem',
+    code: 'ZAV-001',
+    name: 'Camiseta Tótem',
+    concept_summary: 'Ilustración mística de autor estampada en serigrafía de alta densidad sobre algodón peinado 240g.',
+    description:
+      'Inspirada en los símbolos ancestrales de protección y energía cósmica. La Camiseta Tótem representa la conexión entre la raíz y el movimiento urbano contemporáneo. Estampada manualmente en Bogotá.',
+    price_cop: 125000,
+    collection_slug: 'drop-inaugural',
+    collection_name: 'Drop Inaugural · Raíces',
+    fit_type_code: 'oversize',
+    fit_type_name: 'Oversize Fit (Corte Amplio)',
+    print_technique_code: 'serigrafia',
+    print_technique_name: 'Serigrafía artesanal a 5 tintas base agua',
+    print_placement: 'Espalda completa (35x45 cm) + isotipo frontal en pecho izquierdo',
+    fabric_composition: '100% Algodón Peinado de Fibra Larga',
+    fabric_weight_gsm: 240,
+    care_instructions: 'Lavar a máquina con agua fría del revés. No usar blanqueador. Secar a la sombra en superficie plana. Planchar a temperatura media sin tocar directamente la ilustración.',
+    availability_status: 'available',
+    available_sizes: ['S', 'M', 'L', 'XL'],
+    colors: [
+      { code: 'negro-asfalto', name: 'Negro Asfalto', hex_code: '#111110', hex: '#111110' },
+      { code: 'marfil-calido', name: 'Marfil Cálido', hex_code: '#F3EEE5', hex: '#F3EEE5' },
+    ],
+    variants: [
+      {
+        sku: 'ZAV-TOT-BLK-S',
+        size_code: 'S',
+        size_label: 'S (Pequeña)',
+        color_code: 'negro-asfalto',
+        color_name: 'Negro Asfalto',
+        hex_code: '#111110',
+        availability_status: 'in_stock',
+      },
+      {
+        sku: 'ZAV-TOT-BLK-M',
+        size_code: 'M',
+        size_label: 'M (Mediana)',
+        color_code: 'negro-asfalto',
+        color_name: 'Negro Asfalto',
+        hex_code: '#111110',
+        availability_status: 'in_stock',
+      },
+      {
+        sku: 'ZAV-TOT-BLK-L',
+        size_code: 'L',
+        size_label: 'L (Grande)',
+        color_code: 'negro-asfalto',
+        color_name: 'Negro Asfalto',
+        hex_code: '#111110',
+        availability_status: 'in_stock',
+      },
+      {
+        sku: 'ZAV-TOT-WHT-M',
+        size_code: 'M',
+        size_label: 'M (Mediana)',
+        color_code: 'marfil-calido',
+        color_name: 'Marfil Cálido',
+        hex_code: '#F3EEE5',
+        availability_status: 'in_stock',
+      },
+      {
+        sku: 'ZAV-TOT-WHT-XL',
+        size_code: 'XL',
+        size_label: 'XL (Extra Grande)',
+        color_code: 'marfil-calido',
+        color_name: 'Marfil Cálido',
+        hex_code: '#F3EEE5',
+        availability_status: 'out_of_stock',
+      },
+    ],
+    media: [
+      {
+        role: 'cover_desktop',
+        position: 1,
+        color_code: 'negro-asfalto',
+        storage_key: '/assets/prototipo_zaven.jpeg',
+        mime_type: 'image/jpeg',
+        width_px: 1200,
+        height_px: 1500,
+        alt_text: 'Fotografía editorial de Camiseta Tótem sobre fondo asfalto',
+      },
+      {
+        role: 'print_detail',
+        position: 2,
+        color_code: 'negro-asfalto',
+        storage_key: '/assets/prototipo_zaven.jpeg',
+        mime_type: 'image/jpeg',
+        width_px: 1600,
+        height_px: 1600,
+        alt_text: 'Macro detalle de serigrafía de alta resolución de Camiseta Tótem',
+      },
+    ],
+    size_chart: {
+      name: 'Guía Camisetas Oversize ZAVEN',
+      tolerance_cm: 1.5,
+      rows: [
+        { size_code: 'XS', size_label: 'XS (Extra Pequeña)', width_cm: 52.0, length_cm: 70.0 },
+        { size_code: 'S', size_label: 'S (Pequeña)', width_cm: 55.0, length_cm: 72.0 },
+        { size_code: 'M', size_label: 'M (Mediana)', width_cm: 58.0, length_cm: 74.0 },
+        { size_code: 'L', size_label: 'L (Grande)', width_cm: 61.0, length_cm: 76.0 },
+        { size_code: 'XL', size_label: 'XL (Extra Grande)', width_cm: 64.0, length_cm: 78.0 },
+        { size_code: 'XXL', size_label: 'XXL (Doble Extra Grande)', width_cm: 67.0, length_cm: 80.0 },
+      ],
+    },
+  };
+}
+
+// Generación de metadatos Schema.org JSON-LD (FR-017b)
+const schemaData = generateProductSchema(product);
+
+// Buscar activo print_detail para zoom
+const printDetailMedia = product.media?.find((m) => m.role === 'print_detail') || product.media?.[0];
+const coverMedia = product.media?.find((m) => m.role === 'cover' || m.role === 'cover_desktop' || m.role === 'cover_mobile') || product.media?.[0];
+const coverImageUrl = product.cover_public_url || coverMedia?.public_url || coverMedia?.storage_key || '/assets/prototipo_zaven.jpeg';
+const printDetailUrl = (printDetailMedia && printDetailMedia.public_url) ? printDetailMedia.public_url : (printDetailMedia?.storage_key || coverImageUrl);
+---
+
+<PublicLayout
+  title={`${product.name} · Ficha Técnica`}
+  description={product.concept_summary}
+  image={coverImageUrl}
+  ogType="product"
+  schemaData={schemaData}
+>
+  <div class="product-page-container">
+    <!-- Migas de Pan (Breadcrumbs) -->
+    <nav class="breadcrumbs" aria-label="Ruta de navegación">
+      <a href="/" class="breadcrumb-link">Inicio</a>
+      <span class="breadcrumb-separator">/</span>
+      <a href="/colecciones" class="breadcrumb-link">Colecciones</a>
+      <span class="breadcrumb-separator">/</span>
+      <span class="breadcrumb-current" aria-current="page">{product.name}</span>
+    </nav>
+
+    <div class="product-grid">
+      <!-- Columna Izquierda: Galería y Visor de Zoom -->
+      <div class="product-gallery-col">
+        <div class="main-image-container" id="main-image-wrapper">
+          <CloudinaryImage
+            src={coverImageUrl}
+            alt={coverMedia?.alt_text || product.name}
+            width={800}
+            height={1000}
+            aspectRatio="4/5"
+            priority={true}
+            class="main-product-img"
+          />
+        </div>
+
+        <!-- Tira de Miniaturas Multimedia Interactivas (IMG-08) -->
+        {product.media && product.media.length > 1 && (
+          <div class="gallery-thumbnails-strip" role="region" aria-label="Galería de imágenes de la prenda">
+            {product.media.map((item, idx) => {
+              const itemUrl = item.public_url || item.storage_key;
+              const isFirst = idx === 0;
+              return (
+                <button
+                  type="button"
+                  class={`gallery-thumb-btn ${isFirst ? 'active' : ''}`}
+                  data-media-url={itemUrl}
+                  data-media-alt={item.alt_text || `${product.name} - Vista ${idx + 1}`}
+                  data-color-code={item.color_code || ''}
+                  aria-label={`Ver imagen ${idx + 1}: ${item.alt_text || product.name}`}
+                >
+                  <CloudinaryImage
+                    src={itemUrl}
+                    alt={item.alt_text || `Miniatura ${idx + 1}`}
+                    width={120}
+                    height={150}
+                    aspectRatio="4/5"
+                    class="thumb-img"
+                  />
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <!-- Módulo Interactivo de Zoom para la Obra Gráfica (FR-005) -->
+        {printDetailMedia && (
+          <div class="artwork-zoom-wrapper">
+            <h3 class="zoom-section-label">Inspección de Obra Gráfica (Macro Trama)</h3>
+            <ArtZoomModal
+              imageSrc={printDetailUrl}
+              imageAlt={printDetailMedia.alt_text || `Detalle ampliado de ${product.name}`}
+              artworkTitle={`Detalle de Ilustración · ${product.name}`}
+            />
+          </div>
+        )}
+      </div>
+
+      <!-- Columna Derecha: Información Técnica y Conversión -->
+      <div class="product-details-col">
+        <span class="product-collection-badge">{product.collection_name}</span>
+        <h1 class="product-title">{product.name}</h1>
+        <p class="product-price">{formatCOP(product.price_cop)}</p>
+
+        <p class="product-concept">{product.concept_summary}</p>
+
+        <!-- Selector de Variantes con Sincronización en URL (FR-020) y Botón WhatsApp (FR-006) -->
+        <VariantSelector product={product} />
+
+        <!-- Enlace Modal de Guía de Tallas (FR-004) -->
+        <div class="size-chart-slot">
+          <SizeChartModal sizeChart={product.size_chart} />
+        </div>
+
+        <!-- Ficha Técnica y Anatomía de Confección -->
+        <div class="technical-specs-card">
+          <h3 class="specs-title">Anatomía y Especificaciones Técnicas</h3>
+          <dl class="specs-list">
+            <div class="spec-row">
+              <dt>Composición Textil:</dt>
+              <dd>{product.fabric_composition}</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Gramaje de Tejido:</dt>
+              <dd>{product.fabric_weight_gsm} g/m² (Tejido Pesado)</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Técnica de Estampa:</dt>
+              <dd>{product.print_technique_name}</dd>
+            </div>
+            {product.print_placement && (
+              <div class="spec-row">
+                <dt>Ubicación de Arte:</dt>
+                <dd>{product.print_placement}</dd>
+              </div>
+            )}
+            <div class="spec-row">
+              <dt>Calce / Corte:</dt>
+              <dd>{product.fit_type_name}</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Cuidados de Lavado:</dt>
+              <dd>{product.care_instructions}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Narrativa de la Obra -->
+        <div class="product-narrative">
+          <h3 class="narrative-title">La Historia de la Pieza</h3>
+          <p class="narrative-text">{product.description}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</PublicLayout>
+
+<style>
+  .product-page-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 5rem;
+  }
+
+  .breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    margin-bottom: 2rem;
+    color: var(--color-text-secondary);
+  }
+
+  .breadcrumb-link {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    transition: color var(--transition-fast, 150ms ease);
+  }
+
+  .breadcrumb-link:hover {
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+    text-decoration-color: var(--color-action);
+  }
+
+  .breadcrumb-link:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .breadcrumb-separator {
+    color: var(--color-border-subtle);
+  }
+
+  .breadcrumb-current {
+    color: var(--color-text-primary);
+    font-weight: 600;
+  }
+
+  .product-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 4rem;
+    align-items: start;
+  }
+
+  /* Galería */
+  .product-gallery-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .main-image-container {
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg, 8px);
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.12);
+  }
+
+  .main-product-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .artwork-zoom-wrapper {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md, 6px);
+    padding: 1.25rem;
+  }
+
+  .zoom-section-label {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-primary);
+    margin: 0 0 1rem;
+  }
+
+  /* Columna de Detalles */
+  .product-details-col {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .product-collection-badge {
+    display: inline-block;
+    width: fit-content;
+    background-color: var(--primitive-graphite);
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-action);
+    margin-bottom: 0.5rem;
+  }
+
+  .product-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: clamp(2rem, 3.5vw, 2.75rem);
+    font-weight: 900;
+    color: var(--color-text-primary);
+    margin: 0 0 0.75rem;
+    line-height: 1.15;
+  }
+
+  .product-price {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--color-text-primary);
+    margin: 0 0 1.25rem;
+  }
+
+  .product-concept {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  .size-chart-slot {
+    margin-bottom: 1.5rem;
+  }
+
+  /* Ficha Técnica */
+  .technical-specs-card {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md, 6px);
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .specs-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-primary);
+    margin: 0 0 1rem;
+  }
+
+  .specs-list {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .spec-row {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 0.5rem;
+  }
+
+  .spec-row dt {
+    color: var(--color-text-secondary);
+    font-weight: 500;
+  }
+
+  .spec-row dd {
+    margin: 0;
+    color: var(--color-text-primary);
+    font-weight: 600;
+  }
+
+  /* Narrativa */
+  .product-narrative {
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .narrative-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    margin: 0 0 0.5rem;
+  }
+
+  .narrative-text {
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  /* Tira de Miniaturas Multimedia Interactivas (IMG-08) */
+  .gallery-thumbnails-strip {
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    scrollbar-width: thin;
+  }
+
+  .gallery-thumb-btn {
+    flex: 0 0 72px;
+    width: 72px;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--radius-sm, 4px);
+    border: 2px solid var(--color-border-subtle);
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color var(--transition-fast, 150ms ease), opacity var(--transition-fast, 150ms ease), transform var(--transition-fast, 150ms ease);
+    opacity: 0.7;
+  }
+
+  .gallery-thumb-btn:hover {
+    opacity: 1;
+    border-color: var(--color-field-border-focus);
+    transform: translateY(-2px);
+  }
+
+  .gallery-thumb-btn.active {
+    opacity: 1;
+    border-color: var(--color-action);
+    box-shadow: 0 0 0 1px var(--color-action);
+  }
+
+  .gallery-thumb-btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @media (max-width: 900px) {
+    .product-grid {
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+    }
+  }
+</style>
+
+<script>
+  function setupProductGallery() {
+    const mainImgWrapper = document.getElementById('main-image-wrapper');
+    const mainImg = mainImgWrapper?.querySelector('img') as HTMLImageElement | null;
+    const thumbButtons = document.querySelectorAll<HTMLButtonElement>('.gallery-thumb-btn');
+
+    if (!mainImg) return;
+
+    function selectMedia(url: string, altText?: string, colorCode?: string) {
+      if (!mainImg) return;
+      mainImg.style.opacity = '0.5';
+      const tempImg = new Image();
+      tempImg.onload = () => {
+        mainImg.src = url;
+        if (altText) mainImg.alt = altText;
+        mainImg.style.opacity = '1';
+      };
+      tempImg.onerror = () => {
+        mainImg.src = '/assets/prototipo_zaven.jpeg';
+        mainImg.style.opacity = '1';
+      };
+      tempImg.src = url;
+
+      thumbButtons.forEach((btn) => {
+        const matches = btn.dataset.mediaUrl === url;
+        btn.classList.toggle('active', matches);
+      });
+    }
+
+    // Clic interactivo en miniaturas
+    thumbButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const url = btn.dataset.mediaUrl;
+        const alt = btn.dataset.mediaAlt;
+        const color = btn.dataset.colorCode;
+        if (url) selectMedia(url, alt, color);
+      });
+    });
+
+    // Sincronización de imagen al cambiar color en VariantSelector (IMG-09)
+    function handleColorChange(colorCode: string) {
+      if (!colorCode) return;
+      const normalizedColor = colorCode.trim().toLowerCase();
+      const matchingThumb = Array.from(thumbButtons).find(
+        (btn) => (btn.dataset.colorCode || '').trim().toLowerCase() === normalizedColor
+      );
+      if (matchingThumb && matchingThumb.dataset.mediaUrl) {
+        selectMedia(matchingThumb.dataset.mediaUrl, matchingThumb.dataset.mediaAlt, colorCode);
+      }
+    }
+
+    window.addEventListener('zaven:color-change', (e: Event) => {
+      const customEvent = e as CustomEvent<{ colorCode: string }>;
+      if (customEvent.detail?.colorCode) {
+        handleColorChange(customEvent.detail.colorCode);
+      }
+    });
+
+    window.addEventListener('zaven:variant-changed', (e: Event) => {
+      const customEvent = e as CustomEvent<{ color: string }>;
+      if (customEvent.detail?.color) {
+        handleColorChange(customEvent.detail.color);
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupProductGallery);
+  } else {
+    setupProductGallery();
+  }
+</script>

@@ -1,0 +1,60 @@
+name: adversarial-07-html-sanitizer
+
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "tests/adversarial/**"
+      - "docs/adversarial/**"
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: "Número de ejecuciones consecutivas para verificar estabilidad"
+        required: true
+        default: "3"
+      iterations:
+        description: "Iteraciones property-based (fast-check numRuns)"
+        required: true
+        default: "10000"
+
+jobs:
+  adversarial-07-html-sanitizer:
+    name: "Flujo 07: Sanitización de Marcado Rico e Inmunidad Frontend"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: |
+          cd frontend
+          npm ci
+
+      - name: Create test results directory
+        run: mkdir -p test-results
+
+      - name: Execute 3 consecutive stability runs (0 false positives)
+        env:
+          CI: "true"
+          NODE_PATH: frontend/node_modules
+        run: |
+          set -e
+          TOTAL_RUNS=${{ github.event.inputs.runs || '3' }}
+          echo "Ejecutando $TOTAL_RUNS corridas consecutivas de verificación adversarial..."
+          for i in $(seq 1 $TOTAL_RUNS); do
+            echo "===================================================="
+            echo "Iniciando corrida $i de $TOTAL_RUNS para Flujo 07 HTML Sanitizer"
+            echo "===================================================="
+            npx --prefix frontend vitest run --config tests/adversarial/vitest.config.ts
+          done
+          echo "Compuerta de calidad superada: $TOTAL_RUNS corridas consecutivas exitosas con 0 fallos."

@@ -1,0 +1,99 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AdminMediaApiContract",
+  "description": "Contrato OpenAPI para carga de archivos a Cloudinary y vinculación de medios a piezas",
+  "endpoints": {
+    "upload_media": {
+      "path": "/admin/v1/media/upload",
+      "method": "POST",
+      "summary": "Carga un archivo de imagen en Cloudinary con deduplicación por SHA-256",
+      "requestBody": {
+        "required": true,
+        "content": {
+          "multipart/form-data": {
+            "schema": {
+              "type": "object",
+              "required": ["file"],
+              "properties": {
+                "file": { "type": "string", "format": "binary" },
+                "alt_text": { "type": "string", "maxLength": 300 },
+                "is_decorative": { "type": "boolean", "default": false }
+              }
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Imagen cargada y metadatos registrados",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id", "storage_key", "public_url", "mime_type", "width_px", "height_px", "byte_size", "checksum_sha256"],
+                "properties": {
+                  "id": { "type": "integer" },
+                  "storage_key": { "type": "string" },
+                  "public_url": { "type": "string", "format": "uri" },
+                  "mime_type": { "type": "string" },
+                  "width_px": { "type": "integer" },
+                  "height_px": { "type": "integer" },
+                  "byte_size": { "type": "integer" },
+                  "checksum_sha256": { "type": "string" },
+                  "alt_text": { "type": ["string", "null"] },
+                  "is_decorative": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "400": { "description": "Formato no permitido, archivo vacío o excede 10 MB" },
+        "422": { "description": "Falta texto alternativo en imagen no decorativa" },
+        "502": { "description": "Fallo en el servicio de Cloudinary (cloud_provider_error)" },
+        "503": { "description": "Credenciales de Cloudinary no configuradas (cloudinary_not_configured)" }
+      }
+    },
+    "add_product_media": {
+      "path": "/admin/v1/products/{code}/media",
+      "method": "POST",
+      "summary": "Asocia un activo multimedia existente a una pieza con un rol determinado",
+      "parameters": [
+        { "name": "code", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["media_asset_id", "role"],
+              "additionalProperties": false,
+              "properties": {
+                "media_asset_id": { "type": "integer" },
+                "color_code": { "type": ["string", "null"] },
+                "role": { "type": "string", "enum": ["cover", "gallery", "fabric_detail", "print_detail", "fit_reference"] },
+                "position": { "type": "integer", "default": 0 }
+              }
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": { "description": "Medio asociado exitosamente a la pieza" },
+        "409": { "description": "Violación de unicidad de portada por color o medio ya asociado" }
+      }
+    },
+    "delete_product_media": {
+      "path": "/admin/v1/products/{code}/media/{media_id}",
+      "method": "DELETE",
+      "summary": "Desvincula un medio de la pieza sin eliminar el archivo físico en Cloudinary (desacoplado)",
+      "parameters": [
+        { "name": "code", "in": "path", "required": true, "schema": { "type": "string" } },
+        { "name": "media_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+      ],
+      "responses": {
+        "204": { "description": "Asociación eliminada sin tocar el activo físico en la nube" }
+      }
+    }
+  }
+}

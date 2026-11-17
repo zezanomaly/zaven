@@ -1,0 +1,262 @@
+---
+import LeadCaptureForm from './LeadCaptureForm.astro';
+import type { FinalCtaSectionPayload } from '../../types/storefront';
+import '../../styles/components/theme-background-layers.css';
+
+interface Props {
+  finalCtaPayload?: FinalCtaSectionPayload;
+}
+
+const { finalCtaPayload } = Astro.props;
+
+// Fondos diferenciados por tema (Light / Dark) (033)
+const rawBgLight = finalCtaPayload?.background_image_light;
+const bgLight = typeof rawBgLight === 'string' && rawBgLight.trim()
+  ? rawBgLight.trim()
+  : (typeof rawBgLight === 'object' && rawBgLight !== null ? (rawBgLight.url || rawBgLight.public_url || null) : null);
+
+const rawBgDark = finalCtaPayload?.background_image_dark;
+const bgDark = typeof rawBgDark === 'string' && rawBgDark.trim()
+  ? rawBgDark.trim()
+  : (typeof rawBgDark === 'object' && rawBgDark !== null ? (rawBgDark.url || rawBgDark.public_url || null) : null);
+
+const badge = finalCtaPayload?.badge !== undefined ? finalCtaPayload.badge : 'Asegura tu pieza';
+const title = finalCtaPayload?.title || 'El arte gráfico no espera a nadie';
+const description = finalCtaPayload?.description || 'Nuestras prendas son de tiraje estrictamente limitado y numerado a 100 unidades por referencia. Explora el drop activo antes de que se agote la producción.';
+const ctaText = finalCtaPayload?.cta_text || 'Explorar colección';
+const ctaDestination = finalCtaPayload?.cta_destination || '#drop-activo';
+const dividerText = finalCtaPayload?.divider_text !== undefined ? finalCtaPayload.divider_text : 'O únete a la comunidad de acceso prioritario';
+const leadFormTitle = finalCtaPayload?.lead_form?.title || 'Sé el primero en acceder al próximo drop';
+const leadFormDesc = finalCtaPayload?.lead_form?.description || 'Recibe una invitación privada antes del lanzamiento público para asegurar tu talla y número de serie exclusivo.';
+---
+
+<section 
+  id="final-cta-showcase" 
+  class="stacking-section-card final-cta-section-card" 
+  data-section-stack-index="2"
+  data-grounding-container="true"
+  data-glow="#DFFF00" 
+  aria-labelledby="final-cta-heading"
+>
+  <!-- Capas de fondo adaptativas por tema (033) -->
+  <div
+    class="theme-bg-layer theme-bg-layer--light"
+    style={bgLight ? `background-image: url('${bgLight}');` : undefined}
+    aria-hidden="true"
+  ></div>
+  <div
+    class="theme-bg-layer theme-bg-layer--dark"
+    style={bgDark ? `background-image: url('${bgDark}');` : undefined}
+    aria-hidden="true"
+  ></div>
+  <div class="theme-bg-scrim" aria-hidden="true"></div>
+
+  <div class="section-card-inner">
+    <div class="final-cta-content">
+      {badge && <span class="final-cta-badge">{badge}</span>}
+      <h2 id="final-cta-heading" class="final-cta-title">
+        {title}
+      </h2>
+      <p class="final-cta-desc">
+        {description}
+      </p>
+
+      <div class="final-cta-actions">
+        <!-- Botón primario de conversión con destino por defecto href="#drop-activo" -->
+        <a
+          href={ctaDestination}
+          class="btn-final-primary"
+          id="final-primary-cta"
+          aria-label={ctaText}
+        >
+          <span>{ctaText}</span>
+          <!-- Phosphor Icon: ArrowDown -->
+          <svg
+            class="final-icon cta-arrow-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 256 256"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M205.66,149.66l-72,72a8,8,0,0,1-11.32,0l-72-72a8,8,0,0,1,11.32-11.32L120,196.69V40a8,8,0,0,1,16,0V196.69l58.34-58.35a8,8,0,0,1,11.32,11.32Z" />
+          </svg>
+        </a>
+      </div>
+
+      {dividerText && (
+        <div class="final-divider">
+          <span class="divider-text">{dividerText}</span>
+        </div>
+      )}
+
+      <div class="lead-form-wrapper" data-grounding-container="true">
+        <LeadCaptureForm
+          variant="card"
+          title={leadFormTitle}
+          description={leadFormDesc}
+          source="home_final_cta"
+        />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .final-cta-section-card {
+    padding: 60px 40px;
+    box-sizing: border-box;
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 12px;
+  }
+
+  .section-card-inner {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .final-cta-content {
+    text-align: center;
+  }
+
+  .final-cta-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--primitive-graphite);
+    color: var(--color-action);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    line-height: 16px;
+  }
+
+  .final-cta-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    color: var(--color-text-primary);
+    margin: 0 0 16px 0;
+    text-wrap: balance;
+  }
+
+  .final-cta-desc {
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--color-text-secondary);
+    margin: 0 auto 32px auto;
+    max-width: 600px;
+    text-wrap: pretty;
+  }
+
+  .final-cta-actions {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+
+  .btn-final-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--min-touch-target, 44px);
+    padding: 12px 32px;
+    background-color: var(--color-action);
+    color: var(--color-on-action);
+    border: 1px solid var(--color-on-action);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    border-radius: 4px;
+    transition: background-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+                transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-final-primary:hover {
+    background-color: var(--color-action-hover);
+    transform: translateY(-2px);
+  }
+
+  .btn-final-primary:active {
+    background-color: var(--color-action-pressed);
+    transform: scale(0.98);
+  }
+
+  .btn-final-primary:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .final-icon {
+    flex-shrink: 0;
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-final-primary:hover .final-icon {
+    transform: translateY(2px);
+  }
+
+  .final-divider {
+    position: relative;
+    border-top: 1px solid var(--color-border-subtle);
+    margin: 36px 0 28px 0;
+    text-align: center;
+  }
+
+  .divider-text {
+    position: relative;
+    top: -12px;
+    background-color: var(--color-surface-card);
+    padding: 0 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .lead-form-wrapper {
+    max-width: 580px;
+    margin: 0 auto;
+    text-align: left;
+  }
+
+  @media (max-width: 767px) {
+    .final-cta-section-card {
+      padding: 32px 16px;
+      border-radius: 8px;
+    }
+
+    .final-cta-title {
+      font-size: 24px;
+      line-height: 32px;
+    }
+
+    .btn-final-primary {
+      width: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn-final-primary,
+    .final-icon {
+      transition: none;
+    }
+    .btn-final-primary:hover {
+      transform: none;
+    }
+  }
+</style>

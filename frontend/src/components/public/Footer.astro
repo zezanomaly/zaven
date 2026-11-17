@@ -1,0 +1,236 @@
+---
+import type { BrandingSectionPayload } from '../../types/storefront';
+
+interface Props {
+  branding?: BrandingSectionPayload;
+}
+
+const { branding } = Astro.props;
+const currentYear = new Date().getFullYear();
+
+const footerLogoDark = branding?.footer_logo_dark?.public_url || '/assets/isologo-negativo.svg';
+const footerLogoDarkAlt = branding?.footer_logo_dark?.alt_text || 'ZAVEN';
+const footerLogoLight = branding?.footer_logo_light?.public_url || '/assets/isologo-positivo.svg';
+const footerLogoLightAlt = branding?.footer_logo_light?.alt_text || 'ZAVEN';
+---
+
+<footer class="public-footer" role="contentinfo">
+  <div class="footer-container">
+    <div class="footer-grid">
+      <!-- Columna 1: Marca y Manifiesto -->
+      <div class="footer-col brand-col">
+        <a href="/" class="footer-brand" aria-label="ZAVEN - Ir a inicio">
+          <img
+            src={footerLogoDark}
+            alt={footerLogoDarkAlt}
+            class="brand-isologo isologo-negativo"
+            width="32"
+            height="32"
+            aria-hidden="true"
+          />
+          <img
+            src={footerLogoLight}
+            alt={footerLogoLightAlt}
+            class="brand-isologo isologo-positivo"
+            width="32"
+            height="32"
+            aria-hidden="true"
+          />
+          <span class="brand-text">ZAVEN</span>
+        </a>
+        <p class="brand-tagline">
+          Tu identidad no viene en serie. Camisetas de autor con ilustraciones originales y confección ética en Colombia.
+        </p>
+      </div>
+
+      <!-- Columna 2: Navegación de Catálogo -->
+      <div class="footer-col">
+        <h3 class="footer-heading">Explorar</h3>
+        <ul class="footer-links">
+          <li><a href="/" class="footer-link">Inicio</a></li>
+          <li><a href="/colecciones" class="footer-link">Colecciones y Drops</a></li>
+          <li><a href="/nosotros" class="footer-link">Manifiesto y Proceso</a></li>
+        </ul>
+      </div>
+
+      <!-- Columna 3: Soporte y Atención -->
+      <div class="footer-col">
+        <h3 class="footer-heading">Atención y Soporte</h3>
+        <ul class="footer-links">
+          <li><a href="/contacto" class="footer-link">Contacto y WhatsApp</a></li>
+          <li><a href="/preguntas-frecuentes" class="footer-link">Preguntas Frecuentes</a></li>
+          <li><a href="/preguntas-frecuentes#cuidados" class="footer-link">Cuidados de la Prenda</a></li>
+        </ul>
+      </div>
+
+      <!-- Columna 4: Legalidad y Cumplimiento -->
+      <div class="footer-col">
+        <h3 class="footer-heading">Legal</h3>
+        <ul class="footer-links">
+          <li><a href="/politica-de-privacidad" class="footer-link">Política de Privacidad (Habeas Data)</a></li>
+          <li><a href="/terminos-y-condiciones" class="footer-link">Términos y Condiciones (Ley 1480)</a></li>
+          <li><a href="/terminos-y-condiciones#retracto" class="footer-link">Garantías y Derecho de Retracto</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p class="copyright-text">
+        &copy; {currentYear} ZAVEN. Todos los derechos reservados. Diseñado y confeccionado en Colombia.
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .public-footer {
+    background-color: var(--color-surface-sunken);
+    border-top: 1px solid var(--color-border-subtle);
+    padding: 3.5rem 1.25rem 2rem;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-body, 'Montserrat', sans-serif);
+    transition: background-color var(--transition-fast, 150ms ease), border-color var(--transition-fast, 150ms ease);
+  }
+
+  .footer-container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1.2fr;
+    gap: 2.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .footer-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--min-touch-target, 44px);
+    text-decoration: none;
+    margin-bottom: 0.75rem;
+  }
+
+  .footer-brand:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .brand-isologo {
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  /* Conmutación del Isotipo Dinámico según tema */
+  :root:not([data-theme="light"]) .isologo-negativo,
+  :global([data-theme="dark"]) .isologo-negativo {
+    display: inline-block;
+  }
+
+  :root:not([data-theme="light"]) .isologo-positivo,
+  :global([data-theme="dark"]) .isologo-positivo {
+    display: none;
+  }
+
+  :global([data-theme="light"]) .isologo-negativo {
+    display: none;
+  }
+
+  :global([data-theme="light"]) .isologo-positivo {
+    display: inline-block;
+  }
+
+  .brand-text {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 1.5rem;
+    font-weight: 900;
+    letter-spacing: 0.15em;
+    color: var(--color-text-primary);
+  }
+
+  .brand-tagline {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+    max-width: 320px;
+  }
+
+  .footer-heading {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-text-primary);
+    margin: 0 0 1rem;
+  }
+
+  .footer-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--min-touch-target, 44px);
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .footer-link:hover {
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+    text-decoration-color: var(--color-action);
+    text-decoration-thickness: 2px;
+  }
+
+  .footer-link:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .footer-bottom {
+    padding-top: 2rem;
+    border-top: 1px solid var(--color-border-divider);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 1rem;
+  }
+
+  .copyright-text {
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+    margin: 0;
+  }
+
+  @media (max-width: 900px) {
+    .footer-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+    }
+    .brand-col {
+      grid-column: span 2;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .footer-grid {
+      grid-template-columns: 1fr;
+      gap: 1.75rem;
+    }
+    .brand-col {
+      grid-column: span 1;
+    }
+  }
+</style>

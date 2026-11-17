@@ -1,0 +1,323 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import { buildGeneralWhatsAppLink } from '../lib/whatsapp';
+
+const whatsappUrl = buildGeneralWhatsAppLink('Hola equipo ZAVEN, deseo consultar información sobre sus productos y próximos lanzamientos.');
+---
+
+<PublicLayout
+  title="Contacto y Canales Oficiales | ZAVEN"
+  description="Comunícate con el equipo de ZAVEN. Atención personalizada por WhatsApp y correo electrónico para compras asistidas y soporte."
+>
+  <main id="main-content" class="contact-page">
+    <div class="container">
+      <header class="contact-header">
+        <span class="hero-tag">Atención Directa</span>
+        <h1 class="page-title">Canales de Contacto</h1>
+        <p class="page-lead">
+          Creemos en una comunicación humana y sin fricción. Estamos disponibles para resolver cualquier duda sobre nuestras prendas, tallas, envíos o compras asistidas.
+        </p>
+      </header>
+
+      <div class="contact-grid">
+        <!-- WhatsApp Card -->
+        <div class="contact-card primary-card">
+          <div class="card-badge">Canal Principal</div>
+          <h2 class="card-title">WhatsApp Oficial</h2>
+          <p class="card-desc">
+            Atención ágil e inmediata para consultas de inventario, asesoría de calce y compras directas por transferencia o Nequi.
+          </p>
+
+          <div class="card-meta">
+            <div class="meta-item">
+              <span class="meta-label">Línea de Atención:</span>
+              <span class="meta-val">+57 300 987 6543</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Horario:</span>
+              <span class="meta-val">Lunes a Sábado: 9:00 AM – 7:00 PM (COT)</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Tiempo de respuesta habitual:</span>
+              <span class="meta-val">Menos de 15 minutos en horario hábil</span>
+            </div>
+          </div>
+
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-whatsapp"
+          >
+            Iniciar Conversación por WhatsApp
+          </a>
+        </div>
+
+        <!-- Secondary Channels -->
+        <div class="side-col">
+          <div class="contact-card">
+            <h2 class="card-title">Soporte y Consultas</h2>
+            <p class="card-desc">Para inquietudes sobre pedidos en curso, facturación o solicitudes generales.</p>
+            <div class="meta-item">
+              <span class="meta-label">Correo institucional:</span>
+              <a href="mailto:contacto@zaven.co" class="contact-link">contacto@zaven.co</a>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Respuesta estimada:</span>
+              <span class="meta-val">Dentro de las siguientes 24 horas hábiles</span>
+            </div>
+          </div>
+
+          <div class="contact-card">
+            <h2 class="card-title">Habeas Data & Privacidad</h2>
+            <p class="card-desc">Para ejercer tus derechos de actualización o supresión de datos bajo la Ley 1581 de 2012.</p>
+            <div class="meta-item">
+              <span class="meta-label">Canal de privacidad:</span>
+              <a href="mailto:privacidad@zaven.co" class="contact-link">privacidad@zaven.co</a>
+            </div>
+            <div class="meta-item">
+              <a href="/politica-de-privacidad" class="legal-shortcut">Consultar Política de Privacidad &rarr;</a>
+            </div>
+          </div>
+
+          <div class="contact-card info-card">
+            <h3 class="info-title">Origen de la Marca</h3>
+            <p class="info-text">
+              Diseño y confección en Colombia. Todos los despachos nacionales se originan desde territorio colombiano.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</PublicLayout>
+
+<style>
+  .contact-page {
+    background-color: var(--color-canvas-base);
+    color: var(--color-text-primary);
+    padding: var(--space-12, 48px) 0 var(--space-16, 64px);
+    font-family: var(--font-family-base, 'Montserrat', sans-serif);
+    min-height: calc(100vh - 160px);
+    transition: background-color var(--transition-fast, 150ms ease), color var(--transition-fast, 150ms ease);
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 var(--space-4, 16px);
+  }
+
+  .contact-header {
+    text-align: center;
+    max-width: 700px;
+    margin: 0 auto var(--space-12, 48px);
+  }
+
+  .hero-tag {
+    display: inline-block;
+    background-color: var(--primitive-graphite);
+    color: var(--color-action);
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: var(--font-size-xs, 0.75rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: var(--space-3, 12px);
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    margin: 0 0 var(--space-4, 16px) 0;
+    color: var(--color-text-primary);
+  }
+
+  .page-lead {
+    font-size: var(--font-size-base, 1rem);
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-8, 32px);
+  }
+
+  @media (min-width: 800px) {
+    .contact-grid {
+      grid-template-columns: 1.2fr 0.8fr;
+    }
+  }
+
+  .side-col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6, 24px);
+  }
+
+  .contact-card {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg, 12px);
+    padding: var(--space-6, 24px);
+    position: relative;
+    transition: background-color var(--transition-fast, 150ms ease), border-color var(--transition-fast, 150ms ease);
+  }
+
+  .primary-card {
+    border: 2px solid var(--color-action);
+    background-color: var(--color-surface-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .card-badge {
+    align-self: flex-start;
+    background-color: var(--color-action);
+    color: var(--color-on-action);
+    border: 1px solid var(--color-on-action);
+    font-size: var(--font-size-xs, 0.75rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 4px;
+    margin-bottom: var(--space-4, 16px);
+  }
+
+  .card-title {
+    font-size: var(--font-size-xl, 1.25rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    margin: 0 0 var(--space-3, 12px) 0;
+    color: var(--color-text-primary);
+  }
+
+  .card-desc {
+    font-size: var(--font-size-sm, 0.875rem);
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-6, 24px);
+  }
+
+  .card-meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 12px);
+    margin-bottom: var(--space-8, 32px);
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    padding: var(--space-4, 16px);
+    border-radius: var(--radius-md, 8px);
+  }
+
+  .meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: var(--font-size-sm, 0.875rem);
+  }
+
+  .meta-label {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs, 0.75rem);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .meta-val {
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .contact-link {
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+    text-decoration-color: var(--color-action);
+    text-decoration-thickness: 2px;
+    font-weight: 600;
+  }
+
+  .contact-link:hover {
+    color: var(--color-action-text, var(--color-action));
+  }
+
+  .contact-link:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .legal-shortcut {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    font-size: var(--font-size-xs, 0.75rem);
+    font-weight: 600;
+    transition: color var(--transition-fast, 150ms ease);
+  }
+
+  .legal-shortcut:hover {
+    color: var(--color-text-primary);
+    text-decoration: underline;
+    text-decoration-color: var(--color-action);
+    text-decoration-thickness: 2px;
+  }
+
+  .legal-shortcut:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .btn-whatsapp {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--min-touch-target, 44px);
+    padding: 0 var(--space-6, 24px);
+    background-color: #25D366;
+    color: #111110;
+    font-weight: 800;
+    font-size: var(--font-size-sm, 0.875rem);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: var(--radius-md, 6px);
+    text-decoration: none;
+    transition: background-color var(--transition-fast, 150ms ease), transform 0.1s ease;
+  }
+
+  .btn-whatsapp:hover {
+    background-color: #1EBE5D;
+  }
+
+  .btn-whatsapp:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .info-card {
+    background-color: var(--color-surface-sunken);
+    border: 1px dashed var(--color-border-subtle);
+  }
+
+  .info-title {
+    font-size: var(--font-size-sm, 0.875rem);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-action-text, var(--color-action));
+    margin: 0 0 var(--space-2, 8px) 0;
+  }
+
+  .info-text {
+    font-size: var(--font-size-xs, 0.75rem);
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+</style>

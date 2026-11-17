@@ -1,0 +1,52 @@
+/**
+ * ZAVEN Design Language - Capa 2: Tokens Semánticos Dinámicos - Dark Mode (Por defecto)
+ * Fuente: data_zaven/identidad/ZAVEN_design_language.md
+ * Especificación: specs/006-modular-tokens-css/spec.md
+ * Contrato: specs/006-modular-tokens-css/contracts/token-inventory.md
+ */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Superficies */
+  --color-canvas-base: var(--primitive-blackout);
+  --color-canvas-subtle: var(--primitive-blackout-850);
+  --color-surface-card: var(--primitive-graphite);
+  --color-surface-overlay: var(--primitive-graphite-600);
+  --color-surface-sunken: var(--primitive-blackout-950);
+
+  /* Textos */
+  --color-text-primary: var(--primitive-bone-white);
+  --color-text-secondary: var(--primitive-concrete-300);
+  --color-text-muted: var(--primitive-concrete-400);
+  --color-text-inverse: var(--primitive-blackout);
+  --color-on-action: var(--primitive-blackout);
+
+  /* Bordes */
+  --color-border-subtle: var(--primitive-graphite-600);
+  --color-border-divider: var(--primitive-graphite-500);
+  --color-field-border: var(--primitive-concrete-grey);
+  --color-field-border-focus: var(--primitive-radioactive-green);
+
+  /* Acciones */
+  --color-action: var(--primitive-radioactive-green);
+  --color-action-hover: var(--primitive-radioactive-hover);
+  --color-action-pressed: var(--primitive-radioactive-pressed);
+  --color-action-disabled: var(--primitive-graphite);
+  --color-action-secondary-bg: transparent;
+  --color-action-secondary-border: var(--primitive-concrete-grey);
+  --color-action-secondary-hover: rgba(223, 255, 0, 0.08);
+  --color-action-text: var(--primitive-radioactive-green);
+  --color-focus: var(--primitive-radioactive-green);
+
+  /* Estados y Feedback */
+  --color-error: var(--primitive-status-error-dark);
+  --color-error-bg: rgba(229, 72, 61, 0.15);
+  --color-success: var(--primitive-status-success-dark);
+  --color-success-bg: rgba(70, 167, 88, 0.15);
+  --color-warning: var(--primitive-status-warning-dark);
+  --color-warning-bg: rgba(241, 161, 13, 0.15);
+  --color-info: var(--primitive-status-info-dark);
+  --color-info-bg: rgba(94, 176, 239, 0.15);
+}

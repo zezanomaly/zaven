@@ -1,0 +1,297 @@
+---
+import type { FaqSectionPayload } from '../../types/storefront';
+import '../../styles/components/theme-background-layers.css';
+
+interface Props {
+  faqPayload?: FaqSectionPayload;
+}
+
+const { faqPayload } = Astro.props;
+
+// Fondos diferenciados por tema (Light / Dark) (033)
+const rawBgLight = faqPayload?.background_image_light;
+const bgLight = typeof rawBgLight === 'string' && rawBgLight.trim()
+  ? rawBgLight.trim()
+  : (typeof rawBgLight === 'object' && rawBgLight !== null ? (rawBgLight.url || rawBgLight.public_url || null) : null);
+
+const rawBgDark = faqPayload?.background_image_dark;
+const bgDark = typeof rawBgDark === 'string' && rawBgDark.trim()
+  ? rawBgDark.trim()
+  : (typeof rawBgDark === 'object' && rawBgDark !== null ? (rawBgDark.url || rawBgDark.public_url || null) : null);
+
+const DEFAULT_FAQS = [
+  {
+    id: 'faq-1',
+    position: 1,
+    question: '¿Cuántas unidades se producen por cada diseño?',
+    answer: 'Cada drop se compone de un tiraje cerrado de 100 camisetas numeradas. Una vez agotada la edición, la gráfica no vuelve a estamparse en la misma combinación cromática, garantizando la exclusividad de tu pieza.',
+  },
+  {
+    id: 'faq-2',
+    position: 2,
+    question: '¿Qué tipo de tela y gramaje textil utilizan?',
+    answer: 'Confeccionamos en algodón 100% peinado nacional con un gramaje de 240 gramos por metro cuadrado. Esto otorga una caída pesada y estructurada que no se deforma ni se transparenta con el uso continuo.',
+  },
+  {
+    id: 'faq-3',
+    position: 3,
+    question: '¿Cómo funciona la compra asistida por WhatsApp?',
+    answer: 'Al pulsar el botón de compra en cualquier prenda, se abre una conversación directa con nuestro equipo con el código y talla preseleccionados. Validamos disponibilidad en tiempo real, resolvemos dudas y coordinamos el despacho.',
+  },
+  {
+    id: 'faq-4',
+    position: 4,
+    question: '¿Qué métodos de pago están habilitados en Colombia?',
+    answer: 'Aceptamos transferencias directas por Bancolombia, Nequi y Daviplata sin costo adicional, además de pagos con tarjeta de crédito o débito mediante enlace de pago seguro con confirmación inmediata.',
+  },
+  {
+    id: 'faq-5',
+    position: 5,
+    question: '¿Cuáles son los tiempos y costos de despacho nacional?',
+    answer: 'Despachamos a toda Colombia en un plazo de 2 a 4 días hábiles mediante transportadoras certificadas. Recibes el número de guía inmediatamente para rastrear tu paquete en tiempo real hasta la entrega.',
+  },
+  {
+    id: 'faq-6',
+    position: 6,
+    question: '¿Cómo elijo mi talla adecuada para el corte oversize?',
+    answer: 'Nuestras siluetas poseen holgura pensada para lucir hombros caídos y torso amplio. Te recomendamos elegir tu talla habitual para un ajuste holgado editorial, o una talla menor si prefieres un entalle más tradicional.',
+  },
+  {
+    id: 'faq-7',
+    position: 7,
+    question: '¿La serigrafía se desgasta o cuartea con las lavadas?',
+    answer: 'Aplicamos tintas textiles de alto anclaje curadas a temperatura controlada en taller. Los pigmentos penetran la fibra de algodón en lugar de adherirse como plástico rígido, conservando su nitidez lavado tras lavado.',
+  },
+  {
+    id: 'faq-8',
+    position: 8,
+    question: '¿Tienen política de cambios y garantías de confección?',
+    answer: 'Cuentas con 15 días calendario posteriores a la entrega para solicitar cambio por talla o reportar cualquier anomalía de confección. El producto debe encontrarse sin uso y con sus etiquetas originales.',
+  },
+];
+
+const badge = faqPayload?.badge !== undefined ? faqPayload.badge : 'Respuestas claras';
+const title = faqPayload?.title || 'Preguntas frecuentes';
+const subtitle = faqPayload?.subtitle !== undefined
+  ? faqPayload.subtitle
+  : 'Todo lo que necesitas saber sobre nuestros tirajes limitados, materiales y proceso de compra asistida.';
+
+const faqs = faqPayload?.items && faqPayload.items.length > 0
+  ? [...faqPayload.items].sort((a, b) => a.position - b.position)
+  : DEFAULT_FAQS;
+---
+
+<section 
+  id="faq-showcase" 
+  class="stacking-section-card faq-section-card" 
+  data-section-stack-index="1"
+  data-glow="#292929" 
+  aria-labelledby="faq-heading"
+>
+  <!-- Capas de fondo adaptativas por tema (033) -->
+  <div
+    class="theme-bg-layer theme-bg-layer--light"
+    style={bgLight ? `background-image: url('${bgLight}');` : undefined}
+    aria-hidden="true"
+  ></div>
+  <div
+    class="theme-bg-layer theme-bg-layer--dark"
+    style={bgDark ? `background-image: url('${bgDark}');` : undefined}
+    aria-hidden="true"
+  ></div>
+  <div class="theme-bg-scrim" aria-hidden="true"></div>
+
+  <div class="section-card-inner">
+    <div class="faq-header">
+      {badge && <span class="faq-badge">{badge}</span>}
+      <h2 id="faq-heading" class="faq-title">
+        {title}
+      </h2>
+      {subtitle && (
+        <p class="faq-subtitle">
+          {subtitle}
+        </p>
+      )}
+    </div>
+
+    <div class="faq-accordion-list">
+      {faqs.map((faq) => (
+        <details class="faq-item" id={faq.id} data-reveal-item="faq">
+          <summary class="faq-summary">
+            <span class="faq-question-text">{faq.question}</span>
+            <span class="faq-chevron" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/>
+              </svg>
+            </span>
+          </summary>
+          <div class="faq-answer">
+            <p class="faq-answer-text">{faq.answer}</p>
+          </div>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .faq-section-card {
+    padding: 60px 40px;
+    box-sizing: border-box;
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 12px;
+  }
+
+  .section-card-inner {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .faq-header {
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .faq-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--primitive-graphite);
+    color: var(--color-action);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    line-height: 16px;
+  }
+
+  .faq-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    color: var(--color-text-primary);
+    margin: 0 0 16px 0;
+    text-wrap: balance;
+  }
+
+  .faq-subtitle {
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--color-text-secondary);
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  .faq-accordion-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .faq-item {
+    background-color: var(--color-canvas-base);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .faq-item[open] {
+    border-color: var(--color-field-border-focus);
+  }
+
+  .faq-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+    cursor: pointer;
+    list-style: none;
+    min-height: var(--min-touch-target, 44px);
+    user-select: none;
+    gap: 16px;
+    box-sizing: border-box;
+  }
+
+  .faq-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-question-text {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 22px;
+    color: var(--color-text-primary);
+    text-align: left;
+  }
+
+  .faq-chevron {
+    flex-shrink: 0;
+    color: var(--color-text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .faq-item[open] .faq-chevron {
+    transform: rotate(180deg);
+    background-color: var(--primitive-graphite);
+    color: var(--color-action);
+    border-radius: 4px;
+    padding: 2px;
+  }
+
+  .faq-answer {
+    padding: 0 24px 20px 24px;
+  }
+
+  .faq-answer-text {
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--color-text-secondary);
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 767px) {
+    .faq-section-card {
+      padding: 32px 16px;
+      border-radius: 8px;
+    }
+
+    .faq-title {
+      font-size: 24px;
+      line-height: 32px;
+    }
+
+    .faq-summary {
+      padding: 14px 16px;
+    }
+
+    .faq-answer {
+      padding: 0 16px 16px 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .faq-item,
+    .faq-chevron {
+      transition: none;
+    }
+  }
+</style>

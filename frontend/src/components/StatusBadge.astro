@@ -1,0 +1,40 @@
+---
+export interface Props {
+  status: 'draft' | 'upcoming' | 'published' | 'archived' | string;
+  label?: string;
+}
+
+const { status, label } = Astro.props;
+
+const statusMap: Record<string, { text: string; bg: string; color: string; border: string }> = {
+  draft: { text: 'Borrador', bg: 'var(--color-surface-sunken)', color: 'var(--color-text-secondary)', border: 'var(--color-field-border)' },
+  upcoming: { text: 'Próxima', bg: 'var(--color-warning-bg)', color: 'var(--color-warning)', border: 'var(--color-warning)' },
+  published: { text: 'Publicada', bg: 'var(--color-success-bg)', color: 'var(--color-success)', border: 'var(--color-success)' },
+  archived: { text: 'Archivada', bg: 'var(--color-error-bg)', color: 'var(--color-error)', border: 'var(--color-error)' }
+};
+
+const current = statusMap[status] || { text: status, bg: 'var(--color-canvas-subtle)', color: 'var(--color-text-secondary)', border: 'var(--color-border-subtle)' };
+const displayText = label || current.text;
+---
+
+<span
+  class="badge"
+  style={`background-color: ${current.bg}; color: ${current.color}; border: 1px solid ${current.border};`}
+>
+  {displayText}
+</span>
+
+<style>
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.6rem;
+    border-radius: var(--radius-xs);
+    font-family: var(--font-family-headings);
+    font-size: 0.75rem;
+    font-weight: var(--font-weight-bold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+</style>

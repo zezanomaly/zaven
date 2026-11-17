@@ -1,0 +1,655 @@
+/**
+ * Estilos y Composición de Capas para Header Vivo con Cápsula de Cristal Líquido
+ * Feature: 028-interactive-liquid-header
+ * Basado en la ingeniería inversa del prototipo "Header Liquid Glass v4 – Líquido viscoso"
+ * con estricto apego a la identidad cromática de ZAVEN.
+ */
+
+@property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --glow { syntax: "<color>"; inherits: true; initial-value: #DFFF00; }
+@property --tint { syntax: "<color>"; inherits: true; initial-value: rgba(255,255,255,.045); }
+@property --hchip { syntax: "<color>"; inherits: true; initial-value: rgba(255,255,255,.10); }
+@property --hshadow { syntax: "<color>"; inherits: true; initial-value: rgba(0,0,0,.65); }
+@property --st { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --sp { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --sheen { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+@keyframes spin { to { --spin: 360deg; } }
+
+:root {
+  /* Geometría de la cápsula fija */
+  --liquid-capsule-height: 64px;
+  --liquid-capsule-max-width: 840px;
+  --liquid-capsule-top-margin: 16px;
+  --liquid-capsule-border-radius: 32px;
+  --liquid-capsule-width: min(92vw, var(--liquid-capsule-max-width));
+
+  /* Geometría y cinemática del Orbe-Lente (Floating Glass Orb) */
+  --liquid-orb-size: 60px;
+  --liquid-orb-radius: 9999px;
+  --ease-orb-elastic: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-orb-collapse: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-orb-expand: 520ms;
+  --duration-orb-collapse: 360ms;
+
+  /* Estratos locales de apilamiento */
+  --z-liquid-stratum-refraction: 1;
+  --z-liquid-stratum-canvas: 2;
+  --z-liquid-stratum-interactive: 3;
+
+  /* Paleta cromática ZAVEN por tema */
+  --ac: var(--primitive-radioactive-green, #DFFF00); /* RADIOACTIVE GREEN ZAVEN */
+  --ac2: var(--primitive-bone-white, #F0EDE4);       /* BONE WHITE */
+  --ac3: var(--primitive-radioactive-hover, #CBE600);
+  --glow: var(--primitive-radioactive-green, #DFFF00);
+  --tint: rgba(255, 255, 255, 0.045);
+  --hink: var(--primitive-bone-white, #F0EDE4);
+  --hsoft: rgba(240, 237, 228, 0.74);
+  --hchip: rgba(255, 255, 255, 0.10);
+  --hshadow: rgba(0, 0, 0, 0.65);
+
+  /* Colores semánticos del fluido */
+  --liquid-fluid-color-dark: #DFFF00;
+  --liquid-fluid-emission-dark: #F0EDE4;
+  --liquid-fluid-color-light: #292929;
+  --liquid-fluid-emission-light: #DFFF00;
+
+  /* Modo respetuoso y fallback */
+  --liquid-respectful-blur: 30px;
+  --liquid-respectful-opacity: 0.85;
+}
+
+/* Estado Claro: Se activa sobre secciones claras (data-bar="light" o luminancia > 0.45) */
+.liquid-capsule-container[data-theme='light'] {
+  --ac: #292929; /* GRAPHITE */
+  --ac2: #DFFF00; /* RADIOACTIVE GREEN */
+  --ac3: #777777; /* CONCRETE GREY */
+  --glow: #292929;
+  --tint: rgba(240, 237, 228, 0.82);
+  --hink: #111111;
+  --hsoft: rgba(17, 17, 17, 0.84);
+  --hchip: rgba(17, 17, 17, 0.08);
+  --hshadow: rgba(17, 17, 17, 0.18);
+  --capsule-solid-bg: rgba(240, 237, 228, 0.90);
+  --capsule-border-color: rgba(17, 17, 17, 0.12);
+}
+
+/* Estado Oscuro: Se activa sobre secciones oscuras o por defecto para máximo contraste */
+.liquid-capsule-container[data-theme='dark'],
+.liquid-capsule-container:not([data-theme='light']) {
+  --ac: #DFFF00; /* RADIOACTIVE GREEN ZAVEN */
+  --ac2: #F0EDE4; /* BONE WHITE */
+  --ac3: #CBE600;
+  --glow: #DFFF00;
+  --tint: rgba(17, 17, 17, 0.76);
+  --hink: #F0EDE4;
+  --hsoft: rgba(240, 237, 228, 0.88);
+  --hchip: rgba(255, 255, 255, 0.10);
+  --hshadow: rgba(0, 0, 0, 0.65);
+  --capsule-solid-bg: rgba(17, 17, 17, 0.88);
+  --capsule-border-color: rgba(240, 237, 228, 0.14);
+}
+
+/* Envolvente principal de la cápsula fija (layout-stable, CLS = 0.000) */
+.liquid-capsule-container {
+  position: fixed;
+  top: var(--liquid-capsule-top-margin);
+  left: 50%;
+  transform: translateX(-50%) scaleX(calc(1 + var(--st, 0))) scaleY(calc(1 - var(--st, 0) * 0.8));
+  will-change: transform;
+  width: var(--liquid-capsule-width);
+  height: var(--liquid-capsule-height);
+  border-radius: var(--liquid-capsule-border-radius);
+  z-index: var(--z-layer-3-header-scrolled, 45);
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: none; /* La interacción se captura en los estratos internos */
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 250ms var(--ease-orb-collapse),
+    visibility 250ms var(--ease-orb-collapse),
+    width var(--duration-orb-collapse) var(--ease-orb-collapse),
+    height var(--duration-orb-collapse) var(--ease-orb-collapse),
+    border-radius var(--duration-orb-collapse) var(--ease-orb-collapse),
+    transform var(--duration-orb-collapse) var(--ease-orb-collapse),
+    box-shadow 260ms var(--ease-orb-collapse);
+}
+
+.liquid-capsule-container.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.liquid-capsule-container.is-orb-expanded,
+.liquid-capsule-container.has-capsule-menu-open {
+  overflow: visible;
+}
+
+.liquid-capsule-container.has-capsule-menu-open {
+  z-index: var(--z-layer-6-drawer, 60);
+}
+
+/* Textura de grano sutil (SVG fractal noise) */
+.glass-noise {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Borde cromático iris rotatorio con gradiente cónico */
+.glass-iris {
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border-radius: inherit;
+  overflow: hidden;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: plus-lighter;
+  animation: spin 14s linear infinite;
+  background: conic-gradient(from var(--spin), transparent 0 12%, var(--ac) 22%, transparent 34% 56%, var(--ac2) 68%, transparent 78% 88%, var(--ac3) 96%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* Estrato 1: Canvas WebGL2 / 2D Supersampled (Fluido vivo) */
+.liquid-capsule-canvas-slot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  z-index: var(--z-liquid-stratum-canvas);
+  pointer-events: auto; /* Permite clics y toques móviles para impulsos radiales y estelas */
+}
+
+:global(.liquid-capsule-canvas-slot canvas),
+.liquid-capsule-canvas-slot canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  border-radius: inherit;
+}
+
+/* Canvas de Especular de Bisel Squircle SDF */
+.glass-spec {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: plus-lighter;
+}
+
+/* Reflejo especular que sigue al cursor (sheen) */
+.glass-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: var(--sheen, 0);
+  transition: opacity 0.45s ease;
+  background: radial-gradient(200px 80px at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,.22), transparent 70%),
+              radial-gradient(260px 60px at var(--mx, 50%) 120%, color-mix(in srgb, var(--glow) 55%, transparent), transparent 80%);
+}
+
+/* Barra de progreso de lectura en borde inferior */
+.glass-progress {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  pointer-events: none;
+  transform: scaleX(var(--sp, 0));
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--ac), var(--ac2), var(--ac3));
+  box-shadow: 0 0 12px var(--glow);
+  transition: opacity 200ms var(--ease-orb-collapse);
+}
+
+/* Estrato 2: Sustrato de Refracción Óptica y Filtro Vítreo */
+.liquid-capsule-refraction {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  z-index: var(--z-liquid-stratum-refraction);
+  pointer-events: none;
+  background:
+    radial-gradient(120% 140% at 50% -40%, rgba(255,255,255,.3), transparent 55%),
+    linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.03) 46%, transparent 62%),
+    linear-gradient(color-mix(in srgb, var(--glow) 13%, transparent), color-mix(in srgb, var(--glow) 4%, transparent)),
+    linear-gradient(var(--tint), var(--tint));
+  -webkit-backdrop-filter: blur(22px) saturate(210%) contrast(1.04) brightness(1.07);
+  backdrop-filter: blur(22px) saturate(210%) contrast(1.04) brightness(1.07);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.7), inset 0 2px 3px -1px rgba(255,255,255,.35), inset 0 -1px 0 rgba(255,255,255,.14),
+    inset 0 0 0 .5px rgba(255,255,255,.24), inset 2px 0 0 -1px rgba(223,255,0,.22), inset -2px 0 0 -1px rgba(240,237,228,.24),
+    inset 0 0 30px rgba(255,255,255,.08), inset 0 -18px 26px -16px color-mix(in srgb, var(--glow) 65%, transparent),
+    0 34px 60px -22px var(--hshadow), 0 12px 22px -8px rgba(0,0,0,.24), 0 0 0 .5px rgba(0,0,0,.12);
+}
+
+:global(.has-refraction) .liquid-capsule-refraction {
+  -webkit-backdrop-filter: blur(6px) url(#liquid) saturate(210%) brightness(1.08);
+  backdrop-filter: blur(6px) url(#liquid) saturate(210%) brightness(1.08);
+}
+
+/* Estrato 3: Primer Plano Interactivo (Glifos, Enlaces y ThemeToggle) */
+.liquid-capsule-interactive-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  box-sizing: border-box;
+  z-index: var(--z-liquid-stratum-interactive);
+  pointer-events: none;
+  transition: padding 260ms var(--ease-orb-collapse);
+}
+
+.liquid-capsule-interactive-layer a,
+.liquid-capsule-interactive-layer button {
+  pointer-events: auto; /* Prioridad de interacción comercial inmediata (0ms delay) */
+}
+
+/* ==========================================================================
+   Concepto Orbe-Lente (Floating Glass Orb) & Menú Hamburguesa
+   ========================================================================== */
+
+@keyframes orbElasticPulse {
+  0% {
+    transform: translateX(-50%) scale(0.88, 0.94);
+  }
+  52% {
+    transform: translateX(-50%) scale(1.035, 1.02);
+  }
+  78% {
+    transform: translateX(-50%) scale(0.99, 0.995);
+  }
+  100% {
+    transform: translateX(-50%) scaleX(calc(1 + var(--st, 0))) scaleY(calc(1 - var(--st, 0) * 0.8));
+  }
+}
+
+.liquid-capsule-container .brand-link:focus-visible,
+.capsule-menu-btn:focus-visible,
+.liquid-capsule-container .capsule-nav .nav-link:focus-visible {
+  outline: 2px solid var(--color-focus, #DFFF00);
+  outline-offset: 2px;
+}
+
+.liquid-capsule-container .brand-wordmark {
+  display: inline-block;
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity 200ms var(--ease-orb-collapse), max-width 260ms var(--ease-orb-collapse), transform 260ms var(--ease-orb-collapse);
+}
+
+.liquid-capsule-container .brand-isologo {
+  transition: opacity 300ms ease, transform 320ms var(--ease-orb-elastic);
+}
+
+.liquid-capsule-container .orb-brand-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.75);
+  opacity: 0;
+  pointer-events: none;
+  flex-shrink: 0;
+  transition: opacity 200ms var(--ease-orb-collapse), transform 280ms var(--ease-orb-elastic);
+}
+
+.liquid-capsule-container[data-theme='light'] .orb-brand-slash {
+  stroke: #111111;
+  stroke-width: 1.25;
+}
+
+.capsule-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  transition: opacity 220ms var(--ease-orb-collapse), max-width 240ms var(--ease-orb-collapse), transform 240ms var(--ease-orb-collapse);
+}
+
+.capsule-menu-btn {
+  min-width: var(--min-touch-target, 44px);
+  min-height: var(--min-touch-target, 44px);
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--hchip, rgba(255, 255, 255, 0.10));
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 0;
+  color: var(--hink, #F0EDE4);
+  transition: background-color 200ms ease, border-color 200ms ease, transform 200ms var(--ease-orb-collapse);
+}
+
+.liquid-capsule-container[data-theme='light'] .capsule-menu-btn {
+  border-color: rgba(17, 17, 17, 0.16);
+}
+
+.capsule-menu-btn:hover {
+  transform: scale(1.04);
+}
+
+.capsule-menu-btn:active {
+  transform: scale(0.96);
+}
+
+.capsule-menu-bar {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background-color: currentColor;
+  transition: transform 280ms var(--ease-orb-collapse), opacity 200ms ease;
+}
+
+.capsule-menu-btn[aria-expanded='true'] .capsule-menu-bar:nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.capsule-menu-btn[aria-expanded='true'] .capsule-menu-bar:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0);
+}
+
+.capsule-menu-btn[aria-expanded='true'] .capsule-menu-bar:nth-child(3) {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+/* Estado Contraído: Orbe-Lente Circular de Cristal */
+.liquid-capsule-container.is-orb {
+  width: var(--liquid-orb-size, 56px);
+  height: var(--liquid-orb-size, 56px);
+  border-radius: var(--liquid-orb-radius, 9999px);
+  cursor: pointer;
+  pointer-events: auto;
+  overflow: hidden;
+  transition:
+    width var(--duration-orb-collapse) var(--ease-orb-collapse),
+    height var(--duration-orb-collapse) var(--ease-orb-collapse),
+    border-radius var(--duration-orb-collapse) var(--ease-orb-collapse),
+    opacity 250ms var(--ease-orb-collapse),
+    visibility 250ms var(--ease-orb-collapse),
+    transform var(--duration-orb-collapse) var(--ease-orb-collapse);
+}
+
+.liquid-capsule-container.is-orb .liquid-capsule-refraction {
+  background:
+    radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.12) 38%, transparent 68%),
+    radial-gradient(circle at 68% 82%, color-mix(in srgb, var(--glow) 28%, transparent) 0%, transparent 62%),
+    linear-gradient(var(--tint), var(--tint));
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.75),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.28),
+    inset 0 0 14px rgba(255, 255, 255, 0.16),
+    inset 0 -8px 16px -8px color-mix(in srgb, var(--glow) 55%, transparent),
+    0 12px 28px -6px var(--hshadow),
+    0 4px 12px -2px rgba(0, 0, 0, 0.28),
+    0 0 0 0.75px rgba(255, 255, 255, 0.24);
+}
+
+.liquid-capsule-container.is-orb .liquid-capsule-interactive-layer {
+  padding: 0;
+  justify-content: center;
+}
+
+.liquid-capsule-container.is-orb .brand-link {
+  position: relative;
+  width: var(--liquid-orb-size, 60px);
+  height: var(--liquid-orb-size, 60px);
+  justify-content: center;
+  gap: 0;
+  border-radius: 9999px;
+}
+
+.liquid-capsule-container.is-orb .orb-brand-mark {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.liquid-capsule-container.is-orb .brand-isologo {
+  opacity: 0 !important;
+  width: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+
+.liquid-capsule-container.is-orb .brand-wordmark,
+.liquid-capsule-container.is-orb .capsule-nav,
+.liquid-capsule-container.is-orb .capsule-actions,
+.liquid-capsule-container.is-orb .glass-progress {
+  opacity: 0 !important;
+  max-width: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  transform: scale(0.75);
+}
+
+.liquid-capsule-container.is-orb .capsule-nav,
+.liquid-capsule-container.is-orb .capsule-actions {
+  visibility: hidden !important;
+}
+
+/* Estado Expandido con Rebote Elástico (Elastic Bounce) */
+.liquid-capsule-container.is-orb-expanded {
+  pointer-events: auto;
+  transition:
+    width var(--duration-orb-expand) var(--ease-orb-elastic),
+    height var(--duration-orb-expand) var(--ease-orb-elastic),
+    border-radius var(--duration-orb-expand) var(--ease-orb-elastic),
+    opacity 250ms ease,
+    visibility 250ms ease,
+    transform var(--duration-orb-expand) var(--ease-orb-elastic);
+}
+
+.liquid-capsule-container.is-visible.is-orb-expanded,
+.liquid-capsule-container.is-visible.has-capsule-menu-open {
+  opacity: 1 !important;
+}
+
+.liquid-capsule-container.has-capsule-menu-open {
+  pointer-events: auto;
+}
+
+.liquid-capsule-container.is-bouncing {
+  animation: orbElasticPulse var(--duration-orb-expand) var(--ease-orb-elastic);
+}
+
+/* Adaptación Responsiva Móvil (<= 768px): Panel Hamburguesa Glassmorphism */
+@media (max-width: 768px) {
+  .liquid-capsule-container:not(.is-orb) {
+    width: min(92vw, 380px);
+    height: 56px;
+    border-radius: 28px;
+  }
+
+  .liquid-capsule-container:not(.is-orb) .liquid-capsule-interactive-layer {
+    padding: 0 8px 0 16px;
+  }
+
+  .liquid-capsule-container .capsule-nav {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    right: 0;
+    background: var(--capsule-solid-bg, rgba(17, 17, 17, 0.90));
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    backdrop-filter: blur(24px) saturate(190%);
+    border: 1px solid var(--capsule-border-color, rgba(240, 237, 228, 0.16));
+    border-radius: 24px;
+    padding: 12px;
+    box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-10px) scale(0.95);
+    transform-origin: top center;
+    transition:
+      opacity 260ms var(--ease-orb-collapse),
+      transform 380ms var(--ease-orb-elastic),
+      visibility 260ms;
+  }
+
+  .liquid-capsule-container.has-capsule-menu-open .capsule-nav,
+  .liquid-capsule-container .capsule-nav.is-open {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    max-width: none !important;
+    transform: translateY(0) scale(1);
+  }
+
+  .liquid-capsule-container .capsule-nav .nav-list {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .liquid-capsule-container .capsule-nav .nav-item {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 240ms var(--ease-orb-collapse), transform 300ms var(--ease-orb-collapse);
+    transition-delay: 0ms;
+  }
+
+  .liquid-capsule-container.has-capsule-menu-open .capsule-nav .nav-item,
+  .liquid-capsule-container .capsule-nav.is-open .nav-item {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: calc(var(--nav-idx, 0) * 60ms);
+  }
+
+  .liquid-capsule-container .capsule-nav .nav-link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 14px;
+    font-size: 0.9375rem;
+  }
+
+  .liquid-capsule-container .capsule-nav .nav-link:hover,
+  .liquid-capsule-container .capsule-nav .nav-link.active {
+    background-color: var(--hchip, rgba(255, 255, 255, 0.10));
+  }
+
+  .liquid-capsule-container .capsule-nav .nav-link.active::after {
+    left: auto;
+    right: 16px;
+    bottom: auto;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 6px;
+    height: 6px;
+  }
+}
+
+/* Escritorio (>= 769px): Enlaces en cápsula y soporte de menú hamburguesa coherente */
+@media (min-width: 769px) {
+  .liquid-capsule-container.is-orb-expanded .capsule-nav,
+  .liquid-capsule-container.has-capsule-menu-open .capsule-nav {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .liquid-capsule-container.is-orb-expanded .capsule-actions,
+  .liquid-capsule-container.has-capsule-menu-open .capsule-actions {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
+/* Modo Respetuoso y Fallback Gráfico (< 50ms) */
+.liquid-capsule-container.mode-respectful,
+.liquid-capsule-container.is-respectful,
+.liquid-capsule-container.mode-fallback,
+.liquid-capsule-container.is-fallback {
+  background-color: var(--capsule-solid-bg, rgba(17, 17, 17, 0.88));
+  backdrop-filter: blur(var(--liquid-respectful-blur));
+  -webkit-backdrop-filter: blur(var(--liquid-respectful-blur));
+  border: 1px solid var(--capsule-border-color, var(--color-border-subtle, #292929));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.liquid-capsule-container.mode-respectful .liquid-capsule-canvas-slot,
+.liquid-capsule-container.is-respectful .liquid-capsule-canvas-slot,
+.liquid-capsule-container.mode-fallback .liquid-capsule-canvas-slot,
+.liquid-capsule-container.is-fallback .liquid-capsule-canvas-slot,
+.liquid-capsule-container.mode-respectful .glass-spec,
+.liquid-capsule-container.is-respectful .glass-spec,
+.liquid-capsule-container.mode-fallback .glass-spec,
+.liquid-capsule-container.is-fallback .glass-spec {
+  display: none !important; /* Desactiva la simulación física */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-capsule-container {
+    background-color: var(--capsule-solid-bg, rgba(17, 17, 17, 0.88));
+    backdrop-filter: blur(var(--liquid-respectful-blur));
+    -webkit-backdrop-filter: blur(var(--liquid-respectful-blur));
+    border: 1px solid var(--capsule-border-color, var(--color-border-subtle, #292929));
+    transform: translateX(-50%) !important;
+  }
+  .liquid-capsule-canvas-slot,
+  .glass-spec,
+  .glass-iris {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-capsule-container,
+  .liquid-capsule-container.is-orb,
+  .liquid-capsule-container.is-orb-expanded,
+  .liquid-capsule-container.is-bouncing,
+  .capsule-menu-btn,
+  .capsule-menu-bar,
+  .capsule-actions,
+  .liquid-capsule-container .capsule-nav,
+  .liquid-capsule-container .capsule-nav .nav-item,
+  .liquid-capsule-container .brand-isologo,
+  .liquid-capsule-container .brand-wordmark,
+  .liquid-capsule-container .orb-brand-mark {
+    animation: none !important;
+    transition: opacity 150ms ease !important;
+  }
+
+  .liquid-capsule-container.is-bouncing {
+    transform: translateX(-50%) !important;
+  }
+}

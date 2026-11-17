@@ -1,0 +1,117 @@
+---
+// frontend/src/components/admin/AdminSelect.astro
+export interface Props {
+  id: string;
+  name?: string;
+  label?: string;
+  required?: boolean;
+  disabled?: boolean;
+  hint?: string;
+  class?: string;
+}
+
+const {
+  id,
+  name = id,
+  label,
+  required = false,
+  disabled = false,
+  hint,
+  class: className = '',
+  ...rest
+} = Astro.props;
+---
+
+<div class={`form-group ${className}`}>
+  {label && (
+    <label for={id} class="form-label">
+      {label} {required && <span class="required-mark" aria-hidden="true">*</span>}
+    </label>
+  )}
+  <div class="select-wrapper">
+    <select
+      id={id}
+      name={name}
+      required={required}
+      disabled={disabled}
+      class="form-select"
+      aria-describedby={hint ? `${id}-hint` : undefined}
+      {...rest}
+    >
+      <slot />
+    </select>
+  </div>
+  {hint && (
+    <span id={`${id}-hint`} class="field-hint">
+      {hint}
+    </span>
+  )}
+</div>
+
+<style>
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-4);
+  }
+
+  .form-label {
+    display: block;
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wider);
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+
+  .required-mark {
+    color: var(--color-action-text, var(--color-action));
+  }
+
+  .select-wrapper {
+    position: relative;
+    width: 100%;
+  }
+
+  .form-select {
+    width: 100%;
+    min-height: var(--min-touch-target);
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-field-border);
+    color: var(--color-text-primary);
+    padding: 12px 16px;
+    border-radius: var(--radius-xs);
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-light);
+    box-sizing: border-box;
+    cursor: pointer;
+    transition: border-color var(--transition-fast);
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23BEB8AE' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 16px;
+    padding-right: 40px;
+  }
+
+  .form-select:focus {
+    outline: none;
+    border-color: var(--color-field-border-focus);
+  }
+
+  .form-select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .field-hint {
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-light);
+    color: var(--color-text-muted);
+    line-height: var(--line-height-normal);
+  }
+</style>

@@ -1,0 +1,604 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Public Storefront & Catalog API
+  version: 1.0.0
+  description: >
+    API pública para navegación de colecciones, catálogo de prendas de autor,
+    fichas técnicas detalladas y captación de interesados con doble opt-in (Ley 1581 de 2012).
+    Solo expone vistas de lectura bajo rol zaven_web y endpoints de captación controlados.
+
+servers:
+  - url: /v1
+    description: Endpoints públicos v1 de producción y desarrollo local
+
+paths:
+  /collections:
+    get:
+      summary: Listar colecciones publicadas
+      description: Retorna colecciones en vivo y próximas, ordenadas por fecha de lanzamiento descendente.
+      operationId: listCollections
+      responses:
+        '200':
+          description: Listado de colecciones obtenido exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=60
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CollectionOut'
+
+  /collections/{slug}/products:
+    get:
+      summary: Listar prendas de una colección
+      description: Retorna las prendas de una colección activa (en vivo). Responde 404 si la colección no existe o es próxima.
+      operationId: listCollectionProducts
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+            maxLength: 80
+      responses:
+        '200':
+          description: Prendas de la colección obtenidas exitosamente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductCardOut'
+        '404':
+          description: Colección no encontrada o no publicada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /products:
+    get:
+      summary: Explorar y filtrar prendas de catálogo
+      description: Retorna tarjetas de prendas con filtros opcionales de búsqueda textual, colección, talla, corte y rango de precio.
+      operationId: searchProducts
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 80
+          description: Búsqueda textual insensible a mayúsculas y tildes.
+        - name: collection
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+            maxLength: 80
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Z0-9]{1,4}$'
+            example: M
+        - name: fit
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [regular, oversize]
+        - name: min_price
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        - name: max_price
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        - name: only_available
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Lista de tarjetas de producto filtradas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductCardOut'
+
+  /products/{slug}:
+    get:
+      summary: Ficha técnica detallada de producto
+      description: Retorna la anatomía técnica completa, variantes con inventario, activos multimedia tipificados y tabla de medidas en cm.
+      operationId: getProductDetail
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+            maxLength: 80
+      responses:
+        '200':
+          description: Ficha de producto completa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetailOut'
+        '404':
+          description: Producto no encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /leads:
+    post:
+      summary: Registrar interesado con doble opt-in y consentimiento legal
+      description: >
+        Registra la solicitud de notificación para drops o reposiciones bajo la Ley 1581 de 2012.
+        Incluye protección anti-spam honeypot (campo `website`) y limitador de tasa por IP.
+        Responde idénticamente con 202 Accepted en < 200 ms sin discriminar entre correos nuevos, duplicados o bots.
+      operationId: registerLead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadIn'
+      responses:
+        '202':
+          description: Solicitud recibida. Si el correo requiere validación, se despacha un correo de confirmación en segundo plano.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadAccepted'
+        '422':
+          description: Error en la estructura de los datos enviados o política no aceptada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: Límite de solicitudes excedido por dirección IP (> 5 req/min).
+
+  /leads/confirm:
+    post:
+      summary: Confirmar suscripción de doble opt-in
+      description: Valida el token criptográfico transmitido por correo dentro de las 48 horas de vigencia y activa la suscripción.
+      operationId: confirmLead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmIn'
+      responses:
+        '200':
+          description: Suscripción activada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmOut'
+        '400':
+          description: Token inválido o expirado (> 48 horas).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /leads/unsubscribe:
+    post:
+      summary: Solicitar baja voluntaria de suscripción
+      description: Da de baja el registro de contacto manteniendo la constancia probatoria de consentimiento previo.
+      operationId: unsubscribeLead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnsubscribeIn'
+      responses:
+        '200':
+          description: Baja procesada satisfactoriamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnsubscribeOut'
+
+components:
+  schemas:
+    CollectionOut:
+      type: object
+      required:
+        - slug
+        - name
+        - description
+        - launch_at
+        - launch_phase
+      properties:
+        slug:
+          type: string
+          example: drop-inaugural
+        name:
+          type: string
+          example: Drop Inaugural · Raíces
+        description:
+          type: string
+        launch_at:
+          type: string
+          format: date-time
+        launch_phase:
+          type: string
+          enum: [upcoming, live]
+        cover_storage_key:
+          type: string
+          nullable: true
+        cover_alt_text:
+          type: string
+          nullable: true
+        cover_mobile_storage_key:
+          type: string
+          nullable: true
+        cover_mobile_alt_text:
+          type: string
+          nullable: true
+
+    ProductCardOut:
+      type: object
+      required:
+        - slug
+        - code
+        - name
+        - concept_summary
+        - price_cop
+        - collection_slug
+        - collection_name
+        - fit_type_code
+        - availability_status
+        - available_sizes
+        - colors
+      properties:
+        slug:
+          type: string
+          example: camiseta-totem
+        code:
+          type: string
+          example: ZAV-001
+        name:
+          type: string
+          example: Camiseta Tótem
+        concept_summary:
+          type: string
+          example: Ilustración mística de autor estampada en serigrafía de alta densidad sobre algodón peinado 240g.
+        price_cop:
+          type: integer
+          example: 125000
+        collection_slug:
+          type: string
+          example: drop-inaugural
+        collection_name:
+          type: string
+          example: Drop Inaugural · Raíces
+        fit_type_code:
+          type: string
+          enum: [regular, oversize]
+        cover_storage_key:
+          type: string
+          nullable: true
+        cover_alt_text:
+          type: string
+          nullable: true
+        availability_status:
+          type: string
+          enum: [available, low_stock, sold_out]
+        available_sizes:
+          type: array
+          items:
+            type: string
+          example: [S, M, L, XL]
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ColorItem'
+
+    ColorItem:
+      type: object
+      required:
+        - code
+        - name
+        - hex
+      properties:
+        code:
+          type: string
+          example: negro-asfalto
+        name:
+          type: string
+          example: Negro Asfalto
+        hex:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+          example: '#111110'
+
+    ProductDetailOut:
+      allOf:
+        - $ref: '#/components/schemas/ProductCardOut'
+        - type: object
+          required:
+            - description
+            - print_technique_code
+            - print_technique_name
+            - fit_type_name
+            - fabric_composition
+            - fabric_weight_gsm
+            - care_instructions
+            - variants
+            - media
+          properties:
+            description:
+              type: string
+            print_technique_code:
+              type: string
+              example: serigrafia
+            print_technique_name:
+              type: string
+              example: Serigrafía artesanal
+            fit_type_name:
+              type: string
+              example: Oversize Fit
+            print_placement:
+              type: string
+              nullable: true
+              example: Espalda completa + detalle en pecho
+            fabric_composition:
+              type: string
+              example: 100% Algodón Peinado
+            fabric_weight_gsm:
+              type: integer
+              example: 240
+            care_instructions:
+              type: string
+              example: Lavar con agua fría, no planchar sobre la estampa, secar a la sombra.
+            variants:
+              type: array
+              items:
+                $ref: '#/components/schemas/VariantOut'
+            media:
+              type: array
+              items:
+                $ref: '#/components/schemas/MediaOut'
+            size_chart:
+              $ref: '#/components/schemas/SizeChartOut'
+              nullable: true
+
+    VariantOut:
+      type: object
+      required:
+        - sku
+        - size_code
+        - size_label
+        - color_code
+        - color_name
+        - hex_code
+        - availability_status
+      properties:
+        sku:
+          type: string
+          example: ZAV-TOT-BLK-M
+        size_code:
+          type: string
+          example: M
+        size_label:
+          type: string
+          example: M (Mediana)
+        color_code:
+          type: string
+          example: negro-asfalto
+        color_name:
+          type: string
+          example: Negro Asfalto
+        hex_code:
+          type: string
+          example: '#111110'
+        availability_status:
+          type: string
+          enum: [in_stock, out_of_stock]
+
+    MediaOut:
+      type: object
+      required:
+        - role
+        - position
+        - storage_key
+        - mime_type
+        - width_px
+        - height_px
+      properties:
+        role:
+          type: string
+          enum: [cover_desktop, cover_mobile, fabric_detail, print_detail, fit_reference, editorial]
+        position:
+          type: integer
+          example: 1
+        color_code:
+          type: string
+          nullable: true
+        storage_key:
+          type: string
+          example: zaven/products/totem/print_detail_01
+        mime_type:
+          type: string
+          example: image/webp
+        width_px:
+          type: integer
+          example: 1600
+        height_px:
+          type: integer
+          example: 1600
+        alt_text:
+          type: string
+          nullable: true
+        is_decorative:
+          type: boolean
+          default: false
+
+    SizeChartOut:
+      type: object
+      required:
+        - name
+        - tolerance_cm
+        - rows
+      properties:
+        name:
+          type: string
+          example: Guía Camisetas Oversize
+        tolerance_cm:
+          type: number
+          example: 1.5
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SizeRowOut'
+
+    SizeRowOut:
+      type: object
+      required:
+        - size_code
+        - size_label
+        - width_cm
+        - length_cm
+      properties:
+        size_code:
+          type: string
+          example: M
+        size_label:
+          type: string
+          example: M (Mediana)
+        width_cm:
+          type: number
+          example: 58.0
+        length_cm:
+          type: number
+          example: 74.0
+
+    LeadIn:
+      type: object
+      required:
+        - email
+        - purpose
+        - consent_privacy_policy
+      properties:
+        email:
+          type: string
+          format: email
+          example: comprador@zaven.co
+        full_name:
+          type: string
+          nullable: true
+          example: Andrés Morales
+        purpose:
+          type: string
+          enum: [launch_notification, restock_notification, newsletter]
+        collection_slug:
+          type: string
+          nullable: true
+          example: drop-inaugural
+        sku:
+          type: string
+          nullable: true
+          example: ZAV-TOT-BLK-M
+        source:
+          type: string
+          nullable: true
+          example: product_detail_modal
+        consent_privacy_policy:
+          type: boolean
+          description: Debe ser explícitamente true según Ley 1581 de 2012.
+        website:
+          type: string
+          nullable: true
+          description: Campo señuelo (*honeypot*) anti-bots. Los navegadores humanos deben dejarlo vacío.
+
+    LeadAccepted:
+      type: object
+      properties:
+        status:
+          type: string
+          example: accepted
+        message:
+          type: string
+          example: Solicitud recibida. Si el correo requiere confirmación, revisa tu bandeja de entrada en las próximas 48 horas.
+
+    ConfirmIn:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          minLength: 32
+          description: Token criptográfico URL-safe de 32 bytes enviado por correo.
+
+    ConfirmOut:
+      type: object
+      properties:
+        status:
+          type: string
+          example: confirmed
+        message:
+          type: string
+          example: Tu suscripción ha sido confirmada satisfactoriamente.
+
+    UnsubscribeIn:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          minLength: 32
+
+    UnsubscribeOut:
+      type: object
+      properties:
+        status:
+          type: string
+          example: unsubscribed
+        message:
+          type: string
+          example: Has sido dado de baja de nuestras notificaciones.
+
+    ApiError:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          example: not_found
+        message:
+          type: string
+          example: Recurso no encontrado.

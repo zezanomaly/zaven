@@ -1,0 +1,462 @@
+---
+// frontend/src/components/admin/ThemeToggle.astro
+// Especificación: specs/004-admin-theme-system/contracts/theme-component.md
+
+export interface Props {
+  /** Clases CSS adicionales para posicionamiento o variantes */
+  class?: string;
+  /** Identificador DOM único opcional */
+  id?: string;
+  [key: string]: any;
+}
+
+const {
+  class: className = '',
+  id = 'theme-toggle-btn',
+  ...rest
+} = Astro.props;
+---
+
+<button
+  type="button"
+  id={id}
+  class={`theme-toggle-btn ${className}`.trim()}
+  role="switch"
+  aria-checked="false"
+  aria-label="Cambiar a modo claro"
+  title="Cambiar a modo claro"
+  {...rest}
+>
+  <span class="theme-toggle-track" aria-hidden="true">
+    <span class="theme-toggle-tint"></span>
+
+    <span class="theme-toggle-stars">
+      <span class="star star-1"></span>
+      <span class="star star-2"></span>
+      <span class="star star-3"></span>
+      <span class="star star-4"></span>
+    </span>
+
+    <span class="theme-toggle-knob">
+      <!-- Icono de Luna creciente blanca: visible en Dark Mode -->
+      <svg
+        class="theme-icon icon-moon"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        width="11"
+        height="11"
+        aria-hidden="true"
+      >
+        <path
+          fill="currentColor"
+          d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646z"
+        ></path>
+      </svg>
+
+      <!-- Icono de Sol de ocho rayos ámbar oscuro: visible en Light Mode -->
+      <svg
+        class="theme-icon icon-sun"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        width="11"
+        height="11"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="4.5" fill="currentColor"></circle>
+        <line x1="12" y1="1.5" x2="12" y2="4.2"></line>
+        <line x1="12" y1="19.8" x2="12" y2="22.5"></line>
+        <line x1="4.58" y1="4.58" x2="6.49" y2="6.49"></line>
+        <line x1="17.51" y1="17.51" x2="19.42" y2="19.42"></line>
+        <line x1="1.5" y1="12" x2="4.2" y2="12"></line>
+        <line x1="19.8" y1="12" x2="22.5" y2="12"></line>
+        <line x1="4.58" y1="19.42" x2="6.49" y2="17.51"></line>
+        <line x1="17.51" y1="6.49" x2="19.42" y2="4.58"></line>
+      </svg>
+    </span>
+  </span>
+</button>
+
+<script>
+  function syncSwitchAria(): void {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    const label = isLight ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
+    document.querySelectorAll<HTMLButtonElement>('.theme-toggle-btn[role="switch"]').forEach((btn) => {
+      btn.setAttribute('aria-checked', isLight ? 'true' : 'false');
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
+    });
+  }
+
+  syncSwitchAria();
+  window.addEventListener('zaven:theme-change', syncSwitchAria);
+
+  const observer = new MutationObserver(syncSwitchAria);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme']
+  });
+</script>
+
+<style>
+  .theme-toggle-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 26px;
+    min-width: 52px;
+    min-height: 26px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    line-height: 1;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 0.2s cubic-bezier(.65, .02, .2, 1),
+      filter 0.25s ease;
+  }
+
+  /* Área táctil mínima accesible para dispositivos táctiles (WCAG AA 44px) */
+  .theme-toggle-btn::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    min-width: 44px;
+    min-height: 44px;
+    width: 100%;
+    height: 100%;
+    pointer-events: auto;
+  }
+
+  .theme-toggle-btn:hover {
+    filter: brightness(1.08);
+  }
+
+  .theme-toggle-btn:active {
+    transform: scale(0.95);
+  }
+
+  .theme-toggle-btn:focus-visible {
+    outline: 2px solid #F5B041;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px rgba(245, 176, 65, 0.25);
+  }
+
+  /* Pista: píldora de vidrio esmerilado ultra sutil */
+  .theme-toggle-track {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    overflow: hidden;
+    box-sizing: border-box;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.06) 100%
+    );
+    backdrop-filter: blur(10px) saturate(170%);
+    -webkit-backdrop-filter: blur(10px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow:
+      inset 0 1.5px 4px rgba(0, 0, 0, 0.4),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.18),
+      0 2px 6px rgba(0, 0, 0, 0.16);
+    transition:
+      border-color 0.9s cubic-bezier(.65, .02, .2, 1),
+      box-shadow 0.9s cubic-bezier(.65, .02, .2, 1);
+  }
+
+  /* Línea de luz especular en el borde superior de la pista */
+  .theme-toggle-track::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 14%;
+    right: 14%;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.85) 50%,
+      transparent 100%
+    );
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  /* Contraste reforzado de la pista sobre fondos claros en Light Mode */
+  :global([data-theme="light"]) .theme-toggle-track {
+    border-color: rgba(180, 115, 35, 0.38);
+    box-shadow:
+      inset 0 1.5px 3px rgba(138, 72, 10, 0.22),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.65),
+      0 1.5px 6px rgba(138, 72, 10, 0.1);
+  }
+
+  /* Tinte interior de la pista con crossfade por opacidad */
+  .theme-toggle-tint {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Tinte violeta frío (Modo Oscuro) */
+  .theme-toggle-tint::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      ellipse at 32% 50%,
+      rgba(124, 92, 252, 0.46) 0%,
+      rgba(67, 38, 160, 0.58) 55%,
+      rgba(22, 16, 48, 0.78) 100%
+    );
+    opacity: 1;
+    transition: opacity 0.9s cubic-bezier(.65, .02, .2, 1);
+  }
+
+  /* Resplandor ámbar cálido (Modo Claro) */
+  .theme-toggle-tint::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      ellipse at 68% 50%,
+      rgba(255, 202, 85, 0.75) 0%,
+      rgba(245, 148, 42, 0.52) 55%,
+      rgba(214, 96, 20, 0.32) 100%
+    );
+    opacity: 0;
+    transition: opacity 0.9s cubic-bezier(.65, .02, .2, 1);
+  }
+
+  :global([data-theme="light"]) .theme-toggle-tint::before {
+    opacity: 0;
+  }
+
+  :global([data-theme="light"]) .theme-toggle-tint::after {
+    opacity: 1;
+  }
+
+  /* Cuatro estrellas titilantes en Modo Oscuro */
+  .theme-toggle-stars {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 1;
+    transition: opacity 0.9s cubic-bezier(.65, .02, .2, 1);
+  }
+
+  :global([data-theme="light"]) .theme-toggle-stars {
+    opacity: 0;
+  }
+
+  .star {
+    position: absolute;
+    display: block;
+    background-color: #FFFFFF;
+    border-radius: 50%;
+    box-shadow: 0 0 3px 1px rgba(255, 255, 255, 0.85);
+    animation: star-twinkle 2.6s ease-in-out infinite alternate;
+  }
+
+  .star-1 {
+    width: 2px;
+    height: 2px;
+    top: 6px;
+    right: 11px;
+    animation-delay: 0s;
+  }
+
+  .star-2 {
+    width: 1.5px;
+    height: 1.5px;
+    top: 15px;
+    right: 18px;
+    animation-delay: 0.65s;
+  }
+
+  .star-3 {
+    width: 1.5px;
+    height: 1.5px;
+    top: 9px;
+    right: 23px;
+    animation-delay: 1.3s;
+  }
+
+  .star-4 {
+    width: 1px;
+    height: 1px;
+    top: 16px;
+    right: 8px;
+    animation-delay: 1.95s;
+  }
+
+  @keyframes star-twinkle {
+    0% {
+      opacity: 0.35;
+      transform: scale(0.75);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+  }
+
+  /* Perilla: esfera de cristal sutil de 20 px */
+  .theme-toggle-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+    background: radial-gradient(
+      circle at 30% 28%,
+      rgba(255, 255, 255, 0.85) 0%,
+      rgba(255, 255, 255, 0.34) 30%,
+      rgba(255, 255, 255, 0.10) 64%,
+      rgba(255, 255, 255, 0.22) 100%
+    );
+    backdrop-filter: blur(5px) saturate(140%);
+    -webkit-backdrop-filter: blur(5px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.3),
+      0 1px 2px rgba(0, 0, 0, 0.18),
+      inset 0 1px 2px rgba(255, 255, 255, 0.92),
+      inset 0 -1.5px 3px rgba(0, 0, 0, 0.24);
+    transform: translateX(0);
+    transition:
+      transform 0.9s cubic-bezier(.65, .02, .2, 1),
+      box-shadow 0.9s cubic-bezier(.65, .02, .2, 1),
+      background 0.9s cubic-bezier(.65, .02, .2, 1);
+  }
+
+  :global([data-theme="light"]) .theme-toggle-knob {
+    transform: translateX(28px);
+    box-shadow:
+      0 2px 6px rgba(140, 72, 10, 0.22),
+      0 1px 2px rgba(140, 72, 10, 0.14),
+      inset 0 1px 2px rgba(255, 255, 255, 0.96),
+      inset 0 -1.5px 3px rgba(160, 85, 15, 0.2);
+  }
+
+  /* Iconos dentro de la perilla */
+  .theme-icon {
+    position: absolute;
+    display: block;
+    pointer-events: none;
+    flex-shrink: 0;
+    transition:
+      opacity 0.9s cubic-bezier(.65, .02, .2, 1),
+      transform 0.9s cubic-bezier(.65, .02, .2, 1);
+  }
+
+  /* Luna creciente blanca en modo oscuro */
+  .icon-moon {
+    color: #FFFFFF;
+    filter: drop-shadow(0 1px 3px rgba(20, 12, 56, 0.45));
+  }
+
+  /* Sol de ocho rayos ámbar oscuro en modo claro */
+  .icon-sun {
+    color: #8A3E00;
+    filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.6));
+  }
+
+  /* Estado por defecto / Modo Oscuro: mostrar Luna, ocultar Sol */
+  :root:not([data-theme="light"]) .icon-moon,
+  :global([data-theme="dark"]) .icon-moon {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  :root:not([data-theme="light"]) .icon-sun,
+  :global([data-theme="dark"]) .icon-sun {
+    opacity: 0;
+    transform: rotate(-75deg) scale(0.5);
+  }
+
+  /* Modo Claro: mostrar Sol, ocultar Luna */
+  :global([data-theme="light"]) .icon-moon {
+    opacity: 0;
+    transform: rotate(75deg) scale(0.5);
+  }
+
+  :global([data-theme="light"]) .icon-sun {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  /* Fallback sólido cuando backdrop-filter no está soportado */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .theme-toggle-track {
+      background: #241C40;
+    }
+
+    :global([data-theme="light"]) .theme-toggle-track {
+      background: #F4C983;
+    }
+
+    .theme-toggle-knob {
+      background: radial-gradient(
+        circle at 30% 28%,
+        #5E508E 0%,
+        #372C5E 70%,
+        #2A214A 100%
+      );
+    }
+
+    :global([data-theme="light"]) .theme-toggle-knob {
+      background: radial-gradient(
+        circle at 30% 28%,
+        #FFFFFF 0%,
+        #FFF3DC 70%,
+        #F7DFB2 100%
+      );
+    }
+  }
+
+  /* Respeto estricto a prefers-reduced-motion */
+  @media (prefers-reduced-motion: reduce) {
+    .theme-toggle-btn,
+    .theme-toggle-track,
+    .theme-toggle-tint::before,
+    .theme-toggle-tint::after,
+    .theme-toggle-stars,
+    .theme-toggle-knob,
+    .theme-icon {
+      transition: none !important;
+    }
+
+    .star {
+      animation: none !important;
+      opacity: 0.85;
+      transform: none;
+    }
+  }
+</style>

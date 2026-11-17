@@ -1,0 +1,88 @@
+/**
+ * ZAVEN Design Language - Capa 3: Aliases de Retrocompatibilidad Obligatorios
+ * Fuente: data_zaven/identidad/ZAVEN_design_language.md
+ * Especificación: specs/006-modular-tokens-css/spec.md
+ * Contrato: specs/006-modular-tokens-css/contracts/token-inventory.md
+ */
+
+:root {
+  /* Aliases nominales de la nueva identidad cromática ZAVEN */
+  --color-radioactive-green: var(--primitive-radioactive-green);
+  --color-blackout: var(--primitive-blackout);
+  --color-bone-white: var(--primitive-bone-white);
+  --color-concrete-grey: var(--primitive-concrete-grey);
+  --color-graphite: var(--primitive-graphite);
+
+  /* Aliases estructurales */
+  --color-canvas-dark: var(--color-canvas-base);
+  --color-canvas-dark-soft: var(--color-surface-card);
+  --color-canvas-cream: var(--color-canvas-base);
+  --color-brand-ivory: var(--color-text-primary);
+  --color-border: var(--color-border-divider);
+  --color-border-focus: var(--color-field-border-focus);
+  --color-surface-raised: var(--color-surface-overlay);
+  --color-text-dark: var(--color-text-inverse);
+  --color-text-heading: var(--color-text-primary);
+
+  /* Aliases históricos en español */
+  --color-marfil: var(--color-brand-ivory);
+  --color-naranja: var(--color-action);
+  --color-asfalto: var(--color-canvas-dark);
+  --color-gris-900: var(--color-canvas-dark-soft);
+  --color-gris-800: var(--color-canvas-dark);
+  --color-gris-700: var(--color-border-subtle);
+  --color-gris-500: var(--color-text-muted);
+  --color-gris-400: var(--color-text-muted);
+  --color-gris-300: var(--color-text-secondary);
+  --color-gris-200: var(--color-text-secondary);
+  --color-exito: var(--color-success);
+
+  /* ==========================================================================
+     Capas de Apilamiento Z-Index (Jerarquía Normativa FR-028)
+     ========================================================================== */
+  --z-layer-0-document: 0;       /* Layer 0: Document flow (#drop-activo, FAQ, Footer) */
+  --z-layer-1-hero: 10;          /* Layer 1: Escena 1 - Hero Cinematic Frame */
+  --z-layer-1-tagline: 11;       /* Layer 1: Escena 2 - Tagline Reveal Frame */
+  --z-layer-1-benefits: 12;      /* Layer 1: Escena 3 - Benefits Showcase Frame */
+  --z-layer-1-howitworks: 13;    /* Layer 1: Escena 4 - How It Works Frame */
+  --z-layer-1-social-proof: 10;  /* Layer 1: Escena 5 - Social Proof Horizontal Sticky Frame (FR-001, CHK020) */
+  --z-layer-2-header-rest: 40;   /* Layer 2: Header transparente sobre Hero (scrollY = 0) */
+  --z-layer-3-header-scroll: 45; /* Layer 3: Header scrolled (scrollY > 50px) con blur */
+  --z-layer-4-header: 50;        /* Layer 4: Header flotante persistente */
+  --z-layer-4-skip-link: 50;     /* Layer 4: Skip-Link accesible enfocado por teclado */
+  --z-layer-5-backdrop: 55;      /* Layer 5: Mobile Drawer Backdrop Overlay */
+  --z-layer-6-drawer: 60;        /* Layer 6: Mobile Navigation Drawer (Sólido Opaco) */
+
+  /* ==========================================================================
+     Curvas Cinematográficas y Temporización (FR-002, FR-011, SC-006)
+     ========================================================================== */
+  --ease-cinematic-in: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-cinematic-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out-cinematic: cubic-bezier(0.22, 1, 0.36, 1); /* Curva cúbica institucional (FR-008, CHK007) */
+  --ease-interaction: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-fast: ease-out;
+
+  /* Área táctil mínima accesible (WCAG 2.1 AA Target Size 2.5.5 / 2.5.8) */
+  --min-touch-target: 44px;
+
+  /* ==========================================================================
+     Tokens de Apilamiento (Stacking Cards Feature 030)
+     ========================================================================== */
+  --stack-offset-step: 24px;
+  --stack-offset-step-mobile: 14px;
+  --stack-travel-distance: 40vh;
+  --stack-scale-active: 1.0;
+  --stack-scale-subjacent: 0.95;
+  --stack-scale-floor: 0.90;
+  --stack-dimming-opacity: 0.90;
+  --stack-shadow-blur: 16px;
+  --stack-shadow-color: rgba(0, 0, 0, 0.35);
+  --z-stack-base: 10;
+  --z-stack-grounded-focus: 40;
+
+  --duration-hero-entrance: 1050ms;
+  --duration-header-transition: 250ms;
+  --duration-glow-culmination: 200ms;
+  --duration-card-hover: 200ms;
+  --duration-card-active: 100ms;
+}

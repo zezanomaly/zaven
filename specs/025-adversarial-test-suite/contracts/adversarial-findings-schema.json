@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AdversarialFinding",
+  "description": "Contrato formal de datos para el registro estructurado de vulnerabilidades descubiertas en la suite adversarial de ZAVEN",
+  "type": "object",
+  "required": [
+    "id",
+    "flow_id",
+    "title",
+    "severity",
+    "vector",
+    "discovered_at",
+    "test_location",
+    "impact",
+    "mitigation",
+    "status"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^SEC-[0-9]{3}$",
+      "description": "Identificador único formal del hallazgo (ej. SEC-001)"
+    },
+    "flow_id": {
+      "type": "string",
+      "enum": [
+        "01-auth",
+        "02-media",
+        "03-catalog",
+        "04-inventory",
+        "05-public-catalog",
+        "06-ratelimit",
+        "07-html-sanitizer"
+      ],
+      "description": "Flujo crítico donde se descubrió el vector"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 100,
+      "description": "Título descriptivo del hallazgo"
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"],
+      "description": "Clasificación de severidad según el impacto técnico"
+    },
+    "vector": {
+      "type": "string",
+      "minLength": 10,
+      "description": "Descripción precisa del vector de ataque o payload utilizado"
+    },
+    "discovered_at": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha de detección inicial en formato YYYY-MM-DD"
+    },
+    "test_location": {
+      "type": "string",
+      "pattern": "^tests/adversarial/.+:[0-9]+$",
+      "description": "Archivo y línea de la prueba que descubrió la condición (ej. tests/adversarial/auth/test_jwt_algo_confusion.py:42)"
+    },
+    "impact": {
+      "type": "string",
+      "minLength": 10,
+      "description": "Consecuencia operativa o de seguridad en caso de ser explotado"
+    },
+    "mitigation": {
+      "type": "string",
+      "minLength": 10,
+      "description": "Medida correctiva o validación requerida para solucionar la debilidad"
+    },
+    "fix_pr": {
+      "type": "string",
+      "pattern": "^#[0-9]+$",
+      "description": "Referencia al pull request que implementa el fix (ej. #1234)"
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha de verificación en que el test pasó 3 veces consecutivas en CI"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["OPEN", "IN_REMEDIATION", "VERIFYING", "CLOSED"],
+      "description": "Estado del ciclo de vida del hallazgo"
+    }
+  },
+  "additionalProperties": false
+}

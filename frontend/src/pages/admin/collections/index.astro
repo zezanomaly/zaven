@@ -1,0 +1,247 @@
+---
+// frontend/src/pages/admin/collections/index.astro
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminPageHeader from '../../../components/admin/AdminPageHeader.astro';
+import AdminCard from '../../../components/admin/AdminCard.astro';
+import AdminButton from '../../../components/admin/AdminButton.astro';
+import AdminAlert from '../../../components/admin/AdminAlert.astro';
+import AdminTable from '../../../components/admin/AdminTable.astro';
+import ModalDialog from '../../../components/ModalDialog.astro';
+import Toast from '../../../components/Toast.astro';
+---
+
+<AdminLayout title="Colecciones y Drops" activePath="/admin/collections">
+  <div class="collections-page">
+    <AdminPageHeader
+      title="COLECCIONES Y DROPS"
+      description="Control del ciclo de vida editorial y fechas de lanzamiento de ZAVEN."
+    >
+      <AdminButton id="btn-open-create-modal" variant="primary" data-tooltip="Crear una nueva colección o drop editorial">
+        + Nueva Colección
+      </AdminButton>
+    </AdminPageHeader>
+
+    <!-- Banner de Notificación / Error -->
+    <AdminAlert id="collections-error" type="error" hidden={true}>
+      <span>Error al cargar las colecciones.</span>
+      <AdminButton slot="action" id="btn-retry-collections" variant="secondary" size="sm">
+        Reintentar
+      </AdminButton>
+    </AdminAlert>
+
+    <!-- Barra de Filtros y Búsqueda (§FR-005, US5) -->
+    <AdminCard class="filter-card">
+      <section class="filter-bar" aria-label="Filtros de colecciones">
+        <div class="filter-group search-group">
+          <label for="filter-search" class="filter-label">Buscar:</label>
+          <input
+            type="search"
+            id="filter-search"
+            placeholder="Buscar por título o slug..."
+            class="form-input form-input-sm"
+            data-tooltip="Buscar colecciones por título, slug o descripción"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label for="filter-status" class="filter-label">Estado:</label>
+          <div class="select-wrapper">
+            <select id="filter-status" class="form-select" data-tooltip="Filtrar por estado del ciclo de vida editorial">
+              <option value="">Todos los estados</option>
+              <option value="draft">Borrador</option>
+              <option value="upcoming">Próximo</option>
+              <option value="published">Publicado</option>
+              <option value="archived">Archivado</option>
+            </select>
+          </div>
+        </div>
+      </section>
+    </AdminCard>
+
+    <!-- Contenedor Principal de la Tabla -->
+    <AdminCard>
+      <AdminTable
+        id="table-collections"
+        ariaLabel="Listado de colecciones"
+        headers={[
+          { label: 'Título', sortKey: 'title' },
+          { label: 'Slug (URL)', sortKey: 'slug' },
+          { label: 'Estado', sortKey: 'status' },
+          { label: 'Fecha de Lanzamiento', sortKey: 'launch_at' },
+          { label: 'Acciones', align: 'right' }
+        ]}
+        tbodyId="collections-table-body"
+      >
+        <!-- Filas inyectadas por collections.ts -->
+        <tr>
+          <td colspan="5" class="text-center py-6">
+            <div class="skeleton-box" style="height: 60px;"></div>
+          </td>
+        </tr>
+      </AdminTable>
+      <div id="collections-pagination" class="table-pagination-container"></div>
+    </AdminCard>
+
+    <!-- Modal Dialog para Creación / Edición de Colección -->
+    <ModalDialog id="modal-collection" title="Gestionar Colección">
+      <form id="form-collection" class="collection-form">
+        <input type="hidden" id="collection-id" name="id" />
+
+        <div class="form-group">
+          <label for="collection-title" class="form-label">Título del Drop *</label>
+          <input
+            type="text"
+            id="collection-title"
+            name="title"
+            required
+            class="form-input"
+            placeholder="Ej. Drop 03 · Metrópolis Oculta"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="collection-slug" class="form-label">Slug URL (kebab-case) *</label>
+          <input
+            type="text"
+            id="collection-slug"
+            name="slug"
+            required
+            class="form-input"
+            placeholder="ej. metropolis-oculta"
+            pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            title="Solo minúsculas, números y guiones sencillos"
+          />
+          <span class="field-hint">Identificador único inmutable en la URL pública de la landing.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="collection-status" class="form-label">Estado del Ciclo de Vida *</label>
+          <select id="collection-status" name="status" class="form-select" required>
+            <option value="draft">Borrador (draft)</option>
+            <option value="upcoming">Próximo (upcoming)</option>
+            <option value="published">Publicado (published)</option>
+            <option value="archived">Archivado (archived)</option>
+          </select>
+        </div>
+
+        <!-- Advertencia condicional para estado 'upcoming' (§FR-005) -->
+        <div id="upcoming-warning" class="banner banner-warning hidden" role="note">
+          <strong>Advertencia de Exposición:</strong> Las colecciones en estado <em>Próximo</em> no se muestran al público en la vitrina comercial hasta alcanzar el estado <em>Publicado</em> o su fecha efectiva de lanzamiento.
+        </div>
+
+        <div class="form-group">
+          <label for="collection-launch-at" class="form-label">Fecha y Hora de Lanzamiento</label>
+          <input type="datetime-local" id="collection-launch-at" name="launch_at" class="form-input" />
+          <span class="field-hint">Obligatorio si el estado es 'Publicado'.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="collection-description" class="form-label">Descripción Editorial</label>
+          <textarea
+            id="collection-description"
+            name="description"
+            rows="3"
+            class="form-textarea"
+            placeholder="Narrativa de la colección, concepto gráfico y detalles de producción..."
+          ></textarea>
+        </div>
+
+        <div id="modal-form-error" class="form-error-msg hidden" role="alert"></div>
+
+        <div class="modal-form-actions">
+          <AdminButton type="button" id="btn-cancel-collection" variant="secondary">Cancelar</AdminButton>
+          <AdminButton type="submit" id="btn-save-collection" variant="primary">Guardar Colección</AdminButton>
+        </div>
+      </form>
+    </ModalDialog>
+
+    <Toast id="toast-collections" />
+  </div>
+</AdminLayout>
+
+<script src="../../../scripts/collections.ts"></script>
+
+<style>
+  .collections-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+  }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .filter-label {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+    letter-spacing: var(--letter-spacing-wider);
+    color: var(--color-text-primary);
+  }
+
+  .search-group {
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .search-group input {
+    width: 100%;
+  }
+
+  .text-center {
+    text-align: center;
+  }
+
+  .py-6 {
+    padding-top: var(--space-6);
+    padding-bottom: var(--space-6);
+  }
+
+  .collection-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .modal-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    border-top: 1px solid var(--color-border-divider);
+    padding-top: var(--space-4);
+  }
+
+  .skeleton-box {
+    height: 60px;
+    background: linear-gradient(
+      90deg,
+      var(--color-canvas-subtle) 25%,
+      var(--color-border-subtle) 50%,
+      var(--color-canvas-subtle) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+    border-radius: var(--radius-xs);
+  }
+
+  @keyframes skeleton-loading {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+</style>

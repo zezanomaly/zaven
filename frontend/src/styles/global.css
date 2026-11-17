@@ -1,0 +1,38 @@
+/**
+ * ZAVEN - Global Styles Orchestrator
+ * Arquitectura modular CSS estructurada por capas nativas (@layer).
+ * Control explícito de cascada: reset < base < tokens < typography < components < utilities < overrides
+ */
+
+/* 1. Declaración canónica del orden de capas */
+@layer reset, base, tokens, typography, components, utilities, overrides;
+
+/* 2. Tipografía externa (Montserrat) */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,700;0,900;1,300;1,700&display=swap');
+
+/* 3. Tokens semánticos de diseño */
+@import './tokens.css' layer(tokens);
+
+/* 4. Capa Reset */
+@import './base/reset.css' layer(reset);
+
+/* 5. Capa Base (Enfoque y Accesibilidad) */
+@import './base/focus.css' layer(base);
+@import './base/a11y.css' layer(base);
+
+/* 6. Capa Tipografía */
+@import './typography/typography.css' layer(typography);
+
+/* 7. Capa Componentes */
+@import './components/buttons.css' layer(components);
+@import './components/forms.css' layer(components);
+@import './components/cards.css' layer(components);
+@import './components/tables.css' layer(components);
+@import './components/badges.css' layer(components);
+@import './components/alerts.css' layer(components);
+@import './components/dialog.css' layer(components);
+@import './components/cinematic-scroll.css' layer(components);
+@import './components/scroll-animations.css' layer(components);
+
+/* 8. Capa Utilidades */
+@import './utilities/loaders.css' layer(utilities);

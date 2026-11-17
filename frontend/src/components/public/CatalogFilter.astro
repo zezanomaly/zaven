@@ -1,0 +1,194 @@
+---
+import type { CollectionOut } from '../../types/storefront';
+
+interface Props {
+  totalCount?: number;
+  collections?: CollectionOut[];
+}
+
+const { totalCount = 0, collections = [] } = Astro.props;
+
+const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+---
+
+<div class="catalog-filters-bar" role="search" aria-label="Filtros del catálogo">
+  <div class="filter-controls-row">
+    <!-- Filtro de Colección -->
+    <div class="filter-group">
+      <label for="filter-collection" class="filter-label">Colección:</label>
+      <select id="filter-collection" class="filter-select" aria-label="Filtrar por colección">
+        <option value="">Todas las colecciones</option>
+        {collections.map((col) => (
+          <option value={col.slug}>{col.name}</option>
+        ))}
+      </select>
+    </div>
+
+    <!-- Filtro de Corte -->
+    <div class="filter-group">
+      <label for="filter-fit" class="filter-label">Corte:</label>
+      <select id="filter-fit" class="filter-select" aria-label="Filtrar por corte">
+        <option value="">Todos los cortes</option>
+        <option value="oversize">Oversize Fit</option>
+        <option value="regular">Regular Fit</option>
+      </select>
+    </div>
+
+    <!-- Filtro de Talla -->
+    <div class="filter-group">
+      <label for="filter-size" class="filter-label">Talla:</label>
+      <select id="filter-size" class="filter-select" aria-label="Filtrar por talla">
+        <option value="">Todas las tallas</option>
+        {sizes.map((s) => (
+          <option value={s}>{s}</option>
+        ))}
+      </select>
+    </div>
+
+    <!-- Botón Restablecer -->
+    <button type="button" id="btn-reset-filters" class="btn-reset-filters">
+      Limpiar filtros
+    </button>
+  </div>
+
+  <div class="filter-counter-row">
+    <span class="counter-text">
+      Mostrando <strong id="filter-results-count">{totalCount}</strong> piezas
+    </span>
+  </div>
+</div>
+
+<style>
+  .catalog-filters-bar {
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md, 6px);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    transition: background-color var(--transition-fast, 150ms ease), border-color var(--transition-fast, 150ms ease);
+  }
+
+  .filter-controls-row {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .filter-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .filter-select {
+    min-height: var(--min-touch-target, 44px);
+    background-color: var(--color-canvas-base);
+    border: 1px solid var(--color-field-border);
+    border-radius: var(--radius-sm, 4px);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-body, 'Montserrat', sans-serif);
+    font-size: 0.875rem;
+    padding: 0 1rem;
+    cursor: pointer;
+    transition: border-color var(--transition-fast, 150ms ease);
+  }
+
+  .filter-select option {
+    background-color: var(--color-canvas-base);
+    color: var(--color-text-primary);
+  }
+
+  .filter-select:focus {
+    border-color: var(--color-field-border-focus);
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  .filter-select:disabled {
+    background-color: var(--color-action-disabled);
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  .btn-reset-filters {
+    min-height: var(--min-touch-target, 44px);
+    padding: 0 1rem;
+    background: transparent;
+    border: 1px solid var(--color-border-subtle);
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-body, 'Montserrat', sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    border-radius: var(--radius-sm, 4px);
+    cursor: pointer;
+    transition: all var(--transition-fast, 150ms ease);
+  }
+
+  .btn-reset-filters:hover {
+    color: var(--color-text-primary);
+    border-color: var(--color-field-border-focus);
+    background-color: var(--color-action-secondary-hover);
+  }
+
+  .btn-reset-filters:active {
+    background-color: var(--color-action-secondary-border);
+  }
+
+  .btn-reset-filters:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .counter-text {
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+  }
+
+  .counter-text strong {
+    color: var(--color-text-primary);
+  }
+
+  @media (max-width: 680px) {
+    .catalog-filters-bar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .filter-controls-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 1rem;
+    }
+    .filter-select {
+      width: 100%;
+    }
+  }
+</style>
+
+<script>
+  import { initCatalogFilters } from '../../scripts/catalog/filter';
+
+  function bootCatalogFilters() {
+    void initCatalogFilters();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootCatalogFilters);
+  } else {
+    bootCatalogFilters();
+  }
+
+  document.addEventListener('astro:page-load', bootCatalogFilters);
+</script>

@@ -1,0 +1,12 @@
+{
+  "python.analysis.extraPaths": [
+    "./backend/api"
+  ],
+  "python.autoComplete.extraPaths": [
+    "./backend/api"
+  ],
+  "python.envFile": "${workspaceFolder}/.env",
+  "pyrefly.searchPath": [
+    "./backend/api"
+  ]
+}

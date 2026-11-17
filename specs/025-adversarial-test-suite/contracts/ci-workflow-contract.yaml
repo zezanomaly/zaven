@@ -1,0 +1,70 @@
+# Contrato de Ejecución de Tareas en CI para la Suite Adversarial (ZAVEN)
+version: "1.0"
+description: "Contrato estandarizado para los 7 workflows de GitHub Actions de pruebas adversariales"
+
+workflow_naming_convention:
+  pattern: "adversarial-{flow_number}-{flow_name}.yml"
+  examples:
+    - ".github/workflows/adversarial-01-auth.yml"
+    - ".github/workflows/adversarial-02-media.yml"
+    - ".github/workflows/adversarial-03-catalog.yml"
+    - ".github/workflows/adversarial-04-inventory.yml"
+    - ".github/workflows/adversarial-05-public-catalog.yml"
+    - ".github/workflows/adversarial-06-ratelimit.yml"
+    - ".github/workflows/adversarial-07-html-sanitizer.yml"
+
+trigger_events:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "tests/adversarial/**"
+      - "docs/adversarial/**"
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: "Número de ejecuciones consecutivas para verificar estabilidad"
+        required: true
+        default: "3"
+      iterations:
+        description: "Iteraciones property-based (Hypothesis max_examples)"
+        required: true
+        default: "10000"
+
+environment:
+  python_version: "3.12"
+  node_version: "20"
+  postgres_version: "16"
+  services:
+    postgres:
+      image: "postgres:16-alpine"
+      env:
+        POSTGRES_DB: "zaven_test"
+        POSTGRES_USER: "zaven_test_user"
+        POSTGRES_PASSWORD: "test_password_local"
+      ports:
+        - "5432:5432"
+
+execution_constraints:
+  backend_timeout_minutes: 30
+  frontend_timeout_minutes: 15
+  consecutive_runs_required: 3
+  allowed_failure_count: 0
+  hypothesis_settings:
+    profile: "adversarial-ci"
+    max_examples: 10000
+    suppress_health_check:
+      - "too_slow"
+    deadline_ms: null
+
+reporting:
+  artifacts:
+    - name: "hypothesis-reproducers"
+      path: ".hypothesis/"
+      retention_days: 14
+    - name: "adversarial-junit-xml"
+      path: "test-results/adversarial-*.xml"
+      retention_days: 30
+  finding_tracking:
+    file: "ADVERSARIAL_FINDINGS.md"
+    schema: "specs/025-adversarial-test-suite/contracts/adversarial-findings-schema.json"

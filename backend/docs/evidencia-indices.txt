@@ -1,0 +1,16 @@
+experimento                                                                                           con índice  sin índice  plan con índice  |  plan sin índice
+Q10 lista de envío de una colección (≈1/6 de 100k suscripciones)                                         19.39ms     28.95ms  Bitmap Heap Scan subscriptions, Bitmap Index Scan ix_subscriptions_col
+Q30 historial de una fila (200k filas de auditoría)                                                       0.05ms     35.29ms  Index Scan change_log [ix_change_log_table_name_record_id_changed_at]  | 
+Q15 historial de una variante (50k movimientos)                                                           1.22ms      3.22ms  Bitmap Heap Scan inventory_movements, Bitmap Index Scan ix_inventory_movem
+Confirmación por token (búsqueda por hash entre 100k filas)                                               0.03ms      9.35ms  Index Scan subscriptions [ux_subscriptions_confirmation_token_hash]  |  
+Búsqueda de lead por correo (restricción UNIQUE)                                                          0.05ms (restricción)  Index Scan leads [uq_leads_email]
+
+Candidatos descartados (se crean en una transacción revertida):
+  ix_leads_created_at para 'leads de los últimos 30 días'                sin:    17.29ms  con:     3.13ms  (Seq Scan leads)
+  ix_subscriptions_created_at para altas de los últimos 30 días          sin:    21.43ms  con:     3.32ms  (Seq Scan subscriptions)
+  ix_audit_transaction_id para 'cambios de una transacción'              sin:    53.23ms  con:     0.04ms  (Index Scan change_log [pk_change_log], Seq Scan change_log)
+
+Q32 actividad reciente de la bitácora (copia temporal ordenada por tiempo):
+  últimos  1 días: sin índice:   32.03ms  B-tree:    0.65ms  BRIN:    1.34ms
+  últimos  7 días: sin índice:   34.31ms  B-tree:    4.40ms  BRIN:    6.09ms
+  últimos 30 días: sin índice:   47.22ms  B-tree:   18.56ms  BRIN:   24.59ms

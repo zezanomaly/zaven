@@ -1,0 +1,84 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Public Storefront Content API
+  version: 1.0.0
+  description: >
+    API pública para entrega de contenidos dinámicos del Storefront de ZAVEN.
+    Consume la vista segura zaven.v_public_storefront_settings bajo rol zaven_web
+    con aislamiento de sólo lectura y caché HTTP optimizada.
+servers:
+  - url: /v1
+    description: API Pública v1
+
+paths:
+  /storefront:
+    get:
+      summary: Obtener contenido dinámico completo del Storefront
+      description: >
+        Retorna la configuración publicada de todas las secciones de la página de inicio
+        y las referencias de logotipos para variantes Dark y Light.
+      operationId: getPublicStorefrontContent
+      responses:
+        '200':
+          description: Contenido del Storefront obtenido exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=60, s-maxage=300
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicStorefrontContentOut'
+        '503':
+          description: Servicio temporalmente degradado (el cliente debe recurrir al fallback estático local).
+
+components:
+  schemas:
+    PublicStorefrontContentOut:
+      type: object
+      required:
+        - branding
+        - hero
+        - tagline
+        - benefits
+        - how_it_works
+        - drop_gallery
+        - social_proof
+        - faq
+        - final_cta
+        - updated_at
+      properties:
+        branding:
+          type: object
+          description: Logotipos para Header, Header flotante y Footer (Dark y Light).
+        hero:
+          type: object
+          description: Insignia, títulos, CTA, franja de prueba y portada Hero.
+        tagline:
+          type: object
+          description: Etiqueta y manifiesto de autor.
+        benefits:
+          type: object
+          description: Encabezado y tarjetas de beneficios (hasta 4).
+        how_it_works:
+          type: object
+          description: Encabezado y 3 pasos de compra de autor.
+        drop_gallery:
+          type: object
+          description: Eyebrow, título del pasillo y pistas de desplazamiento.
+        social_proof:
+          type: object
+          description: Métricas y testimonios de clientes.
+        faq:
+          type: object
+          description: Preguntas y respuestas frecuentes.
+        final_cta:
+          type: object
+          description: Llamados a la acción y textos de captación.
+        updated_at:
+          type: string
+          format: date-time

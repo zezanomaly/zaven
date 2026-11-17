@@ -1,0 +1,22 @@
+erDiagram
+    %% Modelo CONCEPTUAL de ZAVEN (fase 1). Entidades de negocio y sus relaciones;
+    %% sin atributos ni claves. Es manual a propósito: describe el negocio, no el esquema.
+    %% Los diagramas lógico y físico se generan desde el esquema real (scripts/gen_docs_from_schema.py).
+
+    COLECCION  ||--o{ PIEZA            : "agrupa"
+    PIEZA      ||--|{ VARIANTE         : "se ofrece en"
+    VARIANTE   }o--|| COLOR            : "tiene"
+    VARIANTE   }o--|| TALLA            : "tiene"
+    VARIANTE   ||--|| EXISTENCIA       : "controla stock en"
+    EXISTENCIA ||--o{ MOVIMIENTO       : "se explica por"
+    PIEZA      }o--o| GUIA_DE_TALLAS   : "se mide con"
+    GUIA_DE_TALLAS ||--|{ MEDIDA       : "define"
+    MEDIDA     }o--|| TALLA            : "para"
+    PIEZA      }o--o| CORTE            : "tiene"
+    PIEZA      }o--o| TECNICA_IMPRESION : "se imprime con"
+    PIEZA      ||--o{ IMAGEN_DE_PIEZA  : "se ilustra con"
+    IMAGEN_DE_PIEZA }o--|| IMAGEN      : "usa"
+    COLECCION  }o--o| IMAGEN           : "tiene portada"
+    INTERESADO ||--o{ AUTORIZACION     : "otorga"
+    AUTORIZACION }o--o| COLECCION      : "pide aviso de"
+    CAMBIO_AUDITADO }o--|| PIEZA       : "registra historia de (y de otras entidades)"

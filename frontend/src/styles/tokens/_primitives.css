@@ -1,0 +1,171 @@
+/**
+ * ZAVEN Design Language - Capa 1: Primitivas Invariables
+ * Fuente: data_zaven/identidad/ZAVEN_design_language.md
+ * Especificación: specs/006-modular-tokens-css/spec.md
+ * Contrato: specs/006-modular-tokens-css/contracts/token-inventory.md
+ */
+
+:root {
+  /* ==========================================================================
+     1. Paleta Oficial de Identidad ZAVEN (5 Colores Fundamentales)
+     ========================================================================== */
+  --primitive-radioactive-green: #DFFF00; /* RADIOACTIVE GREEN: Color insignia, CTA, interactivos y acentos */
+  --primitive-blackout: #111111;          /* BLACKOUT: Fondos principales, superficies oscuras y profundidad */
+  --primitive-bone-white: #F0EDE4;        /* BONE WHITE: Secciones editoriales, superficies claras y contraste */
+  --primitive-concrete-grey: #777777;     /* CONCRETE GREY: Texturas, fondos secundarios y apoyo visual */
+  --primitive-graphite: #292929;          /* GRAPHITE: Tarjetas, contenedores, superficies y separadores */
+
+  /* ==========================================================================
+     2. Escalas Tonales y Estados Derivados
+     ========================================================================== */
+  /* Escala Blackout & Graphite (Profundidad y Superficies Oscuras) */
+  --primitive-blackout-950: #0A0A0A;
+  --primitive-blackout-900: var(--primitive-blackout);
+  --primitive-blackout-850: #181818;
+  --primitive-blackout-800: #1F1F1F;
+  --primitive-graphite-700: var(--primitive-graphite);
+  --primitive-graphite-600: #383838;
+  --primitive-graphite-500: #484848;
+
+  /* Escala Bone White (Superficies Editoriales y Claras) */
+  --primitive-bone-100: #FFFFFF;
+  --primitive-bone-200: #FAF8F3;
+  --primitive-bone-300: var(--primitive-bone-white);
+  --primitive-bone-400: #E5E1D6;
+  --primitive-bone-500: #D8D3C6;
+  --primitive-bone-600: #C2BDB0;
+
+  /* Escala Radioactive Green (Interacción: Hover, Pressed, Deep, Focus) */
+  --primitive-radioactive-signal: var(--primitive-radioactive-green);
+  --primitive-radioactive-hover: #CBE600;
+  --primitive-radioactive-pressed: #B3CC00;
+  --primitive-radioactive-deep: #8FA300;
+  --primitive-radioactive-focus: #E8FF4D;
+
+  /* Escala Concrete Grey (Textos Secundarios, Bordes y Detalles) */
+  --primitive-concrete-700: #4A4A4A;
+  --primitive-concrete-600: #595959;
+  --primitive-concrete-500: var(--primitive-concrete-grey);
+  --primitive-concrete-400: #9E9E9E;
+  --primitive-concrete-300: #B8B8B8;
+
+  /* Primitivas de Estados Semánticos (Feedback Operativo) */
+  --primitive-status-error-dark: #E5483D;
+  --primitive-status-success-dark: #46A758;
+  --primitive-status-warning-dark: #F1A10D;
+  --primitive-status-info-dark: #5EB0EF;
+  --primitive-status-error-light: #C5281E;
+  --primitive-status-success-light: #297A3E;
+  --primitive-status-warning-light: #A36200;
+  --primitive-status-info-light: #1A6DA8;
+
+  /* ==========================================================================
+     3. Referencias de Retrocompatibilidad de Primitivas (Cero HEX duplicados)
+     ========================================================================== */
+  --primitive-asfalto-950: var(--primitive-blackout-950);
+  --primitive-asfalto-900: var(--primitive-blackout);
+  --primitive-asfalto-850: var(--primitive-blackout-850);
+  --primitive-asfalto-800: var(--primitive-blackout-800);
+  --primitive-asfalto-700: var(--primitive-graphite);
+  --primitive-asfalto-600: var(--primitive-graphite-600);
+  --primitive-asfalto-500: var(--primitive-graphite-500);
+
+  --primitive-marfil-100: var(--primitive-bone-100);
+  --primitive-marfil-200: var(--primitive-bone-200);
+  --primitive-marfil-300: var(--primitive-bone-white);
+  --primitive-marfil-400: var(--primitive-bone-400);
+  --primitive-marfil-500: var(--primitive-bone-500);
+  --primitive-marfil-600: var(--primitive-bone-600);
+
+  --primitive-naranja-signal: var(--primitive-radioactive-signal);
+  --primitive-naranja-hover: var(--primitive-radioactive-hover);
+  --primitive-naranja-pressed: var(--primitive-radioactive-pressed);
+  --primitive-naranja-deep: var(--primitive-radioactive-deep);
+  --primitive-naranja-focus: var(--primitive-radioactive-focus);
+
+  --primitive-concreto-700: var(--primitive-concrete-700);
+  --primitive-concreto-600: var(--primitive-concrete-600);
+  --primitive-concreto-500: var(--primitive-concrete-grey);
+  --primitive-concreto-400: var(--primitive-concrete-400);
+  --primitive-concreto-300: var(--primitive-concrete-300);
+
+  /* Tipografía */
+  --font-family-headings: 'Montserrat', system-ui, -apple-system, sans-serif;
+  --font-family-body: 'Montserrat', system-ui, -apple-system, sans-serif;
+  --font-family-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --font-weight-black: 900;
+
+  /* Radios de borde (sobrios, estrictos) */
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Accesibilidad y Dimensiones */
+  --min-touch-target: 44px;
+  --sidebar-width: 260px;
+  --header-height: 64px;
+
+  /* Espaciado Modular (Sistema Base 4px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Escala Tipográfica */
+  --font-size-xs: 0.75rem;    /* 12px */
+  --font-size-sm: 0.875rem;   /* 14px */
+  --font-size-base: 1rem;     /* 16px */
+  --font-size-md: 1rem;       /* 16px */
+  --font-size-lg: 1.125rem;   /* 18px */
+  --font-size-xl: 1.25rem;    /* 20px */
+  --font-size-2xl: 1.5rem;    /* 24px */
+  --font-size-3xl: 2rem;      /* 32px */
+  --font-size-4xl: 2.5rem;    /* 40px */
+
+  /* Tracking / Letter Spacing */
+  --letter-spacing-tight: -0.015em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.04em;
+  --letter-spacing-wider: 0.08em;
+  --letter-spacing-widest: 0.12em;
+
+  /* Leading / Line Heights */
+  --line-height-tight: 1.08;
+  --line-height-snug: 1.2;
+  --line-height-normal: 1.6;
+  --line-height-relaxed: 1.7;
+
+  /* Sombras */
+  --shadow-none: none;
+  --shadow-elevation: 0 4px 16px rgba(0, 0, 0, 0.4);
+
+  /* Capas y Z-Index */
+  --z-index-base: 1;
+  --z-index-dropdown: 100;
+  --z-index-sticky: 200;
+  --z-index-sidebar: 1000;
+  --z-index-modal: 2000;
+  --z-index-toast: 9999;
+
+  /* Transiciones operativas (excluyendo transiciones de cambio de tema que son 0 ms) */
+  --transition-fast: 150ms ease;
+  --transition-normal: 180ms ease;
+  --transition-slow: 250ms ease;
+
+  /* Breakpoints */
+  --breakpoint-sm: 480px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+}

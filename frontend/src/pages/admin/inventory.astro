@@ -1,0 +1,329 @@
+---
+// frontend/src/pages/admin/inventory.astro
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminPageHeader from '../../components/admin/AdminPageHeader.astro';
+import AdminCard from '../../components/admin/AdminCard.astro';
+import AdminButton from '../../components/admin/AdminButton.astro';
+import AdminAlert from '../../components/admin/AdminAlert.astro';
+import AdminTable from '../../components/admin/AdminTable.astro';
+import ModalDialog from '../../components/ModalDialog.astro';
+import Toast from '../../components/Toast.astro';
+---
+
+<AdminLayout title="Control de Inventario" activePath="/admin/inventory">
+  <div class="inventory-page">
+    <AdminPageHeader
+      title="CONTROL DE INVENTARIO"
+      description="Libro mayor inmutable de existencias por variante. La edición directa de saldos está prohibida."
+    >
+      <AdminButton id="btn-open-create-movement" variant="primary" data-tooltip="Registrar ingreso, baja o ajuste contable de inventario">
+        + Movimiento
+      </AdminButton>
+    </AdminPageHeader>
+
+    <!-- Banner de Error -->
+    <AdminAlert id="inventory-error" type="error" hidden={true}>
+      <span>Error al sincronizar datos de inventario.</span>
+      <AdminButton slot="action" id="btn-retry-inventory" variant="secondary" size="sm" data-tooltip="Reintentar consulta de inventario">
+        Reintentar
+      </AdminButton>
+    </AdminAlert>
+
+    <!-- Secciones: Existencias Actuales y Libro Mayor -->
+    <div class="inventory-sections">
+      <!-- SECCIÓN 1: EXISTENCIAS ACTUALES -->
+      <AdminCard
+        title="EXISTENCIAS POR VARIANTE (SALDOS ACTUALES)"
+        subtitle="Saldos derivados automáticamente de la sumatoria de movimientos contables."
+      >
+        <div slot="header-action" class="search-filter-box">
+          <label for="input-search-sku" class="visually-hidden">Buscar SKU:</label>
+          <input
+            type="search"
+            id="input-search-sku"
+            placeholder="Buscar por SKU o prenda..."
+            class="form-input form-input-sm"
+            data-tooltip="Filtrar existencias por SKU o nombre de prenda"
+          />
+        </div>
+
+        <AdminTable
+          id="table-inventory-levels"
+          ariaLabel="Existencias de inventario"
+          headers={[
+            { label: 'SKU Canónico', sortKey: 'sku' },
+            'Prenda',
+            'Color / Talla',
+            { label: 'Saldo Disponible', sortKey: 'stock' },
+            'Umbral Alerta',
+            'Estado',
+            { label: 'Acción', align: 'right' }
+          ]}
+          tbodyId="inventory-levels-body"
+        >
+          <tr>
+            <td colspan="7" class="text-center py-6">
+              <div class="skeleton-box" style="height: 60px;"></div>
+            </td>
+          </tr>
+        </AdminTable>
+        <div id="inventory-levels-pagination" class="table-pagination-container"></div>
+      </AdminCard>
+
+      <!-- SECCIÓN 2: HISTORIAL DE MOVIMIENTOS AUDITADOS -->
+      <AdminCard
+        title="LIBRO MAYOR DE MOVIMIENTOS CONTABLES"
+        subtitle="Bitácora cronológica inmutable de ingresos, bajas y ajustes justificados."
+      >
+        <AdminTable
+          id="table-inventory-movements"
+          ariaLabel="Historial de movimientos"
+          headers={[
+            { label: 'Fecha / Hora', sortKey: 'date' },
+            { label: 'SKU', sortKey: 'sku' },
+            'Motivo Justificado',
+            { label: 'Variación (Delta)', sortKey: 'delta' },
+            'Operador Responsable',
+            'Notas / Justificación'
+          ]}
+          tbodyId="inventory-movements-body"
+        >
+          <tr>
+            <td colspan="6" class="text-center py-6">
+              <div class="skeleton-box" style="height: 60px;"></div>
+            </td>
+          </tr>
+        </AdminTable>
+        <div id="inventory-movements-pagination" class="table-pagination-container"></div>
+      </AdminCard>
+    </div>
+
+    <!-- Modal Dialog para Registrar Movimiento Justificado (§FR-011 y §FR-012) -->
+    <ModalDialog id="modal-movement" title="Registrar Movimiento de Inventario">
+      <form id="form-movement" class="movement-form">
+        <input type="hidden" id="mov-variant-id" name="variant_id" />
+
+        <!-- Selector de Variante para Aperturas Globales (§FR-011) -->
+        <div id="mov-variant-select-group" class="form-group hidden">
+          <label for="mov-variant-select" class="form-label">Variante de Catálogo *</label>
+          <select id="mov-variant-select" class="form-select">
+            <option value="">Selecciona una variante...</option>
+          </select>
+        </div>
+
+        <div class="info-banner">
+          <div class="info-row">
+            <span class="info-label">SKU Seleccionado:</span>
+            <code id="mov-sku-display" class="info-value sku-code">--</code>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Prenda / Referencia:</span>
+            <span id="mov-title-display" class="info-value">--</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Saldo Actual en Bodega:</span>
+            <span id="mov-current-stock-display" class="info-value highlight">-- un.</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="mov-delta" class="form-label">Variación de Unidades (Delta) *</label>
+          <input
+            type="number"
+            id="mov-delta"
+            name="quantity_delta"
+            required
+            class="form-input"
+            placeholder="Ej. +10 para ingreso, -3 para baja"
+          />
+          <span class="field-hint">Usa valores positivos para entradas y negativos para salidas. No puede ser 0.</span>
+        </div>
+
+        <!-- Proyección Reactiva del Saldo Resultante (§FR-012) -->
+        <div class="projection-box">
+          <span class="projection-label">Nuevo Saldo Proyectado:</span>
+          <span id="mov-projected-stock" class="projection-value">-- un.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="mov-reason" class="form-label">Motivo Contable Obligatorio *</label>
+          <select id="mov-reason" name="reason" required class="form-select">
+            <option value="">Selecciona un motivo justificado...</option>
+            <option value="initial_stock">Inventario inicial de lote (initial_stock)</option>
+            <option value="restock">Reabastecimiento de producción (restock)</option>
+            <option value="adjustment">Ajuste por conteo físico / auditoría (adjustment)</option>
+            <option value="write_off">Baja por merma, defecto o muestra comercial (write_off)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="mov-notes" class="form-label">Notas Explicativas / Número de Orden</label>
+          <textarea
+            id="mov-notes"
+            name="notes"
+            rows="3"
+            class="form-textarea"
+            placeholder="Especifica el número de lote del taller, guía de despacho o justificación del ajuste..."
+          ></textarea>
+        </div>
+
+        <div id="modal-movement-error" class="form-error-msg hidden" role="alert"></div>
+
+        <div class="modal-form-actions">
+          <AdminButton type="button" id="btn-cancel-movement" variant="secondary">Cancelar</AdminButton>
+          <AdminButton type="submit" id="btn-submit-movement" variant="primary">Registrar en Libro Mayor</AdminButton>
+        </div>
+      </form>
+    </ModalDialog>
+
+    <Toast id="toast-inventory" />
+  </div>
+</AdminLayout>
+
+<script src="../../scripts/inventory.ts"></script>
+
+<style>
+  .inventory-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .inventory-sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+
+  .form-input-sm {
+    min-height: 36px;
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--font-size-xs);
+    width: 240px;
+  }
+
+  .text-right {
+    text-align: right;
+  }
+
+  .text-center {
+    text-align: center;
+  }
+
+  .py-6 {
+    padding-top: var(--space-6);
+    padding-bottom: var(--space-6);
+  }
+
+  /* Modal de movimiento */
+  .movement-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .info-banner {
+    background-color: var(--color-canvas-subtle);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-xs);
+    padding: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--font-size-xs);
+  }
+
+  .info-label {
+    color: var(--color-text-secondary);
+  }
+
+  .info-value {
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+
+  .info-value.sku-code {
+    font-family: var(--font-family-mono);
+    color: var(--color-action-text, var(--color-action));
+  }
+
+  .info-value.highlight {
+    font-size: var(--font-size-sm);
+  }
+
+  .projection-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: var(--color-canvas-subtle);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-xs);
+    font-size: var(--font-size-sm);
+  }
+
+  .projection-label {
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+
+  .projection-value {
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-md);
+  }
+
+  .projection-value.negative {
+    color: var(--color-error);
+  }
+
+  .projection-value.positive {
+    color: var(--color-success);
+  }
+
+  .modal-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    border-top: 1px solid var(--color-border-divider);
+    padding-top: var(--space-4);
+  }
+
+  .skeleton-box {
+    height: 60px;
+    background: linear-gradient(
+      90deg,
+      var(--color-canvas-subtle) 25%,
+      var(--color-border-subtle) 50%,
+      var(--color-canvas-subtle) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+    border-radius: var(--radius-xs);
+  }
+
+  @keyframes skeleton-loading {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+</style>

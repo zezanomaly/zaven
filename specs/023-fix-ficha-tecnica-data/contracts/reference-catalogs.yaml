@@ -1,0 +1,198 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Admin Dynamic Reference Catalogs API
+  version: 1.0.0
+  description: Endpoints unificados para la administración dinámica de catálogos técnicos (categorías, cortes, técnicas de impresión y composiciones textiles).
+paths:
+  /admin/v1/reference/{catalog}:
+    get:
+      summary: Listar opciones de un catálogo técnico
+      operationId: listReferenceItems
+      parameters:
+        - name: catalog
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [categories, fit-types, print-techniques, fabric-compositions]
+        - name: is_active
+          in: query
+          required: false
+          schema:
+            type: boolean
+          description: Filtrar por estado activo. Si se omite, retorna activos e inactivos.
+      responses:
+        '200':
+          description: Lista de opciones ordenadas del catálogo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReferenceItemOut'
+        '404':
+          description: Catálogo no reconocido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+    post:
+      summary: Crear una nueva opción en un catálogo técnico
+      operationId: createReferenceItem
+      parameters:
+        - name: catalog
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [categories, fit-types, print-techniques, fabric-compositions]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferenceItemCreate'
+      responses:
+        '201':
+          description: Registro creado exitosamente con identificador asignado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceItemOut'
+        '409':
+          description: Conflicto de unicidad por código o nombre ya existente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Formato o longitud de datos inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /admin/v1/reference/{catalog}/{id}:
+    patch:
+      summary: Actualizar parcialmente una opción de catálogo (nombre, orden o estado)
+      operationId: patchReferenceItem
+      parameters:
+        - name: catalog
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [categories, fit-types, print-techniques, fabric-compositions]
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferenceItemPatch'
+      responses:
+        '200':
+          description: Registro actualizado con éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceItemOut'
+        '404':
+          description: Registro o catálogo no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: Conflicto si el nuevo nombre colisiona con otro registro existente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+components:
+  schemas:
+    ReferenceItemCreate:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          pattern: '^[a-z][a-z0-9_]{1,29}$'
+          example: 'boxy_oversized'
+          description: Código único inmutable del elemento.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: 'Boxy Oversized'
+        sort_order:
+          type: integer
+          minimum: 0
+          default: 0
+        is_active:
+          type: boolean
+          default: true
+
+    ReferenceItemPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: 'Boxy Fit Urbano'
+        sort_order:
+          type: integer
+          minimum: 0
+        is_active:
+          type: boolean
+          description: Baja lógica (false) o activación (true).
+
+    ReferenceItemOut:
+      type: object
+      required: [id, code, name, is_active, updated_at]
+      properties:
+        id:
+          type: integer
+          example: 4
+        code:
+          type: string
+          example: 'boxy_oversized'
+        name:
+          type: string
+          example: 'Boxy Oversized'
+        sort_order:
+          type: integer
+          example: 4
+        is_active:
+          type: boolean
+          example: true
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-11-01T12:00:00Z'
+
+    ApiErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: 'reference_code_exists'
+            message:
+              type: string
+              example: 'Ya existe una opción con el código indicado.'
+            details:
+              type: array
+              items:
+                type: object

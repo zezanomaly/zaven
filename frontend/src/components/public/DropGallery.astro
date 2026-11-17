@@ -1,0 +1,1301 @@
+---
+import { publicApi } from '../../lib/public-api';
+import type { CollectionOut, ProductCardOut, DropGallerySectionPayload } from '../../types/storefront';
+
+interface Props {
+  initialCollections?: Array<CollectionOut & { products: ProductCardOut[] }>;
+  dropGalleryPayload?: DropGallerySectionPayload;
+}
+
+const { initialCollections, dropGalleryPayload } = Astro.props;
+
+const eyebrow = dropGalleryPayload?.eyebrow !== undefined ? dropGalleryPayload.eyebrow : 'Drop Activo · Colecciones';
+const title = dropGalleryPayload?.title || 'Pasillo de Autor';
+const mouseHint = dropGalleryPayload?.mouse_hint || 'Desplázate para avanzar';
+const touchHint = dropGalleryPayload?.touch_hint || 'Desliza para avanzar';
+const tagActionText = dropGalleryPayload?.tag_action_text || 'Ver';
+
+const defaultFallbackCollections: Array<CollectionOut & { products: ProductCardOut[] }> = [
+  {
+    slug: 'drop-inaugural',
+    name: 'Drop Inaugural · Raíces',
+    description: 'La génesis de ZAVEN. Camisetas ilustradas de autor inspiradas en la geometría mística y la estética urbana contemporánea.',
+    launch_at: '2026-10-15T00:00:00Z',
+    launch_phase: 'live',
+    cover_storage_key: null,
+    cover_public_url: '/assets/prototipo_zaven.jpeg',
+    cover_alt_text: 'Portada Drop Inaugural Raíces ZAVEN',
+    products: [
+      {
+        slug: 'camiseta-totem',
+        code: 'ZAV-001',
+        name: 'Camiseta Tótem',
+        concept_summary: 'Ilustración mística de autor estampada en serigrafía de alta densidad sobre algodón peinado 240g.',
+        price_cop: 125000,
+        collection_slug: 'drop-inaugural',
+        collection_name: 'Drop Inaugural · Raíces',
+        fit_type_code: 'oversize',
+        cover_storage_key: null,
+        cover_public_url: '/assets/prototipo_zaven.jpeg',
+        cover_alt_text: 'Camiseta Tótem en corte oversize',
+        availability_status: 'available',
+        available_sizes: ['S', 'M', 'L', 'XL'],
+        colors: [
+          { code: 'negro-asfalto', name: 'Negro Asfalto', hex: '#111110' },
+          { code: 'marfil-calido', name: 'Marfil Cálido', hex: '#F3EEE5' },
+        ],
+      },
+      {
+        slug: 'camiseta-metamorfosis',
+        code: 'ZAV-002',
+        name: 'Camiseta Metamorfosis',
+        concept_summary: 'Composición gráfica de trazos continuos inspirada en la evolución biológica y el movimiento urbano.',
+        price_cop: 125000,
+        collection_slug: 'drop-inaugural',
+        collection_name: 'Drop Inaugural · Raíces',
+        fit_type_code: 'regular',
+        cover_storage_key: null,
+        cover_public_url: '/assets/prototipo_zaven.jpeg',
+        cover_alt_text: 'Camiseta Metamorfosis en corte regular',
+        availability_status: 'available',
+        available_sizes: ['XS', 'S', 'M', 'L'],
+        colors: [
+          { code: 'negro-asfalto', name: 'Negro Asfalto', hex: '#111110' },
+          { code: 'naranja-signal', name: 'Naranja Señal', hex: '#F4511E' },
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'nocturna',
+    name: 'Colección Nocturna',
+    description: 'Trazos lumínicos y tipografía de precisión sobre negro asfalto. Exploración editorial para la noche metropolitana.',
+    launch_at: '2026-10-28T00:00:00Z',
+    launch_phase: 'live',
+    cover_storage_key: null,
+    cover_public_url: '/assets/prototipo_zaven.jpeg',
+    cover_alt_text: 'Portada Colección Nocturna ZAVEN',
+    products: [
+      {
+        slug: 'camiseta-vortice',
+        code: 'ZAV-003',
+        name: 'Camiseta Vórtice',
+        concept_summary: 'Geometría caótica y textura óptica estampada en técnica mixta serigráfica de bajo relieve.',
+        price_cop: 130000,
+        collection_slug: 'nocturna',
+        collection_name: 'Colección Nocturna',
+        fit_type_code: 'oversize',
+        cover_storage_key: null,
+        cover_public_url: '/assets/prototipo_zaven.jpeg',
+        cover_alt_text: 'Camiseta Vórtice en corte oversize',
+        availability_status: 'low_stock',
+        available_sizes: ['M', 'L', 'XXL'],
+        colors: [
+          { code: 'marfil-calido', name: 'Marfil Cálido', hex: '#F3EEE5' },
+          { code: 'concreto', name: 'Gris Concreto', hex: '#777770' },
+        ],
+      },
+    ],
+  },
+];
+
+let collectionsWithProducts: Array<CollectionOut & { products: ProductCardOut[] }> = initialCollections || [];
+
+if (!collectionsWithProducts || collectionsWithProducts.length === 0) {
+  try {
+    const allCollections = await publicApi.getCollections();
+    // Filtrar colecciones con lanzamiento activo
+    const liveCollections = (allCollections || []).filter(
+      (c) => c.launch_phase === 'live' || (!c.launch_phase && true)
+    );
+
+    // Obtener productos por cada colección activa
+    const loaded = await Promise.all(
+      liveCollections.slice(0, 8).map(async (col) => {
+        try {
+          const prods = await publicApi.getCollectionProducts(col.slug);
+          return { ...col, products: prods || [] };
+        } catch {
+          return { ...col, products: [] };
+        }
+      })
+    );
+    collectionsWithProducts = loaded.length > 0 ? loaded : defaultFallbackCollections;
+  } catch (e) {
+    // Fallback estático en build time de ZAVEN si la API no está disponible
+    collectionsWithProducts = defaultFallbackCollections;
+  }
+}
+
+// Serialización de datos de colecciones para consumo de Three.js
+const collectionsPayload = JSON.stringify(collectionsWithProducts);
+const totalCollections = collectionsWithProducts.length;
+const totalCountFormatted = String(totalCollections).padStart(2, '0');
+---
+
+<section
+  id="drop-activo"
+  class="aisle drop-gallery-root"
+  data-theme="dark"
+  data-bar="dark"
+  data-glow="#DFFF00"
+  aria-labelledby="aisle-title"
+>
+  <!-- Track vertical calibrado a 660vh / 660svh para cinemática continua de scroll (FR-009) -->
+  <div class="aisle__track drop-gallery-track" id="drop-gallery-track">
+    <!-- Escenario sticky que permanece anclado durante el recorrido (FR-009) -->
+    <div class="aisle__stage drop-gallery-stage" id="drop-gallery-stage">
+      
+      <!-- Lienzo WebGL con aceleración 3D (Three.js) -->
+      <div class="drop-gallery-canvas-wrap" id="drop-gallery-canvas-wrap">
+        <canvas
+          id="drop-gallery-canvas"
+          role="img"
+          aria-label="Pasillo 3D con colecciones de autor colgadas a ambos lados. Desplázate para avanzar y toca una prenda para verla de cerca. Los marcadores laterales ofrecen una alternativa con teclado."
+          tabindex="-1"
+        ></canvas>
+      </div>
+
+      <!-- Encabezado editorial superior del pasillo Luxury -->
+      <div class="aisle__top drop-gallery-header">
+        <div class="aisle__titles">
+          {eyebrow && (
+            <p class="eyebrow">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              {eyebrow}
+            </p>
+          )}
+          <h2 id="aisle-title" class="drop-gallery-title">{title}</h2>
+        </div>
+        <p class="aisle__count" aria-hidden="true">
+          <b id="counterNow">01</b> / <span id="counterTotal">{totalCountFormatted}</span>
+        </p>
+      </div>
+
+      <!-- Marcadores laterales interactivos (.ticks) de latón (FR-017 / WCAG 2.1 AA) -->
+      <nav class="ticks drop-gallery-markers" id="ticks" aria-label="Ir a una colección">
+        <div role="tablist" aria-orientation="vertical" class="markers-tablist">
+          {collectionsWithProducts.map((col, index) => (
+            <button
+              type="button"
+              role="tab"
+              id={`marker-tab-${index}`}
+              aria-selected={index === 0 ? "true" : "false"}
+              aria-controls="drop-gallery-drawer"
+              data-collection-index={index}
+              data-collection-slug={col.slug}
+              class={`tick marker-dot-btn ${index === 0 ? 'is-active active' : ''}`}
+            >
+              <span class="tick__line marker-dot"></span>
+              <span class="tick__name marker-label">{col.name}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      <!-- Etiqueta flotante proyectada en 2D sobre la colección activa (#tag) -->
+      <div class="tag" id="tag" aria-hidden="true">
+        <span class="tag__name"></span>
+        <span class="tag__price"></span>
+        <span class="tag__cta">{tagActionText}</span>
+      </div>
+
+      <!-- Indicador animado inferior de desplazamiento (#hint) -->
+      <div class="hint" id="hint" aria-hidden="true">
+        <span>
+          <span class="mouse">{mouseHint}</span>
+          <span class="touch">{touchHint}</span>
+        </span>
+        <span class="hint__line"></span>
+      </div>
+
+      <!-- Ficha informativa modal de la colección seleccionada (#info / #drop-gallery-drawer) -->
+      <aside
+        id="drop-gallery-drawer"
+        class="info drop-gallery-drawer closed"
+        role="dialog"
+        aria-modal="true"
+        aria-hidden="true"
+        aria-labelledby="drawer-collection-title"
+        aria-describedby="drawer-collection-desc"
+        inert
+      >
+        <button
+          type="button"
+          id="drawer-close-btn"
+          class="info__close drawer-close-btn"
+          data-close
+          aria-label="Volver al pasillo"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+
+        <div id="infoInner" class="drawer-panel">
+          <div class="drawer-content">
+            <p class="eyebrow" id="drawer-eyebrow">Colección ZAVEN</p>
+            <div class="info__head">
+              <h3 class="drawer-title" id="drawer-collection-title"></h3>
+            </div>
+            <div class="drawer-media-wrap" id="drawer-media-wrap">
+              <span class="drawer-piece-badge" id="drawer-piece-badge"></span>
+              <img
+                id="drawer-cover-img"
+                class="drawer-cover-img"
+                src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                alt=""
+                loading="lazy"
+              />
+            </div>
+            <p class="drawer-description info__desc" id="drawer-collection-desc"></p>
+
+            <div class="field" id="drawer-meta">
+              <span class="field__label" id="sizesLabel">Tallas Disponibles:</span>
+              <div class="sizes" id="drawer-sizes" role="group" aria-labelledby="sizesLabel"></div>
+            </div>
+
+            <!-- Botón de acción principal obligatorio a la URL de la colección (FR-012) -->
+            <div class="info__actions">
+              <a
+                id="drawer-cta-btn"
+                href="/colecciones"
+                class="btn btn--accent btn--block info__link drawer-primary-btn"
+              >
+                <span>Ver colección</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14M12 5l7 7-7 7"></path>
+                </svg>
+              </a>
+            </div>
+
+            <p class="info__coll" id="iColl"></p>
+
+            <!-- Controles de navegación secuencial acotada (FR-014) -->
+            <div class="info__pager drawer-nav-controls">
+              <button
+                type="button"
+                id="drawer-prev-btn"
+                class="pager drawer-nav-btn"
+                aria-label="Colección anterior"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15 19l-7-7 7-7"></path>
+                </svg>
+                Anterior
+              </button>
+              <button
+                type="button"
+                id="drawer-next-btn"
+                class="pager drawer-nav-btn"
+                aria-label="Colección siguiente"
+              >
+                Siguiente
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 5l7 7-7 7"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Pantalla de carga escénica (#aisleLoader) -->
+      <div class="aisle__loader" id="aisleLoader">Preparando el pasillo</div>
+
+      <!-- Región viva accesible para anuncios a lectores de pantalla (SC-007) -->
+      <div id="drop-gallery-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+      <!-- Cuadrícula editorial bidimensional accesible para entornos sin WebGL (FR-019) -->
+      <div id="drop-gallery-fallback" class="drop-gallery-fallback hidden" aria-label="Galería alternativa accesible">
+        <div class="fallback-container">
+          <div class="fallback-header">
+            <span class="drop-gallery-badge">Catálogo Accesible</span>
+            <h3 class="fallback-title">Colecciones ZAVEN</h3>
+            <p class="fallback-subtitle">Visualización optimizada de alta fidelidad para tu dispositivo.</p>
+          </div>
+          <div class="fallback-grid">
+            {collectionsWithProducts.map((col) => {
+              const preferredProduct =
+                (col.products || []).find(
+                  (p) => p.cover_public_url && !p.cover_public_url.includes('res.cloudinary.com/zaven_cloudinary/')
+                ) || (col.products && col.products[0]);
+              const fallbackImageUrl = preferredProduct?.cover_public_url || col.cover_public_url;
+              return (
+                <article class="fallback-card">
+                  <div class="fallback-card-media">
+                    {fallbackImageUrl ? (
+                      <img
+                        src={fallbackImageUrl}
+                        alt={preferredProduct?.cover_alt_text || col.name}
+                        loading="lazy"
+                        class="fallback-img"
+                        onerror="this.onerror=null; this.src='/assets/prototipo_zaven.jpeg';"
+                      />
+                    ) : (
+                      <div class="fallback-placeholder">
+                        <span>ZAVEN</span>
+                      </div>
+                    )}
+                  </div>
+                  <div class="fallback-card-body">
+                    <span class="fallback-card-eyebrow">Colección de Autor</span>
+                    <h4 class="fallback-card-title">{col.name}</h4>
+                    <p class="fallback-card-desc">{col.description || 'Colección de autor ZAVEN'}</p>
+                    <a href={`/colecciones?collection=${encodeURIComponent(col.slug)}`} class="fallback-card-cta">
+                      Ver colección &rarr;
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Payload JSON pre-renderizado para inicialización determinista de Three.js -->
+  <script type="application/json" id="drop-gallery-data" set:html={collectionsPayload} />
+</section>
+
+<!-- Inicialización modular del script cliente de Drop Gallery -->
+<script>
+  import { initDropGallery } from '../../scripts/drop-gallery';
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => initDropGallery());
+  } else {
+    initDropGallery();
+  }
+
+  // Soporte para transiciones de navegación Astro SPA
+  document.addEventListener('astro:page-load', () => initDropGallery());
+</script>
+
+<!-- Watchdog autónomo inline: evita bloqueo indefinido en #aisleLoader ante fallos de red/módulos -->
+<script is:inline>
+  (function () {
+    setTimeout(function () {
+      var loader = document.getElementById('aisleLoader');
+      var root = document.getElementById('drop-activo');
+      if (loader && !loader.classList.contains('is-hidden')) {
+        loader.classList.add('is-hidden');
+        loader.style.display = 'none';
+        if (!root || !root.hasAttribute('data-drop-gallery-ready')) {
+          var fallback = document.getElementById('drop-gallery-fallback');
+          var track = document.getElementById('drop-gallery-track');
+          var stage = document.getElementById('drop-gallery-stage');
+          var canvasWrap = document.getElementById('drop-gallery-canvas-wrap');
+          var ticks = document.getElementById('ticks');
+          if (canvasWrap) canvasWrap.style.display = 'none';
+          if (ticks) ticks.style.display = 'none';
+          if (track) {
+            track.style.height = 'auto';
+            track.style.minHeight = 'auto';
+          }
+          if (stage) {
+            stage.style.height = 'auto';
+            stage.style.position = 'relative';
+            stage.style.top = '0';
+            stage.style.overflow = 'visible';
+          }
+          if (fallback) {
+            fallback.classList.remove('hidden');
+            fallback.style.position = 'relative';
+          }
+        }
+      }
+    }, 2400);
+  })();
+</script>
+
+<style>
+  /* =============================================================================
+   * Drop Gallery Inmersiva 3D · Tokens Luxury y Estilos Escénicos
+   * Conforme a FR-015 y fidelidad funcional con perchero-luxury.html
+   * ============================================================================= */
+  .drop-gallery-root {
+    --paper: var(--primitive-blackout, #111111);
+    --paper-2: var(--primitive-graphite, #292929);
+    --ink: var(--primitive-bone-white, #F0EDE4);
+    --ink-2: var(--primitive-concrete-300, #B8B8B8);
+    --ink-3: var(--primitive-concrete-grey, #777777);
+    --accent: var(--primitive-radioactive-green, #DFFF00);
+    --accent-ink: var(--primitive-blackout, #111111);
+    --line: rgba(240, 237, 228, 0.13);
+    --font-headings: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+    --pad: clamp(18px, 4vw, 52px);
+
+    position: relative;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    scroll-margin-top: 0;
+  }
+
+  /* Track de desplazamiento vertical (660vh / 660svh) */
+  .aisle__track,
+  .drop-gallery-track {
+    position: relative;
+    height: 660vh;
+    height: 660svh;
+    width: 100%;
+  }
+
+  /* Escenario sticky anclado al viewport */
+  .aisle__stage,
+  .drop-gallery-stage {
+    position: sticky;
+    top: var(--hh, 68px);
+    width: 100%;
+    height: calc(100vh - var(--hh, 68px));
+    height: calc(100svh - var(--hh, 68px));
+    overflow: hidden;
+    background-color: var(--paper);
+    isolation: isolate;
+  }
+
+  .aisle__stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: radial-gradient(120% 90% at 50% 45%, transparent 52%, rgba(0, 0, 0, 0.6));
+  }
+
+  /* Lienzo WebGL Three.js */
+  .drop-gallery-canvas-wrap {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  .drop-gallery-canvas-wrap canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y;
+    cursor: default;
+    outline: none;
+  }
+
+  .drop-gallery-stage.is-hover canvas {
+    cursor: pointer;
+  }
+
+  /* Pantalla de carga */
+  .aisle__loader {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    z-index: 99;
+    background: var(--paper);
+    font-size: 0.78rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    transition: opacity 0.8s var(--ease-out), visibility 0s linear 0.8s;
+  }
+
+  .aisle__loader.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Encabezado superior */
+  .aisle__top,
+  .drop-gallery-header {
+    position: absolute;
+    z-index: 5;
+    top: clamp(14px, 2.6vh, 26px);
+    left: var(--pad);
+    right: var(--pad);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    pointer-events: none;
+  }
+
+  .aisle__titles {
+    transition: opacity 0.5s var(--ease-out), transform 0.6s var(--ease-out);
+  }
+
+  .eyebrow {
+    font-size: 0.68rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 500;
+    margin: 0 0 0.4rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    display: inline-block;
+  }
+
+  .drop-gallery-title {
+    font-family: var(--font-headings);
+    font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+    font-weight: 300;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    margin: 0;
+    line-height: 1.1;
+  }
+
+  .aisle__count {
+    font-family: var(--font-headings);
+    font-size: clamp(1.1rem, 2vw, 1.5rem);
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    padding-top: 0.2em;
+    margin: 0;
+  }
+
+  .aisle__count b {
+    color: var(--ink);
+    font-weight: 400;
+  }
+
+  /* Marcadores laterales de latón (.ticks) */
+  .ticks,
+  .drop-gallery-markers {
+    position: absolute;
+    z-index: 6;
+    left: calc(var(--pad) - 8px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .markers-tablist {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .tick,
+  .marker-dot-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 8px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: var(--ink-3);
+    font-family: var(--font-headings);
+    text-decoration: none;
+    transition: color 0.3s;
+    min-height: 38px;
+  }
+
+  .tick__line,
+  .marker-dot {
+    display: block;
+    width: 16px;
+    height: 2px;
+    border-radius: 1px;
+    background: rgba(237, 230, 214, 0.25);
+    transition: width 0.5s var(--ease-out), background 0.4s;
+    flex-shrink: 0;
+  }
+
+  .tick__name,
+  .marker-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    opacity: 0;
+    transform: translateX(-6px);
+    transition: opacity 0.35s, transform 0.5s var(--ease-out), color 0.3s;
+    white-space: nowrap;
+    pointer-events: none;
+    color: var(--ink-2);
+  }
+
+  .tick:hover .tick__line,
+  .marker-dot-btn:hover .marker-dot {
+    background: rgba(237, 230, 214, 0.6);
+    width: 26px;
+  }
+
+  .tick:hover .tick__name,
+  .tick:focus-visible .tick__name,
+  .tick.is-active .tick__name,
+  .marker-dot-btn.is-active .marker-label {
+    opacity: 1;
+    transform: none;
+    color: var(--ink);
+  }
+
+  .tick.is-active .tick__line,
+  .marker-dot-btn.is-active .marker-dot {
+    width: 38px;
+    background: var(--ink);
+  }
+
+  .tick.is-selected .tick__line,
+  .marker-dot-btn.is-selected .marker-dot {
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(223, 255, 0, 0.5);
+  }
+
+  .tick.is-selected .tick__name,
+  .marker-dot-btn.is-selected .marker-label {
+    color: var(--accent);
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Etiqueta flotante 3D sobre la prenda activa (.tag) */
+  .tag {
+    position: absolute;
+    z-index: 4;
+    left: 0;
+    top: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 8px 14px 9px;
+    border-radius: 2px;
+    background: rgba(240, 237, 228, 0.95);
+    color: #111111;
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    margin-top: -12px;
+    transition: opacity 0.35s var(--ease-out);
+    will-change: transform;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  .tag.is-visible {
+    opacity: 1;
+  }
+
+  .tag__name {
+    font-family: var(--font-headings);
+    font-size: 1.05rem;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+
+  .tag__price {
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tag__cta {
+    font-size: 0.62rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #292929;
+    font-weight: 600;
+  }
+
+  /* Indicador de desplazamiento animado (.hint) */
+  .hint {
+    position: absolute;
+    z-index: 4;
+    left: 50%;
+    bottom: clamp(18px, 3.4vh, 34px);
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.68rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    pointer-events: none;
+    transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+    text-align: center;
+    padding: 0 20px;
+  }
+
+  .hint__line {
+    width: 1px;
+    height: 34px;
+    background: linear-gradient(var(--ink), transparent);
+    transform-origin: top;
+    animation: drip 2.2s var(--ease-soft) infinite;
+  }
+
+  @keyframes drip {
+    0% { transform: scaleY(0); opacity: 1; }
+    60% { transform: scaleY(1); opacity: 1; }
+    100% { transform: scaleY(1); opacity: 0; }
+  }
+
+  .hint .touch { display: none; }
+  @media (hover: none) {
+    .hint .touch { display: inline; }
+    .hint .mouse { display: none; }
+  }
+
+  .drop-gallery-stage.is-walking .hint,
+  .drop-gallery-stage.has-selection .hint {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+
+  /* Ficha de la colección seleccionada (.info / .drop-gallery-drawer) */
+  .info,
+  .drop-gallery-drawer {
+    position: absolute;
+    z-index: 8;
+    right: clamp(16px, 4vw, 56px);
+    top: 50%;
+    width: min(400px, calc(100% - 32px));
+    max-height: calc(100% - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 26px 26px 22px;
+    border-radius: 2px;
+    background: rgba(17, 17, 17, 0.92);
+    -webkit-backdrop-filter: saturate(150%) blur(16px);
+    backdrop-filter: saturate(150%) blur(16px);
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--accent);
+    box-shadow: 0 50px 90px -30px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(223, 255, 0, 0.12);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(26px, -50%);
+    transition: opacity 0.5s var(--ease-out), transform 0.8s var(--ease-out), visibility 0s linear 0.8s;
+  }
+
+  .info.is-open,
+  .drop-gallery-drawer.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+    transition-delay: 0.1s, 0.1s, 0s;
+  }
+
+  .info__close,
+  .drawer-close-btn {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 0;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background 0.3s, color 0.3s, transform 0.4s var(--ease-out), border-color 0.3s;
+  }
+
+  .info__close:hover,
+  .drawer-close-btn:hover {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+    transform: rotate(90deg);
+  }
+
+  .info__head {
+    display: block;
+    margin: 10px 0 0;
+    padding-right: 44px;
+  }
+
+  .drawer-title {
+    font-size: clamp(1.65rem, 2.4vw, 2.15rem);
+    font-weight: 300;
+    line-height: 1.1;
+    color: var(--ink);
+    margin: 0;
+    overflow-wrap: break-word;
+  }
+
+  .drawer-media-wrap {
+    position: relative;
+    margin: 14px 0 12px;
+    padding-top: 28px;
+    width: 100%;
+    height: 184px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0;
+    overflow: visible;
+    border: none;
+    background: transparent;
+  }
+
+  .drawer-cover-img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+    background: transparent;
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
+  }
+
+  .drawer-piece-badge {
+    position: absolute;
+    right: 0;
+    top: 0;
+    z-index: 2;
+    padding: 4px 10px;
+    background: rgba(17, 17, 17, 0.88);
+    border: 1px solid rgba(223, 255, 0, 0.45);
+    color: var(--accent);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    backdrop-filter: blur(6px);
+    pointer-events: none;
+  }
+
+  .drawer-description,
+  .info__desc {
+    color: var(--ink-2);
+    font-size: 0.9rem;
+    line-height: 1.65;
+    margin: 12px 0 18px;
+  }
+
+  .field {
+    margin-bottom: 20px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0;
+  }
+
+  .field__label {
+    display: block;
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+
+  .sizes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .size {
+    min-width: 44px;
+    padding: 8px 10px;
+    border-radius: 0;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 500;
+    transition: border-color 0.2s, background 0.2s, color 0.2s;
+  }
+
+  .size:hover {
+    border-color: var(--accent);
+  }
+
+  .size[aria-pressed="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .info__actions {
+    display: grid;
+    gap: 10px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 1.1em 2em;
+    border-radius: 0;
+    border: 1px solid transparent;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.4s var(--ease-out), background 0.25s, color 0.25s, box-shadow 0.4s;
+    white-space: nowrap;
+  }
+
+  .btn--accent {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .btn--accent:hover {
+    background: var(--primitive-radioactive-hover, #CBE600);
+    transform: translateY(-2px);
+    box-shadow: 0 16px 34px -16px rgba(223, 255, 0, 0.4);
+  }
+
+  .btn--block {
+    width: 100%;
+  }
+
+  .info__link svg {
+    transition: transform 0.4s var(--ease-out);
+  }
+
+  .info__link:hover svg {
+    transform: translateX(4px);
+  }
+
+  .info__coll {
+    margin: 14px 2px 0;
+    font-size: 0.75rem;
+    color: var(--ink-3);
+    letter-spacing: 0.04em;
+  }
+
+  .info__pager,
+  .drawer-nav-controls {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .pager,
+  .drawer-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 2px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font-family: var(--font-headings);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    transition: color 0.25s, opacity 0.25s;
+  }
+
+  .pager:hover:not(:disabled),
+  .drawer-nav-btn:hover:not(:disabled) {
+    color: var(--accent);
+  }
+
+  .pager:disabled,
+  .drawer-nav-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  /* Modo degradado 2D accesible (Fallback sin WebGL) */
+  .drop-gallery-fallback {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    background-color: var(--paper);
+    padding: 3rem 1.5rem;
+    z-index: 30;
+  }
+
+  .drop-gallery-fallback.hidden {
+    display: none;
+  }
+
+  .fallback-container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .fallback-header {
+    margin-bottom: 2.5rem;
+  }
+
+  .fallback-title {
+    font-size: 2.2rem;
+    font-weight: 300;
+    color: var(--ink);
+    margin: 0.5rem 0;
+  }
+
+  .fallback-subtitle {
+    color: var(--ink-2);
+    font-size: 0.95rem;
+  }
+
+  .fallback-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+  }
+
+  .fallback-card {
+    background-color: var(--paper-2);
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--accent);
+    overflow: hidden;
+    border-radius: 2px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .fallback-card-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    background-color: #181818;
+    overflow: hidden;
+  }
+
+  .fallback-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .fallback-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    font-family: var(--font-headings);
+    font-weight: 500;
+    letter-spacing: 0.3em;
+  }
+
+  .fallback-card-body {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .fallback-card-eyebrow {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.35rem;
+  }
+
+  .fallback-card-title {
+    font-size: 1.3rem;
+    font-weight: 300;
+    color: var(--ink);
+    margin: 0 0 0.5rem;
+  }
+
+  .fallback-card-desc {
+    font-size: 0.85rem;
+    color: var(--ink-2);
+    line-height: 1.5;
+    margin-bottom: 1.25rem;
+    flex: 1;
+  }
+
+  .fallback-card-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: transform 150ms ease;
+  }
+
+  .fallback-card-cta:hover {
+    transform: translateX(4px);
+  }
+
+  .drop-gallery-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.75rem;
+    background-color: rgba(17, 17, 17, 0.85);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    border-radius: 2px;
+    margin-bottom: 0.75rem;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  /* =============================================================================
+   * Breakpoints responsivos
+   * ============================================================================= */
+  @media (max-width: 1023px) {
+    .fallback-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 820px) {
+    .aisle__track,
+    .drop-gallery-track {
+      height: 560vh;
+      height: 560svh;
+    }
+
+    .drop-gallery-header {
+      top: 1rem;
+      left: 1rem;
+      right: 1rem;
+    }
+
+    .ticks {
+      left: 2px;
+    }
+
+    .tick {
+      padding: 7px 8px;
+    }
+
+    .tick__name {
+      display: none;
+    }
+
+    .drop-gallery-stage.has-selection .aisle__titles {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+
+    .info,
+    .drop-gallery-drawer {
+      left: 12px;
+      right: 12px;
+      top: auto;
+      bottom: 12px;
+      width: auto;
+      max-height: 50%;
+      padding: 20px 18px 14px;
+      border-radius: 2px;
+      border-left: 1px solid var(--line);
+      border-top: 2px solid var(--accent);
+      transform: translateY(30px);
+    }
+
+    .info.is-open,
+    .drop-gallery-drawer.open {
+      transform: none;
+    }
+
+    .drawer-title {
+      font-size: 1.7rem;
+    }
+
+    .drawer-media-wrap {
+      height: 140px;
+      padding-top: 26px;
+      margin: 10px 0;
+    }
+
+    .drawer-description,
+    .info__desc {
+      font-size: 0.85rem;
+      margin: 10px 0 14px;
+      line-height: 1.55;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .info__actions {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .info__pager {
+      margin-top: 12px;
+      padding-top: 10px;
+    }
+
+    .info__coll {
+      display: none;
+    }
+
+    .fallback-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+</style>

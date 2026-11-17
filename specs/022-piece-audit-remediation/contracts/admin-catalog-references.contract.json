@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Admin Catalog References & Product Patch Contract",
+  "description": "Especificación de contratos OpenAPI para referencias técnicas y modificación de datos de piezas en ZAVEN",
+  "endpoints": {
+    "GET /admin/v1/reference": {
+      "summary": "Obtiene catálogo centralizado de tallas, colores, cortes y técnicas",
+      "response": {
+        "status": 200,
+        "schema": {
+          "type": "object",
+          "required": ["sizes", "colors", "fit_types", "print_techniques"],
+          "properties": {
+            "sizes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["code", "label", "sort_order"],
+                "properties": {
+                  "code": { "type": "string", "example": "M" },
+                  "label": { "type": "string", "example": "M" },
+                  "sort_order": { "type": "integer", "example": 2 }
+                }
+              }
+            },
+            "colors": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["code", "name", "hex_code", "is_active"],
+                "properties": {
+                  "code": { "type": "string", "example": "NE" },
+                  "name": { "type": "string", "example": "Negro Asfalto" },
+                  "hex_code": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                  "is_active": { "type": "boolean" }
+                }
+              }
+            },
+            "fit_types": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["code", "name"],
+                "properties": {
+                  "code": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "example": "oversize" },
+                  "name": { "type": "string", "example": "Oversize" }
+                }
+              }
+            },
+            "print_techniques": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["code", "name"],
+                "properties": {
+                  "code": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "example": "screen_print" },
+                  "name": { "type": "string", "example": "Serigrafía" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "PATCH /admin/v1/products/{code}": {
+      "summary": "Edita datos de una pieza. Al pasar a 'published' valida las reglas de integridad",
+      "request": {
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "price_cop": { "type": "integer", "minimum": 1000 },
+            "collection_slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+            "description": { "type": "string", "maxLength": 5000 },
+            "fit_type_code": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9_]*$" },
+            "print_technique_code": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9_]*$" },
+            "fabric_composition": { "type": ["string", "null"], "maxLength": 200 },
+            "fabric_weight_gsm": { "type": ["integer", "null"], "minimum": 1, "maximum": 1000 },
+            "care_instructions": { "type": ["string", "null"], "maxLength": 1000 },
+            "specs_verified": { "type": ["boolean", "null"] },
+            "status": { "type": "string", "enum": ["draft", "published", "archived"] }
+          }
+        }
+      },
+      "responses": {
+        "200": { "description": "Pieza actualizada correctamente" },
+        "404": { "description": "Pieza no encontrada (código inexistente o archivada)" },
+        "422": {
+          "description": "Error de validación de contrato o requisitos incumplidos",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["error", "request_id"],
+                "properties": {
+                  "error": {
+                    "type": "object",
+                    "required": ["code", "message"],
+                    "properties": {
+                      "code": { "type": "string", "enum": ["publication_requirements_not_met", "unknown_reference", "validation_error"] },
+                      "message": { "type": "string" },
+                      "details": {
+                        "type": "object",
+                        "properties": {
+                          "issues": {
+                            "type": "array",
+                            "items": { "type": "string" }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "request_id": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

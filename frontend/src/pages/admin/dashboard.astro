@@ -1,0 +1,198 @@
+---
+// frontend/src/pages/admin/dashboard.astro
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminPageHeader from '../../components/admin/AdminPageHeader.astro';
+import AdminCard from '../../components/admin/AdminCard.astro';
+import AdminButton from '../../components/admin/AdminButton.astro';
+import AdminAlert from '../../components/admin/AdminAlert.astro';
+import MetricCard from '../../components/MetricCard.astro';
+import StatusBadge from '../../components/StatusBadge.astro';
+---
+
+<AdminLayout title="Tablero de Control" activePath="/admin/dashboard">
+  <div class="dashboard-page">
+    <AdminPageHeader
+      title="TABLERO DE CONTROL"
+      description="Visión general operativa, drops y estado del inventario de ZAVEN."
+    >
+      <AdminButton
+        id="btn-refresh-dashboard"
+        variant="secondary"
+        ariaLabel="Actualizar datos del tablero"
+      >
+        Actualizar Datos
+      </AdminButton>
+    </AdminPageHeader>
+
+    <!-- Estado de Error de Conexión (Oculto por defecto) -->
+    <AdminAlert id="dashboard-error" type="error" hidden={true}>
+      <span>Error al sincronizar datos con el servidor o almacenamiento local.</span>
+      <AdminButton slot="action" id="btn-retry-dashboard" variant="secondary" size="sm">
+        Reintentar
+      </AdminButton>
+    </AdminAlert>
+
+    <!-- 4 Métricas Cuantitativas Principales -->
+    <section class="metrics-grid" aria-label="Métricas del panel">
+      <MetricCard
+        id="metric-published-products"
+        label="Piezas Publicadas"
+        value="--"
+        subtext="En vitrina comercial"
+      />
+      <MetricCard
+        id="metric-days-to-drop"
+        label="Próximo Lanzamiento"
+        value="--"
+        subtext="Días calculados al drop"
+      />
+      <MetricCard
+        id="metric-critical-stock"
+        label="Alertas de Stock"
+        value="--"
+        subtext="Variantes bajo el umbral"
+        trend="critical"
+      />
+      <MetricCard
+        id="metric-leads-count"
+        label="Interesados Confirmados"
+        value="--"
+        subtext="Suscriptores para drops"
+      />
+    </section>
+
+    <div class="dashboard-columns">
+      <!-- Columna Izquierda: Próximo Drop y Piezas en Borrador -->
+      <div class="column-main">
+        <!-- Widget Próximo Drop -->
+        <AdminCard title="PRÓXIMO DROP PROGRAMADO">
+          <div slot="header-action" id="upcoming-drop-badge">
+            <StatusBadge status="upcoming" />
+          </div>
+          <div id="upcoming-drop-content" class="drop-details">
+            <div class="skeleton-line" style="width: 70%; height: 24px;"></div>
+            <div class="skeleton-line" style="width: 40%; height: 16px;"></div>
+          </div>
+        </AdminCard>
+
+        <!-- Piezas en Borrador con Barra de Avance de Requisitos -->
+        <AdminCard
+          title="BORRADORES EN PREPARACIÓN"
+          subtitle="Auditoría previa hacia la publicación (9 requisitos obligatorios)"
+        >
+          <a slot="header-action" href="/admin/products" class="text-link">
+            Ver catálogo &rarr;
+          </a>
+          <div id="draft-products-container" class="drafts-list">
+            <div class="skeleton-box"></div>
+          </div>
+        </AdminCard>
+      </div>
+
+      <!-- Columna Derecha: Alertas de Stock Crítico -->
+      <aside class="column-aside">
+        <AdminCard title="ALERTAS DE STOCK CRÍTICO">
+          <a slot="header-action" href="/admin/inventory" class="text-link">
+            Libro mayor &rarr;
+          </a>
+          <div id="critical-stock-container" class="stock-alerts-list">
+            <div class="skeleton-box"></div>
+          </div>
+        </AdminCard>
+      </aside>
+    </div>
+  </div>
+</AdminLayout>
+
+<script src="../../scripts/dashboard.ts"></script>
+
+<style>
+  .dashboard-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .dashboard-columns {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+  }
+
+  @media (min-width: 1024px) {
+    .dashboard-columns {
+      grid-template-columns: 1.4fr 1fr;
+    }
+  }
+
+  .column-main,
+  .column-aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .text-link {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+    text-decoration-color: var(--color-action);
+    text-decoration-thickness: 2px;
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wide);
+    transition: color var(--transition-fast);
+  }
+
+  .text-link:hover {
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+  }
+
+  .drop-details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .skeleton-line {
+    background: linear-gradient(
+      90deg,
+      var(--color-canvas-subtle) 25%,
+      var(--color-border-subtle) 50%,
+      var(--color-canvas-subtle) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+    border-radius: var(--radius-xs);
+    margin-bottom: var(--space-2);
+  }
+
+  .skeleton-box {
+    height: 120px;
+    background: linear-gradient(
+      90deg,
+      var(--color-canvas-subtle) 25%,
+      var(--color-border-subtle) 50%,
+      var(--color-canvas-subtle) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+    border-radius: var(--radius-xs);
+  }
+
+  @keyframes skeleton-loading {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+</style>

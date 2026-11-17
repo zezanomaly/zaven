@@ -1,0 +1,169 @@
+---
+import type { TaglineSectionPayload } from '../../types/storefront';
+import '../../styles/components/theme-background-layers.css';
+
+interface Props {
+  taglinePayload?: TaglineSectionPayload;
+  tagline?: string;
+  label?: string;
+}
+
+const {
+  taglinePayload,
+  tagline = taglinePayload?.quote || 'Cada prenda es un lienzo de postura y libertad gráfica. Rechazamos la producción en serie para crear piezas que desafían la uniformidad.',
+  label = taglinePayload?.label || 'Manifiesto de postura',
+} = Astro.props;
+
+// Fondos diferenciados por tema (Light / Dark) (033)
+const rawBgLight = taglinePayload?.background_image_light;
+const bgLight = typeof rawBgLight === 'string' && rawBgLight.trim()
+  ? rawBgLight.trim()
+  : (typeof rawBgLight === 'object' && rawBgLight !== null ? (rawBgLight.url || rawBgLight.public_url || null) : null);
+
+const rawBgDark = taglinePayload?.background_image_dark;
+const bgDark = typeof rawBgDark === 'string' && rawBgDark.trim()
+  ? rawBgDark.trim()
+  : (typeof rawBgDark === 'object' && rawBgDark !== null ? (rawBgDark.url || rawBgDark.public_url || null) : null);
+
+// Dividir el texto en palabras individuales preservando espacios
+const words = tagline.split(/\s+/).filter(Boolean);
+const totalWords = words.length;
+---
+
+<!-- Orquestado mediante raf-fallback con IntersectionObserver y CSS Scroll-driven Animations -->
+<section
+  id="tagline-reveal"
+  class="cinematic-track tagline-track"
+  data-cinematic-scene="tagline"
+  data-scroll-track="true"
+  data-glow="#DFFF00"
+  role="region"
+  aria-label="Manifiesto ZAVEN"
+>
+  <div class="cinematic-sticky-frame tagline-sticky-frame" data-sticky-frame="true">
+    <!-- Capas de fondo adaptativas por tema (033) -->
+    <div
+      class="theme-bg-layer theme-bg-layer--light"
+      style={bgLight ? `background-image: url('${bgLight}');` : undefined}
+      aria-hidden="true"
+    ></div>
+    <div
+      class="theme-bg-layer theme-bg-layer--dark"
+      style={bgDark ? `background-image: url('${bgDark}');` : undefined}
+      aria-hidden="true"
+    ></div>
+    <div class="theme-bg-scrim" aria-hidden="true"></div>
+
+    <div class="tagline-container">
+      <!-- Capa Semántica Accesible (FR-023, WCAG 2.1 AA): Frase completa continua sin fragmentación -->
+      <p class="visually-hidden">
+        {tagline}
+      </p>
+
+      <!-- Capa Visual Animada (FR-023): Excluida de tecnologías de asistencia para evitar duplicados -->
+      <div class="tagline-visual" aria-hidden="true">
+        <span class="tagline-label">{label}</span>
+        <p class="tagline-quote">
+          {words.map((word, index) => (
+            <span
+              class="reveal-word"
+              data-word-index={index}
+              style={`--word-index: ${index}; --total-words: ${totalWords};`}
+            >
+              {word}&nbsp;
+            </span>
+          ))}
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* ==========================================================================
+     Pista y Marco Sticky del Manifiesto (FR-004, FR-005, FR-017)
+     Track: 100dvh + 100dvh = 200dvh
+     ========================================================================== */
+  .tagline-track {
+    height: calc(100vh + 100vh);
+    height: calc(100dvh + 100dvh);
+    margin: 0;
+    margin-top: 0;
+    background-color: var(--color-canvas-base);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .tagline-sticky-frame {
+    z-index: var(--z-layer-1-tagline, 11);
+    padding: 0 24px;
+    background-color: var(--color-canvas-base);
+  }
+
+  .tagline-container {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  .tagline-label {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 4px;
+    background-color: var(--primitive-graphite);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--color-action);
+    margin-bottom: 24px;
+    line-height: 16px;
+  }
+
+  .tagline-quote {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1.30;
+    letter-spacing: -0.015em;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  /* Estado atenuado inicial de cada palabra (FR-004) */
+  .reveal-word {
+    display: inline-block;
+    color: var(--color-text-primary);
+    opacity: 0.28;
+    transform: translateY(4px);
+    transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+  }
+
+  /* Orquestación determinista por scroll: gestionada en tiempo real vía raf-fallback / IntersectionObserver */
+
+  @media (max-width: 768px) {
+    .tagline-quote {
+      font-size: 26px;
+      line-height: 1.35;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal-word {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+      animation: none !important;
+    }
+    .tagline-container {
+      opacity: 1 !important;
+      transform: none !important;
+      animation: none !important;
+    }
+  }
+</style>

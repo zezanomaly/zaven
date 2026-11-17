@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AdminCollectionsContract",
+  "description": "Contrato OpenAPI para endpoints administrativos de Colecciones (Drops)",
+  "paths": {
+    "/admin/v1/collections": {
+      "post": {
+        "summary": "Crear nueva colección de lanzamiento",
+        "operationId": "create_collection",
+        "security": [{ "admin_cookie": [] }, { "bearer_token": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 80 },
+                  "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "title": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Alias compatible con frontend para name" },
+                  "description": { "type": "string", "maxLength": 5000, "nullable": true },
+                  "status": { "type": "string", "enum": ["draft", "published", "archived"], "default": "draft" },
+                  "launch_at": { "type": "string", "format": "date-time", "nullable": true },
+                  "cover_media_id": { "type": "integer", "nullable": true },
+                  "cover_mobile_media_id": { "type": "integer", "nullable": true }
+                },
+                "required": ["slug"],
+                "anyOf": [
+                  { "required": ["name"] },
+                  { "required": ["title"] }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Colección creada exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "integer" },
+                    "slug": { "type": "string" },
+                    "name": { "type": "string" },
+                    "title": { "type": "string", "nullable": true },
+                    "description": { "type": "string", "nullable": true },
+                    "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+                    "launch_at": { "type": "string", "format": "date-time", "nullable": true },
+                    "cover_media_id": { "type": "integer", "nullable": true },
+                    "cover_mobile_media_id": { "type": "integer", "nullable": true },
+                    "created_at": { "type": "string", "format": "date-time" },
+                    "updated_at": { "type": "string", "format": "date-time" }
+                  },
+                  "required": ["id", "slug", "name", "status", "created_at", "updated_at"]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto por duplicidad de identificador (slug o name)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string", "enum": ["slug_taken", "duplicate"] },
+                        "message": { "type": "string" },
+                        "details": { "type": "object" }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "request_id": { "type": "string" }
+                  },
+                  "required": ["error", "request_id"]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error de validación semántica o regla de negocio (ej. launch_at ausente en published)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string", "enum": ["launch_at_required", "constraint_violation", "missing_value"] },
+                        "message": { "type": "string" },
+                        "details": { "type": "object" }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "request_id": { "type": "string" }
+                  },
+                  "required": ["error", "request_id"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/collections/{slug}": {
+      "patch": {
+        "summary": "Actualizar atributos de una colección",
+        "operationId": "patch_collection",
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 80 },
+                  "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "description": { "type": "string", "maxLength": 5000, "nullable": true },
+                  "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+                  "launch_at": { "type": "string", "format": "date-time", "nullable": true },
+                  "cover_media_id": { "type": "integer", "nullable": true },
+                  "cover_mobile_media_id": { "type": "integer", "nullable": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Colección actualizada exitosamente",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/paths/~1admin~1v1~1collections/post/responses/201/content/application~1json/schema" }
+              }
+            }
+          },
+          "404": { "description": "Colección no encontrada" },
+          "409": { "description": "Slug duplicado" },
+          "422": { "description": "Restricción de publicación violada" }
+        }
+      }
+    }
+  }
+}

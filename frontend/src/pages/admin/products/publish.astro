@@ -1,0 +1,444 @@
+---
+// frontend/src/pages/admin/products/publish.astro
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminCard from '../../../components/admin/AdminCard.astro';
+import AdminButton from '../../../components/admin/AdminButton.astro';
+import Toast from '../../../components/Toast.astro';
+---
+
+<AdminLayout title="Publicación Asistida de Pieza" activePath="/admin/products">
+  <div class="publish-page">
+    <header class="page-header">
+      <a id="link-back-product" href="/admin/products" class="back-link">&larr; Volver a la Ficha Técnica</a>
+      <h1 class="page-title">AUDITORÍA DE PUBLICACIÓN</h1>
+      <p class="page-description">Validación exhaustiva de los 9 requisitos antes de exponer la prenda en la vitrina pública.</p>
+    </header>
+
+    <!-- Estado Orientativo para Acceso sin Parámetro de Código (§FR-010) -->
+    <div id="publish-empty-state" class="hidden" role="region" aria-label="Aviso de selección de prenda">
+      <AdminCard class="empty-state-card">
+        <div style="text-align: center; padding: 2rem;">
+          <h2 style="color: var(--color-text-primary); margin-bottom: 0.5rem;">No se especificó ninguna prenda para auditar</h2>
+          <p style="color: var(--color-gris-300); margin-bottom: 1.5rem;">Para auditar los requisitos de publicación, debes seleccionar primero una prenda desde el catálogo general o su ficha técnica.</p>
+          <a href="/admin/products" class="btn btn-primary">&larr; Volver al Catálogo de Prendas</a>
+        </div>
+      </AdminCard>
+    </div>
+
+    <!-- Banner de Error de Consulta / Red (§FR-008, SC-003) -->
+    <div id="publish-service-error" class="banner banner-error hidden" role="alert" style="margin-bottom: 1.5rem;">
+      <span id="publish-error-msg" class="banner-msg">Error al consultar los datos de la prenda. No fue posible conectar con el catálogo administrativo.</span>
+      <button type="button" id="btn-retry-publish-load" class="btn btn-secondary btn-sm">Reintentar</button>
+    </div>
+
+    <!-- Resumen de la Prenda -->
+    <AdminCard class="product-summary-card">
+      <div class="summary-details">
+        <h2 id="pub-product-title" class="summary-title">Cargando prenda...</h2>
+        <div class="summary-meta">
+          <code id="pub-product-code" class="code-badge">--</code>
+          <span id="pub-product-collection" class="meta-item">--</span>
+          <span id="pub-product-price" class="meta-item price">--</span>
+          <span id="pub-product-status" class="badge">--</span>
+        </div>
+      </div>
+    </AdminCard>
+
+    <!-- Banner de Error HTTP 422 publication_requirements_not_met (§FR-010) -->
+    <section id="alert-422-container" class="alert-422-box hidden" role="alert" aria-live="assertive">
+      <div class="alert-422-header">
+        <span class="alert-icon" aria-hidden="true">⚠️</span>
+        <div>
+          <h3 class="alert-422-title">Publicación Rechazada (HTTP 422 - Requisitos Incompletos)</h3>
+          <p class="alert-422-desc">La API rechazó la publicación de la prenda porque no cumple con los siguientes requisitos obligatorios:</p>
+        </div>
+      </div>
+      <ul id="alert-422-missing-list" class="missing-list">
+        <!-- Inyectado dinámicamente con enlaces a las pestañas faltantes -->
+      </ul>
+    </section>
+
+    <!-- Checklist Orientativo de los 9 Requisitos Obligatorios -->
+    <AdminCard class="checklist-section">
+      <div class="section-header">
+        <h2 class="section-title">Checklist de Integridad Editorial y Comercial</h2>
+        <span id="checklist-progress-counter" class="progress-counter">0 / 9 Cumplidos</span>
+      </div>
+
+      <div class="checklist-grid">
+        <!-- Requisito 1: Precio -->
+        <div id="chk-req-price" class="requirement-card">
+          <div class="req-icon">○</div>
+          <div class="req-content">
+            <h3 class="req-title">1. Precio Comercial Definido</h3>
+            <p class="req-desc">Valor numérico entero mayor o igual a $1.000 COP establecido en la ficha comercial.</p>
+            <a href="#" class="req-action-link" data-tab="datos">Corregir en Datos Generales &rarr;</a>
+          </div>
+        </div>
+
+        <!-- Requisito 2: Fit Type -->
+        <div id="chk-req-fit" class="requirement-card">
+          <div class="req-icon">○</div>
+          <div class="req-content">
+            <h3 class="req-title">2. Corte / Fit Asignado</h3>
+            <p class="req-desc">Definición de silueta (Oversized, Boxy Fit o Regular Cut).</p>
+            <a href="#" class="req-action-link" data-tab="datos">Corregir en Datos Generales &rarr;</a>
+          </div>
+        </div>
+
+        <!-- Requisito 3: Técnica Impresión -->
+        <div id="chk-req-print" class="requirement-card">
+          <div class="req-icon">○</div>
+          <div class="req-content">
+            <h3 class="req-title">3. Técnica de Impresión Gráfica</h3>
+            <p class="req-desc">Especificación técnica (Serigrafía Tacto Cero, DTG, Bordado de Alta Densidad).</p>
+            <a href="#" class="req-action-link" data-tab="datos">Corregir en Datos Generales &rarr;</a>
+          </div>
+        </div>
+
+        <!-- Requisito 4: Composición Textil -->
+        <div id="chk-req-fabric" class="requirement-card">
+          <div class="req-icon">○</div>
+          <div class="req-content">
+            <h3 class="req-title">4. Composición Textil y Gramaje</h3>
+            <p class="req-desc">Detalle de fibras y peso por metro cuadrado (ej. 100% Algodón Peinado 240g).</p>
+            <a href="#" class="req-action-link" data-tab="datos">Corregir en Datos Generales &rarr;</a>
+          </div>
+        </div>
+
+        <!-- Requisito 5: Instrucciones Cuidado -->
+        <div id="chk-req-care" class="requirement-card">
+          <div class="req-icon">○</div>
+          <div class="req-content">
+            <h3 class="req-title">5. Instrucciones de Lavado y Cuidado</h3>
+            <p class="req-desc">Recomendaciones de planchado al revés, agua fría y secado en sombra.</p>
+            <a href="#" class="req-action-link" data-tab="datos">Corregir en Datos Generales &rarr;</a>
+          </div>
+        </div>
+
+        <!-- Requisito 6: Verificación Humana -->
+        <div id="chk-req-verified" class="requirement-card">
+          <div class="req-icon">○</div>
+          <div class="req-content">
+            <h3 class="req-title">6. Verificación Técnica Humana</h3>
+            <p class="req-desc">Firma y aprobación del operador responsable sobre la ficha de patronaje.</p>
+            <a href="#" class="req-action-link" data-tab="datos">Corregir en Datos Generales &rarr;</a>
+          </div>
+        </div>
+
+        <!-- Requisito 7: Al menos una variante activa -->
+        <div id="chk-req-variants" class="requirement-card">
+          <div class="req-icon">○</div>
+          <div class="req-content">
+            <h3 class="req-title">7. Al menos una Variante Activa con SKU</h3>
+            <p class="req-desc">Combinación disponible de color y talla registrada en el catálogo.</p>
+            <a href="#" class="req-action-link" data-tab="variantes">Gestionar Variantes &rarr;</a>
+          </div>
+        </div>
+
+        <!-- Requisito 8: Portada por Color -->
+        <div id="chk-req-cover" class="requirement-card">
+          <div class="req-icon">○</div>
+          <div class="req-content">
+            <h3 class="req-title">8. Imagen de Portada por Cada Color</h3>
+            <p class="req-desc">Fotografía principal designada con texto alternativo descriptivo obligatorio.</p>
+            <a href="#" class="req-action-link" data-tab="imagenes">Gestionar Galería &rarr;</a>
+          </div>
+        </div>
+
+        <!-- Requisito 9: Guía de Tallas Completa -->
+        <div id="chk-req-sizechart" class="requirement-card">
+          <div class="req-icon">○</div>
+          <div class="req-content">
+            <h3 class="req-title">9. Guía de Tallas con Medidas Completas</h3>
+            <p class="req-desc">Medidas de contorno, largo y manga para todas las tallas activas.</p>
+            <a href="#" class="req-action-link" data-tab="guia-tallas">Asociar Guía de Tallas &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </AdminCard>
+
+    <!-- Barra de Acción Final -->
+    <AdminCard class="publish-action-bar">
+      <div class="action-bar-content">
+        <p class="action-note">Al publicar, la prenda estará disponible para ser visualizada y adquirida en la vitrina pública de ZAVEN.</p>
+        <AdminButton id="btn-submit-publish" type="button" variant="primary" size="lg">
+          Publicar Prenda
+        </AdminButton>
+      </div>
+    </AdminCard>
+
+    <Toast id="toast-publish" />
+  </div>
+</AdminLayout>
+
+<script src="../../../scripts/publish.ts"></script>
+
+<style>
+  .publish-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .page-header {
+    margin-bottom: var(--space-2);
+  }
+
+  .back-link {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+    text-decoration-color: var(--color-action);
+    text-decoration-thickness: 2px;
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wide);
+    margin-bottom: var(--space-2);
+    display: inline-block;
+    transition: color var(--transition-fast);
+  }
+
+  .back-link:hover {
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+  }
+
+  .page-title {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wide);
+    text-transform: uppercase;
+    color: var(--color-text-primary);
+    margin: 0 0 var(--space-1) 0;
+  }
+
+  .page-description {
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-light);
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  .summary-title {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+    margin: 0 0 var(--space-2) 0;
+  }
+
+  .summary-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .meta-item {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+  }
+
+  .meta-item.price {
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+
+  /* Alerta HTTP 422 */
+  .alert-422-box {
+    background-color: var(--color-error-bg);
+    border: 2px solid var(--color-error);
+    border-radius: var(--radius-sm);
+    padding: var(--space-5);
+  }
+
+  .alert-422-box.hidden {
+    display: none;
+  }
+
+  .alert-422-header {
+    display: flex;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+    align-items: flex-start;
+  }
+
+  .alert-icon {
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .alert-422-title {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+    margin: 0 0 var(--space-1) 0;
+  }
+
+  .alert-422-desc {
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  .missing-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-left: var(--space-8);
+  }
+
+  :global(.missing-item) {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  :global(.missing-link) {
+    font-size: var(--font-size-xs);
+    color: var(--color-action-text, var(--color-action));
+    font-weight: var(--font-weight-bold);
+    text-decoration: underline;
+    text-decoration-color: var(--color-action);
+    text-decoration-thickness: 2px;
+  }
+
+  /* Checklist Grid */
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-6);
+    border-bottom: 1px solid var(--color-border-divider);
+    padding-bottom: var(--space-3);
+  }
+
+  .section-title {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wider);
+    text-transform: uppercase;
+    color: var(--color-text-primary);
+    margin: 0;
+  }
+
+  .progress-counter {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    background-color: var(--primitive-graphite);
+    color: var(--color-action);
+    padding: 2px 8px;
+    border-radius: var(--radius-xs);
+    letter-spacing: var(--letter-spacing-wide);
+  }
+
+  .checklist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .requirement-card {
+    background-color: var(--color-canvas-subtle);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-xs);
+    padding: var(--space-4);
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+    transition: border-color var(--transition-normal);
+  }
+
+  .requirement-card.passed {
+    border-color: var(--color-success);
+    background-color: var(--color-success-bg);
+  }
+
+  .requirement-card.passed .req-icon {
+    color: var(--color-success);
+  }
+
+  .requirement-card.failed {
+    border-color: var(--color-error);
+    background-color: var(--color-error-bg);
+  }
+
+  .requirement-card.failed .req-icon {
+    color: var(--color-error);
+  }
+
+  .req-icon {
+    font-family: var(--font-family-headings);
+    font-size: 1.25rem;
+    font-weight: var(--font-weight-bold);
+    line-height: 1;
+    color: var(--color-text-muted);
+  }
+
+  .req-title {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+    margin: 0 0 var(--space-1) 0;
+  }
+
+  .req-desc {
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    line-height: var(--line-height-normal);
+    margin: 0 0 var(--space-2) 0;
+  }
+
+  .req-action-link {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+    text-decoration-color: var(--color-action);
+    text-decoration-thickness: 2px;
+    font-weight: var(--font-weight-bold);
+    display: none;
+    transition: color var(--transition-fast);
+  }
+
+  .req-action-link:hover {
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+  }
+
+  .requirement-card.failed .req-action-link {
+    display: inline-block;
+  }
+
+  .action-bar-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .action-note {
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    max-width: 500px;
+    margin: 0;
+    line-height: var(--line-height-normal);
+  }
+</style>

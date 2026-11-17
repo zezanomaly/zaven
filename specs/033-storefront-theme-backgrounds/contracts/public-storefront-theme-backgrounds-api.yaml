@@ -1,0 +1,327 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Public Storefront Content API (Sections Theme Backgrounds)
+  version: 1.0.0
+  description: >
+    Contrato de la API pública para entrega de contenidos del Storefront,
+    proporcionando concurrentemente las URLs de fondo en modo claro y oscuro
+    para cada una de las secciones en una sola carga útil sin llamadas adicionales.
+paths:
+  /v1/storefront:
+    get:
+      summary: Obtener contenido publicado activo de todas las secciones del Storefront
+      operationId: getPublicStorefront
+      responses:
+        '200':
+          description: Contenido público resuelto del Storefront.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=60, stale-while-revalidate=300
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicStorefrontContentResponse'
+        '500':
+          description: Error interno del servidor.
+
+components:
+  schemas:
+    MediaRefOut:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          format: uri
+        public_url:
+          type: string
+          format: uri
+          nullable: true
+        alt_text:
+          type: string
+          nullable: true
+        is_decorative:
+          type: boolean
+          default: true
+
+    PublicTaglineOut:
+      type: object
+      required:
+        - label
+        - quote
+      properties:
+        label:
+          type: string
+        quote:
+          type: string
+        background_image_light:
+          type: string
+          nullable: true
+          description: URL del fondo claro (o nulo para color base del tema)
+        background_image_dark:
+          type: string
+          nullable: true
+          description: URL del fondo oscuro (o nulo para color base del tema)
+
+    PublicBenefitItem:
+      type: object
+      required:
+        - id
+        - title
+        - description
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        icon_svg:
+          type: string
+          nullable: true
+
+    PublicBenefitsOut:
+      type: object
+      required:
+        - title
+        - items
+      properties:
+        badge:
+          type: string
+          nullable: true
+        title:
+          type: string
+        subtitle:
+          type: string
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicBenefitItem'
+        background_image_light:
+          type: string
+          nullable: true
+        background_image_dark:
+          type: string
+          nullable: true
+
+    PublicHowItWorksStep:
+      type: object
+      required:
+        - number
+        - title
+        - description
+      properties:
+        number:
+          type: string
+          enum: ["01", "02", "03"]
+        title:
+          type: string
+        description:
+          type: string
+
+    PublicHowItWorksOut:
+      type: object
+      required:
+        - title
+        - steps
+      properties:
+        badge:
+          type: string
+          nullable: true
+        title:
+          type: string
+        subtitle:
+          type: string
+          nullable: true
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicHowItWorksStep'
+        background_image_light:
+          type: string
+          nullable: true
+        background_image_dark:
+          type: string
+          nullable: true
+
+    PublicStatItem:
+      type: object
+      required:
+        - value
+        - label
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+
+    PublicTestimonialItem:
+      type: object
+      required:
+        - id
+        - position
+        - quote
+        - author
+      properties:
+        id:
+          type: string
+        position:
+          type: integer
+        quote:
+          type: string
+        author:
+          type: string
+        role:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        item:
+          type: string
+          nullable: true
+
+    PublicSocialProofOut:
+      type: object
+      required:
+        - title
+        - stats
+        - testimonials
+      properties:
+        badge:
+          type: string
+          nullable: true
+        title:
+          type: string
+        subtitle:
+          type: string
+          nullable: true
+        stats:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicStatItem'
+        testimonials:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicTestimonialItem'
+        background_image_light:
+          type: string
+          nullable: true
+        background_image_dark:
+          type: string
+          nullable: true
+
+    PublicFaqItem:
+      type: object
+      required:
+        - id
+        - position
+        - question
+        - answer
+      properties:
+        id:
+          type: string
+        position:
+          type: integer
+        question:
+          type: string
+        answer:
+          type: string
+
+    PublicFaqOut:
+      type: object
+      required:
+        - title
+        - items
+      properties:
+        badge:
+          type: string
+          nullable: true
+        title:
+          type: string
+        subtitle:
+          type: string
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicFaqItem'
+        background_image_light:
+          type: string
+          nullable: true
+        background_image_dark:
+          type: string
+          nullable: true
+
+    PublicFinalCtaOut:
+      type: object
+      required:
+        - title
+        - description
+        - cta_text
+        - cta_destination
+      properties:
+        badge:
+          type: string
+          nullable: true
+        title:
+          type: string
+        description:
+          type: string
+        cta_text:
+          type: string
+        cta_destination:
+          type: string
+        divider_text:
+          type: string
+          nullable: true
+        lead_form:
+          type: object
+          properties:
+            title:
+              type: string
+            description:
+              type: string
+        background_image_light:
+          type: string
+          nullable: true
+        background_image_dark:
+          type: string
+          nullable: true
+
+    PublicStorefrontContentResponse:
+      type: object
+      required:
+        - hero
+        - tagline
+        - benefits
+        - how_it_works
+        - drop_gallery
+        - social_proof
+        - faq
+        - final_cta
+        - updated_at
+      properties:
+        hero:
+          type: object
+        tagline:
+          $ref: '#/components/schemas/PublicTaglineOut'
+        benefits:
+          $ref: '#/components/schemas/PublicBenefitsOut'
+        how_it_works:
+          $ref: '#/components/schemas/PublicHowItWorksOut'
+        drop_gallery:
+          type: object
+        social_proof:
+          $ref: '#/components/schemas/PublicSocialProofOut'
+        faq:
+          $ref: '#/components/schemas/PublicFaqOut'
+        final_cta:
+          $ref: '#/components/schemas/PublicFinalCtaOut'
+        updated_at:
+          type: string
+          format: date-time

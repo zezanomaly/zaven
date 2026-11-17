@@ -1,0 +1,421 @@
+---
+// frontend/src/pages/admin/storefront.astro
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminPageHeader from '../../components/admin/AdminPageHeader.astro';
+import AdminCard from '../../components/admin/AdminCard.astro';
+import AdminButton from '../../components/admin/AdminButton.astro';
+import AdminAlert from '../../components/admin/AdminAlert.astro';
+import ModalDialog from '../../components/ModalDialog.astro';
+---
+
+<AdminLayout title="Gestión de Storefront" activeNav="storefront" activePath="/admin/storefront">
+  <div class="storefront-admin-page">
+    <AdminPageHeader
+      title="GESTIÓN DE INICIO · STOREFRONT"
+      description="Personalización visual, logotipos institucionales y contenidos editoriales de la página pública en tiempo real."
+    >
+      <div class="storefront-header-actions">
+        <span id="storefront-global-badge" class="badge badge-success">Cargando...</span>
+        <AdminButton id="btn-save-draft" variant="secondary" data-tooltip="Guardar cambios de la sección en borrador sin afectar el sitio en vivo">
+          Guardar Borrador
+        </AdminButton>
+        <AdminButton id="btn-discard-draft" variant="secondary" data-tooltip="Restablecer el borrador a la versión actualmente publicada">
+          Descartar
+        </AdminButton>
+        <AdminButton id="btn-publish-all" variant="primary" data-tooltip="Publicar todas las modificaciones y reflejarlas de inmediato en el Storefront">
+          Publicar Cambios
+        </AdminButton>
+      </div>
+    </AdminPageHeader>
+
+    <!-- Alertas y estado de red -->
+    <AdminAlert id="storefront-alert-error" type="error" hidden={true}>
+      <span id="storefront-error-message">Ocurrió un error al procesar la solicitud.</span>
+    </AdminAlert>
+
+    <!-- Barra de navegación por pestañas (8 secciones + Identidad de Marca) -->
+    <nav class="storefront-tabs-nav" aria-label="Secciones del Storefront">
+      <ul class="tabs-list" role="tablist">
+        <li role="presentation">
+          <button type="button" role="tab" class="tab-btn active" data-storefront-tab="branding" id="tab-branding" aria-controls="panel-branding" aria-selected="true">
+            Identidad y Logotipos
+          </button>
+        </li>
+        <li role="presentation">
+          <button type="button" role="tab" class="tab-btn" data-storefront-tab="hero" id="tab-hero" aria-controls="panel-hero" aria-selected="false">
+            Hero
+          </button>
+        </li>
+        <li role="presentation">
+          <button type="button" role="tab" class="tab-btn" data-storefront-tab="tagline" id="tab-tagline" aria-controls="panel-tagline" aria-selected="false">
+            Tagline Reveal
+          </button>
+        </li>
+        <li role="presentation">
+          <button type="button" role="tab" class="tab-btn" data-storefront-tab="benefits" id="tab-benefits" aria-controls="panel-benefits" aria-selected="false">
+            Beneficios
+          </button>
+        </li>
+        <li role="presentation">
+          <button type="button" role="tab" class="tab-btn" data-storefront-tab="how_it_works" id="tab-how_it_works" aria-controls="panel-how_it_works" aria-selected="false">
+            Cómo Funciona
+          </button>
+        </li>
+        <li role="presentation">
+          <button type="button" role="tab" class="tab-btn" data-storefront-tab="drop_gallery" id="tab-drop_gallery" aria-controls="panel-drop_gallery" aria-selected="false">
+            Drop Gallery (3D)
+          </button>
+        </li>
+        <li role="presentation">
+          <button type="button" role="tab" class="tab-btn" data-storefront-tab="social_proof" id="tab-social_proof" aria-controls="panel-social_proof" aria-selected="false">
+            Prueba Social
+          </button>
+        </li>
+        <li role="presentation">
+          <button type="button" role="tab" class="tab-btn" data-storefront-tab="faq" id="tab-faq" aria-controls="panel-faq" aria-selected="false">
+            FAQ
+          </button>
+        </li>
+        <li role="presentation">
+          <button type="button" role="tab" class="tab-btn" data-storefront-tab="final_cta" id="tab-final_cta" aria-controls="panel-final_cta" aria-selected="false">
+            CTA Final
+          </button>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- Indicador de carga -->
+    <div id="storefront-loading" class="storefront-loading-state">
+      <div class="skeleton-box" style="height: 120px; margin-bottom: 1rem;"></div>
+      <div class="skeleton-box" style="height: 250px;"></div>
+    </div>
+
+    <!-- Contenido de Paneles -->
+    <div id="storefront-content" class="storefront-content hidden">
+      <!-- 1. Panel de Identidad y Logotipos -->
+      <section id="panel-branding" data-section-panel="branding" role="tabpanel" aria-labelledby="tab-branding" class="section-panel">
+        <AdminCard title="LOGOTIPOS INSTITUCIONALES" subtitle="Configura de forma independiente las variantes Dark (superficies oscuras) y Light (superficies claras) para Header, Header flotante y Footer.">
+          <div id="branding-editor-container" class="branding-grid"></div>
+        </AdminCard>
+      </section>
+
+      <!-- 2. Panel Hero -->
+      <section id="panel-hero" data-section-panel="hero" role="tabpanel" aria-labelledby="tab-hero" class="section-panel hidden">
+        <AdminCard title="SECCIÓN HERO" subtitle="Títulos, bajada editorial, botón de acción primario y portada en relación de aspecto 4:5.">
+          <div id="hero-editor-container" class="form-grid"></div>
+        </AdminCard>
+      </section>
+
+      <!-- 3. Panel Tagline -->
+      <section id="panel-tagline" data-section-panel="tagline" role="tabpanel" aria-labelledby="tab-tagline" class="section-panel hidden">
+        <AdminCard title="TAGLINE REVEAL · MANIFIESTO" subtitle="Frase de postura revelada progresivamente palabra por palabra durante el desplazamiento.">
+          <div id="tagline-editor-container" class="form-grid"></div>
+        </AdminCard>
+      </section>
+
+      <!-- 4. Panel Beneficios -->
+      <section id="panel-benefits" data-section-panel="benefits" role="tabpanel" aria-labelledby="tab-benefits" class="section-panel hidden">
+        <AdminCard title="BENEFICIOS DE AUTOR" subtitle="Títulos y hasta 4 tarjetas que sintetizan la propuesta de valor y confección ética.">
+          <div id="benefits-editor-container" class="form-grid"></div>
+        </AdminCard>
+      </section>
+
+      <!-- 5. Panel Cómo Funciona -->
+      <section id="panel-how_it_works" data-section-panel="how_it_works" role="tabpanel" aria-labelledby="tab-how_it_works" class="section-panel hidden">
+        <AdminCard title="CÓMO FUNCIONA LA COMPRA" subtitle="Estructura fija de 3 pasos secuenciales ('01', '02', '03') del recorrido de compra asistida.">
+          <div id="how_it_works-editor-container" class="form-grid"></div>
+        </AdminCard>
+      </section>
+
+      <!-- 6. Panel Drop Gallery -->
+      <section id="panel-drop_gallery" data-section-panel="drop_gallery" role="tabpanel" aria-labelledby="tab-drop_gallery" class="section-panel hidden">
+        <AdminCard title="PASILLO DE AUTOR (3D)" subtitle="Encabezados y mensajes guía de navegación. La exhibición de prendas se rige por el catálogo activo.">
+          <div id="drop_gallery-editor-container" class="form-grid"></div>
+        </AdminCard>
+      </section>
+
+      <!-- 7. Panel Prueba Social -->
+      <section id="panel-social_proof" data-section-panel="social_proof" role="tabpanel" aria-labelledby="tab-social_proof" class="section-panel hidden">
+        <AdminCard title="PRUEBA SOCIAL Y COMUNIDAD" subtitle="Métricas estadísticas destacadas y colección dinámica de testimonios con reordenamiento posicional.">
+          <div id="social_proof-editor-container" class="form-grid"></div>
+        </AdminCard>
+      </section>
+
+      <!-- 8. Panel FAQ -->
+      <section id="panel-faq" data-section-panel="faq" role="tabpanel" aria-labelledby="tab-faq" class="section-panel hidden">
+        <AdminCard title="PREGUNTAS FRECUENTES" subtitle="Colección de dudas comunes sincronizada automáticamente con datos estructurados Schema.org FAQPage.">
+          <div id="faq-editor-container" class="form-grid"></div>
+        </AdminCard>
+      </section>
+
+      <!-- 9. Panel CTA Final -->
+      <section id="panel-final_cta" data-section-panel="final_cta" role="tabpanel" aria-labelledby="tab-final_cta" class="section-panel hidden">
+        <AdminCard title="LLAMADO A LA ACCIÓN FINAL" subtitle="Títulos persuasivos y textos explicativos del formulario de captación para la comunidad exclusiva.">
+          <div id="final_cta-editor-container" class="form-grid"></div>
+        </AdminCard>
+      </section>
+    </div>
+  </div>
+
+  <!-- Diálogo modal de confirmación de descarte -->
+  <ModalDialog id="modal-confirm-discard" title="Descartar borrador">
+    <p>¿Estás seguro de que deseas descartar las modificaciones en borrador? Se restablecerán todos los campos a la versión actualmente publicada en producción.</p>
+    <div slot="footer" class="modal-actions-wrapper">
+      <AdminButton id="btn-cancel-discard" variant="secondary">Cancelar</AdminButton>
+      <AdminButton id="btn-confirm-discard" variant="danger">Sí, descartar cambios</AdminButton>
+    </div>
+  </ModalDialog>
+
+  <!-- Diálogo modal de advertencia de cambios sin guardar -->
+  <ModalDialog id="modal-unsaved-warning" title="Cambios sin guardar">
+    <p>Tienes modificaciones sin guardar en el borrador de esta sección. Si continúas, podrías perder los cambios no confirmados.</p>
+    <div slot="footer" class="modal-actions-wrapper">
+      <AdminButton id="btn-cancel-navigation" variant="secondary">Permanecer aquí</AdminButton>
+      <AdminButton id="btn-proceed-navigation" variant="primary">Continuar sin guardar</AdminButton>
+    </div>
+  </ModalDialog>
+
+  <!-- Diálogo modal de Auditoría Previa de Publicación -->
+  <ModalDialog id="modal-publish-audit" title="Auditoría Previa de Publicación">
+    <div class="audit-modal-body">
+      <div class="audit-summary-header">
+        <div class="audit-status-badge-container">
+          <span id="audit-status-badge" class="badge">Evaluando requisitos...</span>
+        </div>
+        <span id="audit-progress-counter" class="audit-counter">0 / 9 Requisitos Cumplidos</span>
+      </div>
+
+      <div id="audit-error-banner" class="banner banner-error hidden" role="alert" style="margin-bottom: 1rem; padding: 0.75rem 1rem; border-radius: 6px; background-color: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5;">
+        <span id="audit-error-message">Se detectaron requisitos obligatorios incompletos que bloquean la publicación.</span>
+      </div>
+
+      <!-- Checklist de Integridad -->
+      <div class="audit-section-container">
+        <h3 class="audit-subtitle">Checklist de Integridad Editorial y Técnica</h3>
+        <ul id="audit-checklist-list" class="audit-checklist-list">
+          <!-- Inyectado dinámicamente -->
+        </ul>
+      </div>
+
+      <!-- Resumen de Secciones con Cambios (Diffs) -->
+      <div class="audit-section-container">
+        <h3 class="audit-subtitle">Resumen de Secciones con Cambios Pendientes</h3>
+        <div id="audit-diffs-container" class="audit-diffs-box">
+          <!-- Inyectado dinámicamente -->
+        </div>
+      </div>
+    </div>
+
+    <div slot="footer" class="modal-actions-wrapper">
+      <AdminButton id="btn-cancel-publish" variant="secondary">Cancelar</AdminButton>
+      <AdminButton id="btn-confirm-publish" variant="primary">Confirmar y Publicar en Producción</AdminButton>
+    </div>
+  </ModalDialog>
+</AdminLayout>
+
+<style>
+  .storefront-admin-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .storefront-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .storefront-tabs-nav {
+    overflow-x: auto;
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 0.25rem;
+  }
+
+  .tabs-list {
+    display: flex;
+    gap: 0.5rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 200ms ease, border-color 200ms ease;
+  }
+
+  .tab-btn:hover {
+    color: var(--color-text-primary);
+  }
+
+  .tab-btn.active {
+    color: var(--color-accent, #EF4B23);
+    border-bottom-color: var(--color-accent, #EF4B23);
+    font-weight: 600;
+  }
+
+  .section-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .modal-actions-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+  }
+
+  /* Preview de contraste */
+  :global(.contrast-box-asfalto) {
+    background-color: #171717;
+    color: #F1ECE4;
+    border: 1px solid #333333;
+    border-radius: 6px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    gap: 0.5rem;
+  }
+
+  :global(.contrast-box-marfil) {
+    background-color: #F1ECE4;
+    color: #171717;
+    border: 1px solid #DCD6CD;
+    border-radius: 6px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    gap: 0.5rem;
+  }
+
+  /* Estilos para el Modal de Auditoría de Publicación */
+  .audit-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    max-height: 70vh;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+  }
+
+  .audit-summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--color-border-subtle, #262626);
+    border-radius: 6px;
+  }
+
+  .audit-counter {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-text-primary, #F1ECE4);
+  }
+
+  .audit-subtitle {
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-secondary, #a3a3a3);
+    margin-bottom: 0.5rem;
+  }
+
+  .audit-checklist-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  :global(.audit-check-item) {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--color-border-subtle, #262626);
+  }
+
+  :global(.audit-check-item.passed) {
+    border-color: rgba(34, 197, 94, 0.3);
+  }
+
+  :global(.audit-check-item.failed) {
+    border-color: rgba(239, 68, 68, 0.4);
+    background: rgba(239, 68, 68, 0.05);
+  }
+
+  :global(.audit-check-icon) {
+    font-size: 1.125rem;
+    line-height: 1;
+    margin-top: 0.125rem;
+  }
+
+  :global(.audit-check-title) {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-text-primary, #F1ECE4);
+    margin: 0 0 0.25rem 0;
+  }
+
+  :global(.audit-check-desc) {
+    font-size: 0.75rem;
+    color: var(--color-text-secondary, #a3a3a3);
+    margin: 0;
+  }
+
+  :global(.audit-check-err) {
+    font-size: 0.75rem;
+    color: #f87171;
+    margin-top: 0.25rem;
+  }
+
+  :global(.audit-diff-item) {
+    padding: 0.5rem 0.75rem;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--color-border-subtle, #262626);
+    margin-bottom: 0.5rem;
+    font-size: 0.8125rem;
+  }
+
+  :global(.audit-diff-badge) {
+    display: inline-block;
+    padding: 0.125rem 0.375rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    margin-left: 0.5rem;
+  }
+</style>
+
+<script>
+  import { initStorefrontModule } from '../../scripts/storefront';
+  initStorefrontModule();
+</script>

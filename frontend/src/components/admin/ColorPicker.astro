@@ -1,0 +1,384 @@
+---
+// frontend/src/components/admin/ColorPicker.astro
+export interface Props {
+  id?: string;
+  name?: string;
+  selectedCode?: string | null;
+  required?: boolean;
+  disabled?: boolean;
+  allowQuickCreate?: boolean;
+}
+
+const {
+  id = 'var-color-code',
+  name = 'color_code',
+  selectedCode = null,
+  required = true,
+  disabled = false,
+  allowQuickCreate = true
+} = Astro.props;
+---
+
+<div class="color-picker-component" id={`${id}-wrapper`} data-picker-id={id}>
+  <input
+    type="hidden"
+    id={id}
+    name={name}
+    value={selectedCode || ''}
+    disabled={disabled}
+    data-color-name=""
+    data-hex-code=""
+  />
+
+  <div class="color-picker-header">
+    <span class="selected-color-label" id={`${id}-selected-label`}>
+      {selectedCode ? `Color seleccionado: ${selectedCode}` : 'Selecciona un color...'}
+    </span>
+    {allowQuickCreate && (
+      <button
+        type="button"
+        id={`${id}-btn-quick-create`}
+        class="btn-quick-create"
+        title="Crear y asignar nuevo color sin abandonar la ficha técnica"
+        disabled={disabled}
+      >
+        + Nuevo Color
+      </button>
+    )}
+  </div>
+
+  <!-- Selector Desplegable Accesible -->
+  <div class="color-picker-select-wrapper">
+    <select
+      id={`${id}-select`}
+      class="form-select color-picker-select"
+      disabled={disabled}
+      aria-label="Seleccionar color de la prenda"
+    >
+      <option value="" disabled selected={!selectedCode}>Selecciona un color...</option>
+    </select>
+  </div>
+
+  <!-- Loading Skeleton -->
+  <div id={`${id}-skeleton`} class="color-picker-skeleton">
+    <div class="skeleton-swatch"></div>
+    <div class="skeleton-swatch"></div>
+    <div class="skeleton-swatch"></div>
+    <div class="skeleton-swatch"></div>
+  </div>
+
+  <!-- Swatches Grid -->
+  <div
+    id={`${id}-swatches`}
+    class="color-picker-swatches hidden"
+    role="radiogroup"
+    aria-label="Paleta de colores disponibles"
+  >
+    <!-- Dinámicamente poblado vía JavaScript -->
+  </div>
+
+  <!-- Modal Rápido In Situ (Sin atributo required HTML para no interferir con la validación de formularios padre) -->
+  {allowQuickCreate && (
+    <dialog id={`${id}-quick-modal`} class="color-picker-dialog" aria-labelledby={`${id}-dialog-title`}>
+      <div class="dialog-content">
+        <div class="dialog-header">
+          <h4 id={`${id}-dialog-title`}>Nuevo Color</h4>
+          <button type="button" class="btn-dialog-close" data-close-quick-dialog={id} aria-label="Cerrar modal">&times;</button>
+        </div>
+        <div id={`${id}-quick-form`} class="dialog-form">
+          <div id={`${id}-quick-error`} class="dialog-error hidden"></div>
+
+          <div class="form-field">
+            <label for={`${id}-quick-code`}>Código Alfanumérico *</label>
+            <input
+              type="text"
+              id={`${id}-quick-code`}
+              maxlength="4"
+              placeholder="Ej. LAV"
+              style="text-transform: uppercase;"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for={`${id}-quick-name`}>Nombre Comercial *</label>
+            <input
+              type="text"
+              id={`${id}-quick-name`}
+              maxlength="60"
+              placeholder="Ej. Lavanda Humo"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for={`${id}-quick-hex`}>Muestra HEX *</label>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <input
+                type="color"
+                id={`${id}-quick-picker`}
+                value="#111110"
+                style="width: 44px; height: 44px; padding: 2px; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); cursor: pointer;"
+              />
+              <input
+                type="text"
+                id={`${id}-quick-hex`}
+                maxlength="7"
+                placeholder="#111110"
+                style="text-transform: uppercase; font-family: var(--font-family-mono); flex: 1;"
+              />
+            </div>
+          </div>
+
+          <div class="dialog-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-close-quick-dialog={id}>Cancelar</button>
+            <button type="button" id={`${id}-quick-submit`} class="btn btn-primary btn-sm">Guardar y Seleccionar</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  )}
+</div>
+
+<style>
+  .color-picker-component {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .color-picker-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    min-height: 24px;
+  }
+
+  .selected-color-label {
+    color: var(--color-text-secondary);
+    font-weight: 500;
+  }
+
+  .btn-quick-create {
+    background: transparent;
+    border: none;
+    color: var(--color-action-text, var(--color-action));
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: var(--radius-xs);
+    text-decoration: underline;
+    text-decoration-color: var(--color-action);
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+
+  .btn-quick-create:hover:not(:disabled) {
+    color: var(--color-action-text, var(--color-action));
+    background-color: var(--color-action-secondary-hover);
+    text-decoration: underline;
+  }
+
+  .btn-quick-create:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .btn-quick-create:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .color-picker-skeleton {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .skeleton-swatch {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-sunken);
+    animation: pulse 1.5s infinite ease-in-out;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 0.9; }
+  }
+
+  .color-picker-swatches {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  :global(.color-swatch-btn) {
+    min-width: var(--min-touch-target, 44px);
+    min-height: var(--min-touch-target, 44px);
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm, 4px);
+    border: 1px solid var(--color-border-subtle);
+    background: transparent;
+    padding: 3px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  :global(.color-swatch-btn:hover:not(:disabled)) {
+    transform: scale(1.08);
+    border-color: var(--color-action);
+    box-shadow: 0 0 0 2px var(--color-action);
+  }
+
+  :global(.color-swatch-btn:focus-visible) {
+    outline: 2px solid var(--color-action);
+    outline-offset: 2px;
+  }
+
+  :global(.color-swatch-btn.is-selected) {
+    border-color: var(--color-action);
+    box-shadow: 0 0 0 2px var(--color-action);
+  }
+
+  :global(.color-swatch-btn.is-selected::after) {
+    content: '✓';
+    position: absolute;
+    color: #FFFFFF;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8), 0 0 2px rgba(0, 0, 0, 0.9);
+    font-weight: 900;
+    font-size: 1.1rem;
+    pointer-events: none;
+  }
+
+  :global(.color-swatch-btn:disabled) {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  :global(.swatch-circle) {
+    width: 100%;
+    height: 100%;
+    border-radius: 2px;
+    display: block;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  /* Modal Rápido */
+  .color-picker-dialog {
+    background-color: var(--color-surface-overlay, #1E1E1E);
+    border: 1px solid var(--color-border-subtle, #333333);
+    border-radius: var(--radius-md, 6px);
+    color: var(--color-text-primary, #F5F5F5);
+    padding: 1.25rem;
+    max-width: 420px;
+    width: 90vw;
+  }
+
+  .dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--color-border-divider);
+    padding-bottom: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .dialog-header h4 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  .btn-dialog-close {
+    background: transparent;
+    border: none;
+    color: var(--color-text-secondary);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .dialog-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .form-field label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .form-field input[type="text"] {
+    background: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-primary);
+    padding: 0.45rem 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-border-divider);
+  }
+
+  .dialog-error {
+    background: var(--color-error-bg, rgba(220, 38, 38, 0.15));
+    border: 1px solid var(--color-error, #DC2626);
+    color: var(--color-text-primary);
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+  }
+
+  .color-picker-select-wrapper {
+    margin-bottom: 0.25rem;
+  }
+
+  .color-picker-select {
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.9rem;
+    background: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-primary);
+  }
+</style>
+
+<script is:inline>
+  (function() {
+    function hoistColorPickerDialogs() {
+      document.querySelectorAll('dialog.color-picker-dialog').forEach(function(d) {
+        if (d.closest('form')) {
+          document.body.appendChild(d);
+        }
+      });
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', hoistColorPickerDialogs);
+    } else {
+      hoistColorPickerDialogs();
+    }
+  })();
+</script>

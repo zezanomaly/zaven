@@ -1,0 +1,184 @@
+erDiagram
+    media_assets |o--o{ collections : "cover_media_id"
+    media_assets |o--o{ collections : "cover_mobile_media_id"
+    product_variants ||--o| inventory_levels : "variant_id"
+    product_variants ||--o{ inventory_movements : "variant_id"
+    colors |o--o{ product_media : "color_id"
+    media_assets ||--o{ product_media : "media_asset_id"
+    products ||--o{ product_media : "product_id"
+    colors ||--o{ product_variants : "color_id"
+    products ||--o{ product_variants : "product_id"
+    sizes ||--o{ product_variants : "size_id"
+    collections ||--o{ products : "collection_id"
+    fit_types |o--o{ products : "fit_type_id"
+    print_techniques |o--o{ products : "print_technique_id"
+    size_charts |o--o{ products : "size_chart_id"
+    size_charts ||--o{ size_chart_measurements : "size_chart_id"
+    sizes ||--o{ size_chart_measurements : "size_id"
+    collections |o--o{ subscriptions : "collection_id"
+    leads ||--o{ subscriptions : "lead_id"
+    change_log {
+        bigint id PK "identity"
+        timestamptz changed_at "NN"
+        text actor "NN"
+        bigint transaction_id "NN"
+        text table_name "NN"
+        text record_id "NN"
+        text action "NN"
+        text_array changed_columns
+        jsonb old_data
+        jsonb new_data
+    }
+    collections {
+        bigint id PK "identity"
+        text slug UK "NN"
+        text name UK "NN"
+        text description
+        text status "NN"
+        timestamptz launch_at
+        bigint cover_media_id FK
+        bigint cover_mobile_media_id FK
+        timestamptz created_at "NN"
+        timestamptz updated_at "NN"
+    }
+    colors {
+        smallint id PK "identity"
+        text code UK "NN"
+        text name UK "NN"
+        text hex_code "NN"
+        boolean is_active "NN"
+        timestamptz created_at "NN"
+        timestamptz updated_at "NN"
+    }
+    fit_types {
+        smallint id PK "identity"
+        text code UK "NN"
+        text name UK "NN"
+        timestamptz created_at "NN"
+        timestamptz updated_at "NN"
+    }
+    inventory_levels {
+        bigint variant_id PK,FK
+        integer on_hand "NN"
+        integer low_stock_threshold "NN"
+        timestamptz updated_at "NN"
+    }
+    inventory_movements {
+        bigint id PK "identity"
+        bigint variant_id FK "NN"
+        integer quantity_delta "NN"
+        text reason "NN"
+        text reference
+        text note
+        timestamptz created_at "NN"
+        text created_by "NN"
+    }
+    leads {
+        bigint id PK "identity"
+        uuid public_id UK "NN"
+        text email UK "NN"
+        text full_name
+        timestamptz erased_at
+        timestamptz created_at "NN"
+        timestamptz updated_at "NN"
+    }
+    media_assets {
+        bigint id PK "identity"
+        text storage_key UK "NN"
+        text mime_type "NN"
+        integer width_px "NN"
+        integer height_px "NN"
+        bigint byte_size "NN"
+        text checksum_sha256 "NN"
+        text alt_text
+        boolean is_decorative "NN"
+        timestamptz created_at "NN"
+    }
+    print_techniques {
+        smallint id PK "identity"
+        text code UK "NN"
+        text name UK "NN"
+        timestamptz created_at "NN"
+        timestamptz updated_at "NN"
+    }
+    product_media {
+        bigint id PK "identity"
+        bigint product_id FK "NN"
+        bigint media_asset_id FK "NN"
+        smallint color_id FK
+        text role "NN"
+        smallint position "NN"
+        timestamptz created_at "NN"
+    }
+    product_variants {
+        bigint id PK "identity"
+        bigint product_id FK "NN"
+        smallint color_id FK "NN"
+        smallint size_id FK "NN"
+        text sku UK "NN"
+        boolean is_active "NN"
+        timestamptz created_at "NN"
+        timestamptz updated_at "NN"
+    }
+    products {
+        bigint id PK "identity"
+        bigint collection_id FK "NN"
+        text code UK "NN"
+        text slug UK "NN"
+        text name "NN"
+        text concept_summary
+        text description
+        bigint price_cop
+        text status "NN"
+        integer sort_order "NN"
+        smallint fit_type_id FK
+        smallint print_technique_id FK
+        text print_placement
+        text fabric_composition
+        smallint fabric_weight_gsm
+        text care_instructions
+        bigint size_chart_id FK
+        timestamptz specs_verified_at
+        timestamptz created_at "NN"
+        timestamptz updated_at "NN"
+    }
+    size_chart_measurements {
+        bigint size_chart_id PK,FK
+        smallint size_id PK,FK
+        numeric(5_1) width_cm "NN"
+        numeric(5_1) length_cm "NN"
+        timestamptz created_at "NN"
+        timestamptz updated_at "NN"
+    }
+    size_charts {
+        bigint id PK "identity"
+        text name UK "NN"
+        numeric(3_1) tolerance_cm
+        text notes
+        timestamptz created_at "NN"
+        timestamptz updated_at "NN"
+    }
+    sizes {
+        smallint id PK "identity"
+        text code UK "NN"
+        text label "NN"
+        smallint sort_order "NN"
+        timestamptz created_at "NN"
+        timestamptz updated_at "NN"
+    }
+    subscriptions {
+        bigint id PK "identity"
+        bigint lead_id FK "NN"
+        text purpose "NN"
+        bigint collection_id FK
+        text status "NN"
+        text capture_source "NN"
+        timestamptz consent_given_at "NN"
+        text consent_policy_version "NN"
+        timestamptz confirmed_at
+        timestamptz unsubscribed_at
+        bytea confirmation_token_hash
+        timestamptz confirmation_expires_at
+        timestamptz created_at "NN"
+        timestamptz updated_at "NN"
+    }

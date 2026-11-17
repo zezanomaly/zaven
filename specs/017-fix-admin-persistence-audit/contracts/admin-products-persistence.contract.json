@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AdminProductsPersistenceContract",
+  "description": "Contrato OpenAPI para persistencia atómica multi-tabla de prendas, variantes y multimedia",
+  "paths": {
+    "/admin/v1/products": {
+      "post": {
+        "summary": "Crear nueva prenda de catálogo",
+        "operationId": "create_product",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": { "type": "string", "pattern": "^[A-Z0-9]{2,8}$" },
+                  "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 80 },
+                  "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "collection_slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+                  "price_cop": { "type": "integer", "minimum": 1 },
+                  "concept_summary": { "type": "string", "maxLength": 280, "nullable": true },
+                  "description": { "type": "string", "maxLength": 5000, "nullable": true },
+                  "sort_order": { "type": "integer", "default": 0 },
+                  "fit_type_code": { "type": "string", "nullable": true },
+                  "print_technique_code": { "type": "string", "nullable": true },
+                  "print_placement": { "type": "string", "nullable": true },
+                  "fabric_composition": { "type": "string", "nullable": true },
+                  "fabric_weight_gsm": { "type": "integer", "nullable": true },
+                  "care_instructions": { "type": "string", "nullable": true },
+                  "size_chart_id": { "type": "integer", "nullable": true }
+                },
+                "required": ["code", "slug", "name", "collection_slug", "price_cop"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Prenda persistida exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "string" },
+                    "slug": { "type": "string" },
+                    "name": { "type": "string" },
+                    "collection_slug": { "type": "string" },
+                    "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+                    "price_cop": { "type": "integer" },
+                    "created_at": { "type": "string", "format": "date-time" },
+                    "updated_at": { "type": "string", "format": "date-time" }
+                  },
+                  "required": ["code", "slug", "name", "collection_slug", "status", "price_cop"]
+                }
+              }
+            }
+          },
+          "400": { "description": "Referencia de catálogo o colección no encontrada" },
+          "409": { "description": "Código o slug de prenda duplicado" },
+          "422": { "description": "Error de validación de reglas de datos" }
+        }
+      }
+    },
+    "/admin/v1/products/{code}/variants": {
+      "post": {
+        "summary": "Crear variante de prenda asociada a color y talla",
+        "operationId": "create_variant",
+        "parameters": [
+          { "name": "code", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "color_code": { "type": "string" },
+                  "size_code": { "type": "string" }
+                },
+                "required": ["color_code", "size_code"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Variante creada y vinculada con SKU generado" },
+          "409": { "description": "La variante (color + talla) ya existe para la prenda" }
+        }
+      }
+    },
+    "/admin/v1/products/{code}/media": {
+      "post": {
+        "summary": "Asociar imagen multimedia a la prenda",
+        "operationId": "add_product_media",
+        "parameters": [
+          { "name": "code", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "media_asset_id": { "type": "integer" },
+                  "role": { "type": "string", "enum": ["cover", "gallery", "detail", "lookbook"], "default": "gallery" },
+                  "color_code": { "type": "string", "nullable": true },
+                  "position": { "type": "integer", "default": 0 }
+                },
+                "required": ["media_asset_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Activo multimedia vinculado exitosamente" },
+          "409": { "description": "Conflicto: ya existe una portada para ese color" }
+        }
+      }
+    }
+  }
+}

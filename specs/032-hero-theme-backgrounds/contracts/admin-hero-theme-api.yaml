@@ -1,0 +1,181 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Admin Storefront Hero Theme Backgrounds API
+  version: 1.0.0
+  description: >
+    Contrato administrativo para configuración y actualización de imágenes
+    de fondo del HERO diferenciadas por tema (Light y Dark).
+paths:
+  /admin/v1/storefront/sections/hero:
+    get:
+      summary: Obtener configuración actual del Hero (borrador y publicado)
+      operationId: getAdminHeroSection
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Datos de la sección Hero obtenidos exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorefrontHeroSectionOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    put:
+      summary: Actualizar borrador de la sección Hero con fondos light y dark
+      operationId: updateAdminHeroDraft
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: If-Match
+          in: header
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Revisión optimista (revision_id) para prevenir colisiones.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeroSettingsIn'
+      responses:
+        '200':
+          description: Borrador del Hero actualizado exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorefrontHeroSectionOut'
+        '400':
+          description: Violación de validación de seguridad (ADR-0007, SVG no sanitizado, políglotas).
+        '409':
+          description: Conflicto de concurrencia optimista.
+        '422':
+          description: Error en formato o longitud de campos.
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: zaven_admin_session
+
+  responses:
+    Unauthorized:
+      description: Sesión administrativa no válida o expirada.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: No autenticado
+
+  schemas:
+    MediaRef:
+      type: object
+      required:
+        - url
+      properties:
+        media_asset_id:
+          type: integer
+          nullable: true
+          example: 305
+        url:
+          type: string
+          format: uri
+          example: https://res.cloudinary.com/zaven/image/upload/v1/hero/hero-bg-light.webp
+        alt_text:
+          type: string
+          nullable: true
+          maxLength: 150
+          example: Fondo textil claro
+        is_decorative:
+          type: boolean
+          default: true
+
+    HeroSettingsIn:
+      type: object
+      required:
+        - badge
+        - title
+        - lead
+        - cta_text
+        - cta_destination
+        - proof_strip_text
+        - cover_image
+      properties:
+        badge:
+          type: string
+          minLength: 2
+          maxLength: 40
+          example: Drop Inaugural · Edición Limitada
+        title:
+          type: string
+          minLength: 5
+          maxLength: 100
+          example: Viste arte gráfico de autor sin uniformarte
+        lead:
+          type: string
+          minLength: 10
+          maxLength: 250
+          example: Prendas de corte exclusivo en algodón de alto gramaje con ilustraciones originales.
+        cta_text:
+          type: string
+          minLength: 2
+          maxLength: 35
+          example: EXPLORAR PIEZAS
+        cta_destination:
+          type: string
+          maxLength: 100
+          default: '#drop-activo'
+          example: '#drop-activo'
+        proof_strip_text:
+          type: string
+          minLength: 5
+          maxLength: 60
+          example: 100 unidades numeradas por referencia
+        cover_image:
+          $ref: '#/components/schemas/MediaRef'
+        background_image_light:
+          allOf:
+            - $ref: '#/components/schemas/MediaRef'
+          nullable: true
+          description: Imagen de fondo para modo claro (Light Mode)
+        background_image_dark:
+          allOf:
+            - $ref: '#/components/schemas/MediaRef'
+          nullable: true
+          description: Imagen de fondo para modo oscuro (Dark Mode)
+
+    StorefrontHeroSectionOut:
+      type: object
+      required:
+        - section_key
+        - draft_payload
+        - published_payload
+        - has_pending_draft
+        - revision_id
+        - updated_at
+      properties:
+        section_key:
+          type: string
+          enum: [hero]
+          example: hero
+        draft_payload:
+          $ref: '#/components/schemas/HeroSettingsIn'
+        published_payload:
+          $ref: '#/components/schemas/HeroSettingsIn'
+        has_pending_draft:
+          type: boolean
+          example: true
+        revision_id:
+          type: string
+          format: uuid
+          example: 4a3e8f7b-12d4-4a5c-89b1-0c1f2e3d4a5b
+        updated_at:
+          type: string
+          format: date-time

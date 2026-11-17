@@ -1,0 +1,24 @@
+/* Reducción de movimiento universal (WCAG 2.1 AA / FR-015, SC-004) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .hero-stagger-item,
+  .image-frame,
+  .reveal-word,
+  .benefit-card,
+  .step-card,
+  .how-grid::before {
+    transform: none !important;
+    will-change: auto !important;
+    opacity: 1 !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}

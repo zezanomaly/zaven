@@ -1,0 +1,125 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AdminSizeChartsApiContract",
+  "description": "Contrato OpenAPI para consulta, creación, actualización y asociación de plantillas de guías de tallas",
+  "endpoints": {
+    "list_size_charts": {
+      "path": "/admin/v1/size-charts",
+      "method": "GET",
+      "summary": "Lista todas las plantillas de guías de tallas con sus medidas",
+      "responses": {
+        "200": {
+          "description": "Listado de plantillas",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "name", "measurements"],
+                  "properties": {
+                    "id": { "type": "integer" },
+                    "name": { "type": "string" },
+                    "tolerance_cm": { "type": ["number", "null"] },
+                    "notes": { "type": ["string", "null"] },
+                    "measurements": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["size_code", "width_cm", "length_cm"],
+                        "properties": {
+                          "size_code": { "type": "string" },
+                          "width_cm": { "type": "number" },
+                          "length_cm": { "type": "number" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "create_size_chart": {
+      "path": "/admin/v1/size-charts",
+      "method": "POST",
+      "summary": "Crea una nueva plantilla de guía de tallas con su conjunto de medidas",
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["name", "measurements"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "tolerance_cm": { "type": ["number", "null"], "minimum": 0, "maximum": 10.0 },
+                "notes": { "type": ["string", "null"], "maxLength": 1000 },
+                "measurements": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": ["size_code", "width_cm", "length_cm"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "size_code": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+                      "width_cm": { "type": "number", "minimum": 1.0, "maximum": 200.0 },
+                      "length_cm": { "type": "number", "minimum": 1.0, "maximum": 200.0 }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": { "description": "Plantilla creada satisfactoriamente" },
+        "409": { "description": "Nombre de plantilla ya en uso" }
+      }
+    },
+    "put_measurements": {
+      "path": "/admin/v1/size-charts/{chart_id}/measurements",
+      "method": "PUT",
+      "summary": "Reemplaza atómicamente el conjunto de medidas de una plantilla existente",
+      "parameters": [
+        { "name": "chart_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["measurements"],
+              "additionalProperties": false,
+              "properties": {
+                "measurements": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": ["size_code", "width_cm", "length_cm"],
+                    "properties": {
+                      "size_code": { "type": "string" },
+                      "width_cm": { "type": "number" },
+                      "length_cm": { "type": "number" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": { "description": "Medidas actualizadas atómicamente" },
+        "404": { "description": "Guía de tallas no encontrada" }
+      }
+    }
+  }
+}

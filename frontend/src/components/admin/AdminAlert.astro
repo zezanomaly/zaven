@@ -1,0 +1,127 @@
+---
+// frontend/src/components/admin/AdminAlert.astro
+export interface Props {
+  id?: string;
+  type?: 'error' | 'warning' | 'success' | 'info';
+  title?: string;
+  role?: 'alert' | 'status' | 'note';
+  hidden?: boolean;
+  class?: string;
+}
+
+const {
+  id,
+  type = 'error',
+  title,
+  role = type === 'error' ? 'alert' : 'status',
+  hidden = false,
+  class: className = ''
+} = Astro.props;
+---
+
+<div
+  id={id}
+  class={`admin-alert admin-alert-${type} ${hidden ? 'hidden' : ''} ${className}`}
+  role={role}
+  aria-live={type === 'error' ? 'assertive' : 'polite'}
+>
+  <div class="alert-content">
+    {title && <strong class="alert-title">{title}</strong>}
+    <div class="alert-body">
+      <slot />
+    </div>
+  </div>
+  {Astro.slots.has('action') && (
+    <div class="alert-action">
+      <slot name="action" />
+    </div>
+  )}
+</div>
+
+<style>
+  .admin-alert {
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-xs);
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-normal);
+    letter-spacing: 0.01em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    margin-bottom: var(--space-4);
+  }
+
+  .admin-alert.hidden {
+    display: none;
+  }
+
+  .alert-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    flex: 1;
+  }
+
+  .alert-title {
+    font-family: var(--font-family-headings);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wide);
+    text-transform: uppercase;
+    font-size: var(--font-size-xs);
+  }
+
+  .alert-body {
+    color: var(--color-text-primary);
+  }
+
+  .alert-action {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  /* Variantes */
+  .admin-alert-error {
+    background-color: var(--color-error-bg);
+    border: 1px solid var(--color-error);
+    color: var(--color-text-primary);
+  }
+
+  .admin-alert-error .alert-title {
+    color: var(--color-error);
+  }
+
+  .admin-alert-warning {
+    background-color: var(--color-warning-bg);
+    border: 1px solid var(--color-warning);
+    color: var(--color-text-primary);
+  }
+
+  .admin-alert-warning .alert-title {
+    color: var(--color-warning);
+  }
+
+  .admin-alert-success {
+    background-color: var(--color-success-bg);
+    border: 1px solid var(--color-success);
+    color: var(--color-text-primary);
+  }
+
+  .admin-alert-success .alert-title {
+    color: var(--color-success);
+  }
+
+  .admin-alert-info {
+    background-color: var(--color-info-bg);
+    border: 1px solid var(--color-info);
+    color: var(--color-text-primary);
+  }
+
+  .admin-alert-info .alert-title {
+    color: var(--color-info);
+  }
+</style>

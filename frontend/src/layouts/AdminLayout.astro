@@ -1,0 +1,479 @@
+---
+import Toast from '../components/Toast.astro';
+import ReauthModal from '../components/ReauthModal.astro';
+import ThemeToggle from '../components/admin/ThemeToggle.astro';
+import '../styles/global.css';
+
+export interface Props {
+  title: string;
+  activeNav?: 'dashboard' | 'collections' | 'products' | 'colors' | 'inventory' | 'leads' | 'audit' | 'storefront' | '';
+  activePath?: string;
+}
+
+const { title, activeNav = '', activePath = '' } = Astro.props;
+const currentNav = activeNav || (activePath ? activePath.replace('/admin/', '').split('/')[0] : '');
+---
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{title} · ZAVEN Admin</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <!-- Anti-FOUC: Inicialización síncrona temprana de tema antes de renderizar el DOM -->
+  <script is:inline>
+    (function() {
+      try {
+        var stored = localStorage.getItem('zaven_theme');
+        var theme = (stored === 'dark' || stored === 'light') ? stored : null;
+        if (!theme) {
+          theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.style.colorScheme = 'dark';
+      }
+    })();
+  </script>
+</head>
+<body class="admin-body">
+  <!-- Barra superior para Modo Demostración -->
+  <div id="demo-banner" class="demo-banner" style="display: none;">
+    <div class="demo-content">
+      <span class="demo-badge">MODO DEMOSTRACIÓN</span>
+      <span>Operando en navegador con datos ficticios aislados en sessionStorage.</span>
+    </div>
+    <div class="demo-actions">
+      <button type="button" id="btn-reset-demo" class="btn btn-secondary btn-sm" data-tooltip="Restablecer datos ficticios a su estado inicial">Restablecer datos demo</button>
+    </div>
+  </div>
+
+  <div class="admin-wrapper">
+    <!-- Navegación lateral accesible -->
+    <aside id="admin-sidebar" class="admin-sidebar" aria-label="Navegación principal del administrador">
+      <div class="sidebar-header">
+        <a href="/admin/dashboard" class="brand-link" aria-label="Ir al panel principal de ZAVEN">
+          <img src="/assets/isologo-negativo.svg" alt="ZAVEN - Ideas en movimiento" class="brand-logo logo-dark" width="160" height="40">
+          <img src="/assets/isologo-positivo.svg" alt="ZAVEN - Ideas en movimiento" class="brand-logo logo-light" width="160" height="40">
+        </a>
+        <button type="button" id="btn-close-sidebar" class="sidebar-toggle-close mobile-only" aria-label="Cerrar menú lateral" data-tooltip="Cerrar menú lateral">
+          &times;
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li>
+            <a href="/admin/dashboard" class={`nav-item ${currentNav === 'dashboard' ? 'active' : ''}`}>
+              <span class="nav-icon" aria-hidden="true">■</span>
+              <span>Panel</span>
+            </a>
+          </li>
+          <li>
+            <a href="/admin/collections" class={`nav-item ${currentNav === 'collections' ? 'active' : ''}`}>
+              <span class="nav-icon" aria-hidden="true">▲</span>
+              <span>Colecciones</span>
+            </a>
+          </li>
+          <li>
+            <a href="/admin/products" class={`nav-item ${currentNav === 'products' ? 'active' : ''}`}>
+              <span class="nav-icon" aria-hidden="true">◈</span>
+              <span>Piezas</span>
+            </a>
+          </li>
+          <li>
+            <a href="/admin/colors" class={`nav-item ${currentNav === 'colors' ? 'active' : ''}`}>
+              <span class="nav-icon" aria-hidden="true">◐</span>
+              <span>Colores</span>
+            </a>
+          </li>
+          <li>
+            <a href="/admin/inventory" class={`nav-item ${currentNav === 'inventory' ? 'active' : ''}`}>
+              <span class="nav-icon" aria-hidden="true">▤</span>
+              <span>Inventario</span>
+            </a>
+          </li>
+          <li>
+            <a href="/admin/leads" class={`nav-item ${currentNav === 'leads' ? 'active' : ''}`}>
+              <span class="nav-icon" aria-hidden="true">●</span>
+              <span>Interesados</span>
+            </a>
+          </li>
+          <li>
+            <a href="/admin/storefront" class={`nav-item ${currentNav === 'storefront' ? 'active' : ''}`}>
+              <span class="nav-icon" aria-hidden="true">❖</span>
+              <span>Storefront</span>
+            </a>
+          </li>
+          <li>
+            <a href="/admin/audit" class={`nav-item ${currentNav === 'audit' ? 'active' : ''}`}>
+              <span class="nav-icon" aria-hidden="true">⏱</span>
+              <span>Auditoría</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="operator-info">
+          <span class="operator-label">Operador</span>
+          <span id="operator-display" class="operator-email">cargando...</span>
+        </div>
+        <button type="button" id="btn-logout" class="btn btn-secondary btn-sm btn-block" data-tooltip="Cerrar sesión de administrador">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <!-- Contenido principal -->
+    <div class="admin-main-container">
+      <header class="admin-header">
+        <button type="button" id="btn-open-sidebar" class="sidebar-toggle-open mobile-only" aria-label="Abrir menú lateral" data-tooltip="Abrir menú de navegación">
+          ☰
+        </button>
+        <div class="header-title">
+          <h1>{title}</h1>
+        </div>
+        <div class="header-actions">
+          <ThemeToggle id="admin-theme-toggle" data-tooltip="Alternar entre tema visual claro y oscuro" />
+        </div>
+      </header>
+
+      <main id="main-content" class="admin-content">
+        <slot />
+      </main>
+    </div>
+  </div>
+
+  <Toast />
+  <ReauthModal />
+
+  <style>
+    .admin-body {
+      background-color: var(--color-canvas-dark);
+      min-height: 100vh;
+    }
+
+    .demo-banner {
+      background-color: var(--color-canvas-subtle);
+      border-bottom: 2px solid var(--color-action);
+      padding: 0.5rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--color-text-primary);
+      z-index: 100;
+    }
+
+    .demo-content {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .demo-badge {
+      background-color: var(--color-action);
+      color: var(--color-on-action);
+      font-weight: var(--font-weight-bold);
+      font-size: 0.7rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: var(--radius-xs);
+      letter-spacing: 0.05em;
+    }
+
+    .btn-sm {
+      min-height: 32px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.75rem;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .admin-wrapper {
+      display: flex;
+      min-height: calc(100vh - 40px);
+    }
+
+    .admin-sidebar {
+      width: var(--sidebar-width);
+      background-color: var(--color-surface-card);
+      border-right: 1px solid var(--color-border-divider);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-header {
+      padding: 1.5rem 1.25rem;
+      border-bottom: 1px solid var(--color-border-divider);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-logo {
+      display: block;
+      height: 36px;
+      width: auto;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 1.5rem 0;
+      overflow-y: auto;
+    }
+
+    .sidebar-nav ul {
+      list-style: none;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.75rem 1.5rem;
+      color: var(--color-text-secondary);
+      font-family: var(--font-family-headings);
+      font-weight: var(--font-weight-bold);
+      font-size: 0.875rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      min-height: var(--min-touch-target);
+    }
+
+    .nav-item:hover {
+      background-color: var(--color-action-secondary-hover);
+      color: var(--color-text-primary);
+      text-decoration: none;
+    }
+
+    .nav-item.active {
+      background-color: var(--primitive-graphite);
+      color: var(--color-action);
+      border-left: 3px solid var(--color-action);
+    }
+
+    .nav-icon {
+      font-size: 0.85rem;
+      color: var(--color-text-muted);
+    }
+
+    .nav-item.active .nav-icon {
+      color: var(--color-action);
+    }
+
+    .sidebar-footer {
+      padding: 1.25rem;
+      border-top: 1px solid var(--color-border-divider);
+      background-color: var(--color-canvas-subtle);
+    }
+
+    .operator-info {
+      margin-bottom: 0.75rem;
+    }
+
+    .operator-label {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--color-text-muted);
+    }
+
+    .operator-email {
+      font-size: 0.85rem;
+      color: var(--color-text-primary);
+      word-break: break-all;
+    }
+
+    .admin-main-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    :root:not([data-theme="light"]) .logo-dark,
+    :global([data-theme="dark"]) .logo-dark {
+      display: block;
+    }
+    :root:not([data-theme="light"]) .logo-light,
+    :global([data-theme="dark"]) .logo-light {
+      display: none;
+    }
+    :global([data-theme="light"]) .logo-dark {
+      display: none;
+    }
+    :global([data-theme="light"]) .logo-light {
+      display: block;
+    }
+
+    .admin-header {
+      height: var(--header-height);
+      border-bottom: 1px solid var(--color-border-divider);
+      background-color: var(--color-surface-card);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .header-title {
+      flex: 1;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .admin-header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .admin-content {
+      padding: 2rem;
+      flex: 1;
+    }
+
+    .mobile-only {
+      display: none;
+    }
+
+    .sidebar-toggle-open, .sidebar-toggle-close {
+      background: transparent;
+      border: none;
+      color: var(--color-text-primary);
+      font-size: 1.5rem;
+      cursor: pointer;
+      min-height: var(--min-touch-target);
+      min-width: var(--min-touch-target);
+    }
+
+    @media (max-width: 768px) {
+      .mobile-only {
+        display: block;
+      }
+
+      .admin-sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1000;
+        transform: translateX(-100%);
+        box-shadow: 4px 0 16px rgba(0, 0, 0, 0.8);
+      }
+
+      .admin-sidebar.open {
+        transform: translateX(0);
+      }
+
+      .admin-content {
+        padding: 1rem;
+      }
+
+      .admin-header {
+        padding: 0 1rem;
+      }
+    }
+  </style>
+
+  <script>
+    import { SessionManager } from '../lib/session';
+    import { DemoStorage } from '../lib/demo-storage';
+    import { toggleTheme, initThemeSync } from '../lib/theme';
+    import { initTooltips } from '../lib/tooltip';
+
+    // Inicializar sincronización multi-pestaña reactiva de tema
+    initThemeSync();
+
+    // Inicializar tooltips contextuales accesibles anti-desbordamiento (§FR-006, US6)
+    initTooltips();
+
+    // Conmutador de tema en cabecera
+    document.getElementById('admin-theme-toggle')?.addEventListener('click', () => {
+      toggleTheme();
+    });
+
+    async function initSession(): Promise<void> {
+      // 1. Manejo del Modo Demostración (§FR-004, US2)
+      if (SessionManager.isDemoActive()) {
+        const banner = document.getElementById('demo-banner');
+        if (banner) banner.style.display = 'flex';
+
+        const operatorEl = document.getElementById('operator-display');
+        if (operatorEl) {
+          operatorEl.textContent = SessionManager.getOperator() || 'demo@zaven.co';
+        }
+        return;
+      }
+
+      // 2. Hidratación síncrona/asíncrona vía GET /auth/me con cookie HttpOnly (US1)
+      const operatorEl = document.getElementById('operator-display');
+      if (operatorEl && SessionManager.getOperator()) {
+        operatorEl.textContent = SessionManager.getOperator()!;
+      }
+
+      const session = await SessionManager.hydrateSession();
+      if (session) {
+        if (operatorEl) {
+          operatorEl.textContent = session.email;
+        }
+      } else if (!SessionManager.isAuthenticated()) {
+        // Redirigir a login si no hay sesión válida
+        const currentPath = window.location.pathname;
+        if (!currentPath.includes('/admin/login')) {
+          window.location.href = `/admin/login?next=${encodeURIComponent(currentPath)}`;
+        }
+      }
+    }
+
+    initSession();
+
+    // Botón reset demo
+    document.getElementById('btn-reset-demo')?.addEventListener('click', () => {
+      DemoStorage.reset();
+      window.location.reload();
+    });
+
+    // Cierre de sesión seguro en servidor y cliente (US3 - T024)
+    document.getElementById('btn-logout')?.addEventListener('click', async () => {
+      try {
+        const apiBase = window.location.hostname === 'localhost' ? 'http://localhost:8000' : '';
+        await fetch(`${apiBase}/auth/logout`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+      } catch {
+        // Si falla la red, proceder con purga local igualmente
+      }
+      SessionManager.clearSession();
+      window.location.href = '/admin/login';
+    });
+
+    // Menú móvil
+    const sidebar = document.getElementById('admin-sidebar');
+    document.getElementById('btn-open-sidebar')?.addEventListener('click', () => {
+      sidebar?.classList.add('open');
+    });
+    document.getElementById('btn-close-sidebar')?.addEventListener('click', () => {
+      sidebar?.classList.remove('open');
+    });
+  </script>
+</body>
+</html>

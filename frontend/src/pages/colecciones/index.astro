@@ -1,0 +1,314 @@
+---
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import ProductCard from '../../components/public/ProductCard.astro';
+import CatalogFilter from '../../components/public/CatalogFilter.astro';
+import UpcomingCollectionCard from '../../components/public/UpcomingCollectionCard.astro';
+import { publicApi } from '../../lib/public-api';
+import type { CollectionOut, ProductCardOut } from '../../types/storefront';
+
+let collections: CollectionOut[] = [];
+let products: ProductCardOut[] = [];
+
+try {
+  const [colls, prods] = await Promise.all([
+    publicApi.getCollections(),
+    publicApi.getProducts(),
+  ]);
+  collections = colls || [];
+  products = prods || [];
+} catch (e) {
+  // Fallbacks de demostración estáticos
+  collections = [
+    {
+      slug: 'drop-inaugural',
+      name: 'Drop Inaugural · Raíces',
+      description: 'Lienzos de algodón de alto gramaje inspirados en la gráfica mística y la arquitectura urbana de autor.',
+      launch_at: '2026-10-01T00:00:00Z',
+      launch_phase: 'live',
+      cover_storage_key: '/assets/prototipo_zaven.jpeg',
+    },
+    {
+      slug: 'nocturna',
+      name: 'Drop II · Nocturna',
+      description: 'Exploración de la geometría nocturna y el contraste de tintas sobre negro profundo.',
+      launch_at: '2026-10-15T00:00:00Z',
+      launch_phase: 'live',
+      cover_storage_key: '/assets/prototipo_zaven.jpeg',
+    },
+    {
+      slug: 'capsula-cosmos',
+      name: 'Cápsula Cosmos · Próximamente',
+      description: 'Exploración de la geometría astral y la interacción de tintas metálicas sobre tejido oscuro.',
+      launch_at: '2026-12-15T00:00:00Z',
+      launch_phase: 'upcoming',
+      cover_storage_key: '/assets/prototipo_zaven.jpeg',
+    },
+  ];
+
+  products = [
+    {
+      slug: 'camiseta-totem',
+      code: 'ZAV-001',
+      name: 'Camiseta Tótem',
+      concept_summary: 'Ilustración mística de autor estampada en serigrafía de alta densidad sobre algodón peinado 240g.',
+      price_cop: 125000,
+      collection_slug: 'drop-inaugural',
+      collection_name: 'Drop Inaugural · Raíces',
+      fit_type_code: 'oversize',
+      cover_storage_key: null,
+      cover_alt_text: 'Camiseta Tótem en corte oversize',
+      availability_status: 'available',
+      available_sizes: ['S', 'M', 'L', 'XL'],
+      colors: [
+        { code: 'negro-asfalto', name: 'Negro Asfalto', hex_code: '#111110', hex: '#111110' },
+        { code: 'marfil-calido', name: 'Marfil Cálido', hex_code: '#F3EEE5', hex: '#F3EEE5' },
+      ],
+    },
+    {
+      slug: 'camiseta-metamorfosis',
+      code: 'ZAV-002',
+      name: 'Camiseta Metamorfosis',
+      concept_summary: 'Composición gráfica de trazos continuos inspirada en la evolución biológica y el movimiento urbano.',
+      price_cop: 125000,
+      collection_slug: 'drop-inaugural',
+      collection_name: 'Drop Inaugural · Raíces',
+      fit_type_code: 'regular',
+      cover_storage_key: null,
+      cover_alt_text: 'Camiseta Metamorfosis en corte regular',
+      availability_status: 'available',
+      available_sizes: ['XS', 'S', 'M', 'L'],
+      colors: [
+        { code: 'negro-asfalto', name: 'Negro Asfalto', hex_code: '#111110', hex: '#111110' },
+        { code: 'naranja-signal', name: 'Naranja Señal', hex_code: '#F4511E', hex: '#F4511E' },
+      ],
+    },
+    {
+      slug: 'camiseta-vortice',
+      code: 'ZAV-003',
+      name: 'Camiseta Vórtice',
+      concept_summary: 'Geometría caótica y textura óptica estampada en técnica mixta serigráfica de bajo relieve.',
+      price_cop: 130000,
+      collection_slug: 'drop-inaugural',
+      collection_name: 'Drop Inaugural · Raíces',
+      fit_type_code: 'oversize',
+      cover_storage_key: null,
+      cover_alt_text: 'Camiseta Vórtice en corte oversize',
+      availability_status: 'low_stock',
+      available_sizes: ['M', 'L', 'XXL'],
+      colors: [
+        { code: 'marfil-calido', name: 'Marfil Cálido', hex_code: '#F3EEE5', hex: '#F3EEE5' },
+        { code: 'concreto', name: 'Gris Concreto', hex_code: '#777770', hex: '#777770' },
+      ],
+    },
+  ];
+}
+
+const liveCollections = collections.filter((c) => c.launch_phase === 'live');
+const upcomingCollections = collections.filter((c) => c.launch_phase === 'upcoming');
+---
+
+<PublicLayout
+  title="Colecciones y Catálogo Completo"
+  description="Explora el catálogo de camisetas de autor de ZAVEN, filtra por colección, corte y talla, y conoce las próximas colecciones en edición limitada."
+  ogType="website"
+>
+  <div class="collections-page-container">
+    <!-- Cabecera de Página -->
+    <header class="page-header">
+      <span class="page-badge">Catálogo de Autor</span>
+      <h1 class="page-title">Colecciones y Piezas en Vivo</h1>
+      <p class="page-description">
+        Prendas numeradas de producción limitada. Cada camiseta combina algodón peinado de alto gramaje con ilustraciones exclusivas.
+      </p>
+    </header>
+
+    <!-- Barra de Filtrado Dinámico de Catálogo (FR-009) -->
+    <CatalogFilter totalCount={products.length} collections={liveCollections} />
+
+    <!-- Cuadrícula Reactiva de Prendas -->
+    <section class="products-catalog-section" aria-label="Prendas del catálogo">
+      <div id="catalog-products-grid" class="catalog-grid">
+        {products.map((product) => (
+          <div
+            class="catalog-product-item"
+            data-product-slug={product.slug}
+            data-collection={product.collection_slug}
+            data-fit={product.fit_type_code}
+            data-sizes={product.available_sizes.join(',')}
+            data-price={product.price_cop}
+          >
+            <ProductCard product={product} />
+          </div>
+        ))}
+      </div>
+
+      <!-- Estado Vacío Informativo -->
+      <div id="catalog-empty-state" class="empty-state-card" style="display: none;">
+        <span class="empty-icon" aria-hidden="true">&#9671;</span>
+        <h3 class="empty-title">No hay prendas que coincidan con estos filtros</h3>
+        <p class="empty-text">
+          Prueba seleccionando otra colección, corte o talla, o restablece los filtros para ver todo el catálogo disponible.
+        </p>
+      </div>
+    </section>
+
+    <!-- Sección de Próximos Lanzamientos (FR-007, FR-008) -->
+    {upcomingCollections.length > 0 && (
+      <section class="upcoming-section" aria-labelledby="upcoming-heading">
+        <div class="upcoming-section-header">
+          <span class="upcoming-tag">En Producción</span>
+          <h2 id="upcoming-heading" class="upcoming-section-title">
+            Próximos Lanzamientos y Drops
+          </h2>
+          <p class="upcoming-section-subtitle">
+            Regístrate voluntariamente en cada colección para recibir acceso prioritario antes del lanzamiento oficial.
+          </p>
+        </div>
+
+        <div class="upcoming-cards-stack">
+          {upcomingCollections.map((col) => (
+            <UpcomingCollectionCard collection={col} />
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+</PublicLayout>
+
+<style>
+  .collections-page-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 3rem 1.25rem 6rem;
+  }
+
+  .page-header {
+    text-align: center;
+    max-width: 680px;
+    margin: 0 auto 3rem;
+  }
+
+  .page-badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--primitive-graphite);
+    color: var(--color-action);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border-radius: var(--radius-xs, 3px);
+    margin-bottom: 1rem;
+  }
+
+  .page-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 900;
+    color: var(--color-text-primary);
+    margin: 0 0 1rem;
+    line-height: 1.15;
+  }
+
+  .page-description {
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  .catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 2rem;
+  }
+
+  /* Estado Vacío */
+  .empty-state-card {
+    background-color: var(--color-surface-sunken);
+    border: 1px dashed var(--color-border-subtle);
+    border-radius: var(--radius-md, 6px);
+    padding: 4rem 2rem;
+    text-align: center;
+    max-width: 520px;
+    margin: 3rem auto;
+  }
+
+  .empty-icon {
+    font-size: 2.5rem;
+    color: var(--color-action-text, var(--color-action));
+    display: block;
+    margin-bottom: 1rem;
+  }
+
+  .empty-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    margin: 0 0 0.5rem;
+  }
+
+  .empty-text {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  /* Sección de Próximos Lanzamientos */
+  .upcoming-section {
+    margin-top: 6rem;
+    padding-top: 4rem;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .upcoming-section-header {
+    text-align: center;
+    max-width: 640px;
+    margin: 0 auto 3.5rem;
+  }
+
+  .upcoming-tag {
+    display: inline-block;
+    background-color: var(--primitive-graphite);
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-action);
+    margin-bottom: 0.75rem;
+  }
+
+  .upcoming-section-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+    font-weight: 800;
+    color: var(--color-text-primary);
+    margin: 0 0 0.75rem;
+  }
+
+  .upcoming-section-subtitle {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  .upcoming-cards-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+
+  @media (max-width: 640px) {
+    .catalog-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

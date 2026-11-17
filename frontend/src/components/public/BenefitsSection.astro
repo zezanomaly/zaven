@@ -1,0 +1,313 @@
+---
+import type { BenefitsSectionPayload } from '../../types/storefront';
+import '../../styles/components/theme-background-layers.css';
+
+interface Props {
+  benefitsPayload?: BenefitsSectionPayload;
+}
+
+const { benefitsPayload } = Astro.props;
+
+// Fondos diferenciados por tema (Light / Dark) (033)
+const rawBgLight = benefitsPayload?.background_image_light;
+const bgLight = typeof rawBgLight === 'string' && rawBgLight.trim()
+  ? rawBgLight.trim()
+  : (typeof rawBgLight === 'object' && rawBgLight !== null ? (rawBgLight.url || rawBgLight.public_url || null) : null);
+
+const rawBgDark = benefitsPayload?.background_image_dark;
+const bgDark = typeof rawBgDark === 'string' && rawBgDark.trim()
+  ? rawBgDark.trim()
+  : (typeof rawBgDark === 'object' && rawBgDark !== null ? (rawBgDark.url || rawBgDark.public_url || null) : null);
+
+const DEFAULT_BENEFITS = [
+  {
+    title: 'Identidad irrepetible',
+    description: 'Lleva una obra gráfica contemporánea estampada a mano en lugar de prendas genéricas de producción masiva.',
+    iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,72a8,8,0,0,0-8,8,40,40,0,0,1-40,40H80a40,40,0,0,1-40-40,8,8,0,0,0-16,0,56.06,56.06,0,0,0,48.65,55.43,88.16,88.16,0,0,0,47.35,52.28V208H104a8,8,0,0,0,0,16h48a8,8,0,0,0,0-16H136V187.71a88.16,88.16,0,0,0,47.35-52.28A56.06,56.06,0,0,0,232,80,8,8,0,0,0,224,72ZM128,176a72.08,72.08,0,0,1-72-72,8,8,0,0,1,16,0,56.06,56.06,0,0,0,56,56,8,8,0,0,1,0,16Z"/></svg>`,
+  },
+  {
+    title: 'Estructura que perdura',
+    description: 'Tejido en algodón peinado de 240 g/m² que preserva su silueta estructurada y firmeza lavado tras lavado.',
+    iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,176H48V48H208V208ZM160,88a8,8,0,0,1-8,8H104a8,8,0,0,1,0-16h48A8,8,0,0,1,160,88Zm0,40a8,8,0,0,1-8,8H104a8,8,0,0,1,0-16h48A8,8,0,0,1,160,128Zm0,40a8,8,0,0,1-8,8H104a8,8,0,0,1,0-16h48A8,8,0,0,1,160,168Z"/></svg>`,
+  },
+  {
+    title: 'Trazabilidad y confección justa',
+    description: 'Producción ética local en Colombia que remunera con justicia a talleres artesanales sin intermediarios opacos.',
+    iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm45.66-109.66a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,156.69l50.34-50.35A8,8,0,0,1,173.66,106.34Z"/></svg>`,
+  },
+  {
+    title: 'Compra humana y asistida',
+    description: 'Atención directa vía WhatsApp con asesores reales para coordinar entalle, reservas y despachos sin fricción.',
+    iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,219.07a16,16,0,0,0,19.34,19.34l42.19-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6-1l-34.79,9.35,9.35-34.79a8,8,0,0,0-1-6A88,88,0,1,1,128,216Z"/></svg>`,
+  },
+];
+
+const badge = benefitsPayload?.badge !== undefined ? benefitsPayload.badge : 'Propuesta de autor';
+const title = benefitsPayload?.title || 'Diseñado con intención, confeccionado con rigor';
+const subtitle = benefitsPayload?.subtitle !== undefined ? benefitsPayload.subtitle : 'Cada detalle responde a un estándar textil estricto concebido para perdurar más allá de las temporadas efímeras.';
+
+const items = benefitsPayload?.items && benefitsPayload.items.length > 0
+  ? benefitsPayload.items.map((item, idx) => ({
+      title: item.title,
+      description: item.description,
+      iconSvg: item.icon_svg || DEFAULT_BENEFITS[idx % DEFAULT_BENEFITS.length].iconSvg,
+    }))
+  : DEFAULT_BENEFITS;
+---
+
+<section
+  id="beneficios-showcase"
+  class="cinematic-track benefits-track"
+  data-cinematic-scene="benefits"
+  data-scroll-track="true"
+  data-glow="#292929"
+  role="region"
+  aria-label="Beneficios de confección ZAVEN"
+>
+  <div class="cinematic-sticky-frame benefits-sticky-frame" data-sticky-frame="true">
+    <!-- Capas de fondo adaptativas por tema (033) -->
+    <div
+      class="theme-bg-layer theme-bg-layer--light"
+      style={bgLight ? `background-image: url('${bgLight}');` : undefined}
+      aria-hidden="true"
+    ></div>
+    <div
+      class="theme-bg-layer theme-bg-layer--dark"
+      style={bgDark ? `background-image: url('${bgDark}');` : undefined}
+      aria-hidden="true"
+    ></div>
+    <div class="theme-bg-scrim" aria-hidden="true"></div>
+
+    <div class="benefits-container benefits-stage">
+      <div class="benefits-header">
+        {badge && <span class="benefits-badge">{badge}</span>}
+        <h2 id="benefits-heading" class="benefits-title">
+          {title}
+        </h2>
+        {subtitle && (
+          <p class="benefits-subtitle">
+            {subtitle}
+          </p>
+        )}
+      </div>
+
+      <div class="benefits-grid" id="benefits-grid">
+        {items.map((item, index) => (
+          <article
+            class="benefit-card benefit-card-3d benefit-card-interactive"
+            data-card-index={index}
+          >
+            <div class="benefit-icon-box" set:html={item.iconSvg} />
+            <h3 class="benefit-card-title">{item.title}</h3>
+            <p class="benefit-card-desc">{item.description}</p>
+          </article>
+        ))}
+      </div>
+
+      <!-- Indicadores de navegación del carrusel flotante (FR-006) -->
+      <div class="benefits-carousel-indicators" aria-hidden="true">
+        <span class="carousel-indicator-dot active" data-dot-index="0"></span>
+        <span class="carousel-indicator-dot" data-dot-index="1"></span>
+        <span class="carousel-indicator-dot" data-dot-index="2"></span>
+        <span class="carousel-indicator-dot" data-dot-index="3"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* ==========================================================================
+     Pista y Marco Sticky de Beneficios (FR-006, FR-017)
+     Track: 100dvh + 120dvh = 220dvh
+     ========================================================================== */
+  .benefits-track {
+    height: calc(100vh + 120vh);
+    height: calc(100dvh + 120dvh);
+    background-color: var(--color-canvas-subtle);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .benefits-sticky-frame {
+    z-index: var(--z-layer-1-benefits, 12);
+    padding: 0 24px;
+    background-color: var(--color-canvas-subtle);
+  }
+
+  .benefits-container {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+
+  .benefits-header {
+    max-width: 680px;
+    margin: 0 auto 48px auto;
+    text-align: center;
+  }
+
+  .benefits-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--primitive-graphite);
+    color: var(--color-action);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    line-height: 16px;
+  }
+
+  .benefits-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    color: var(--color-text-primary);
+    margin: 0 0 16px 0;
+    text-wrap: balance;
+  }
+
+  .benefits-subtitle {
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--color-text-secondary);
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  .benefits-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+  }
+
+  /* Card B4: Tarjeta 3D interactiva en vitrina espacial (FR-006) */
+  .benefit-card {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 8px;
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    cursor: pointer;
+    will-change: transform, opacity;
+  }
+
+  /* Icon box con micro-parallax al 5% (FR-007) */
+  .benefit-icon-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--primitive-graphite);
+    color: var(--color-action);
+    margin-bottom: 24px;
+    flex-shrink: 0;
+    will-change: transform;
+    transition: border-color 200ms ease;
+  }
+
+  .benefit-card-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 28px;
+    color: var(--color-text-primary);
+    margin: 0 0 12px 0;
+    text-wrap: balance;
+  }
+
+  .benefit-card-desc {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-text-secondary);
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  /* Estado destacado para la carta activa en el carrusel flotante */
+  .benefit-card.is-card-active {
+    border-color: var(--color-action);
+    box-shadow: 0 16px 32px -4px rgba(0, 0, 0, 0.45);
+    background-color: var(--color-surface-raised, #383838);
+  }
+
+  [data-theme="light"] .benefit-card.is-card-active {
+    box-shadow: 0 16px 32px -4px rgba(17, 17, 17, 0.12);
+    background-color: var(--color-surface-card);
+  }
+
+  /* Indicadores de progreso del carrusel flotante */
+  .benefits-carousel-indicators {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 36px;
+  }
+
+  .carousel-indicator-dot {
+    width: 28px;
+    height: 3px;
+    background-color: var(--color-border-subtle);
+    border-radius: 2px;
+    transition: background-color 200ms ease, width 200ms ease;
+  }
+
+  .carousel-indicator-dot.active {
+    background-color: var(--color-action);
+    width: 44px;
+  }
+
+  /* ==========================================================================
+     Adaptación Responsive (FR-016, FR-026)
+     ========================================================================== */
+  @media (max-width: 1023px) {
+    .benefits-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .benefit-card-3d {
+      transform: none !important;
+      animation: none !important;
+      opacity: 1 !important;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .benefits-grid {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .benefit-card {
+      padding: 24px 16px;
+    }
+
+    .benefits-title {
+      font-size: 24px;
+      line-height: 32px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .benefit-card {
+      opacity: 1 !important;
+      transform: none !important;
+      animation: none !important;
+    }
+  }
+</style>

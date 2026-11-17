@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PublicCatalogMediaContract",
+  "description": "Contrato OpenAPI para entidades multimedia del catálogo público de ZAVEN",
+  "definitions": {
+    "MediaOut": {
+      "type": "object",
+      "required": ["role", "position", "storage_key", "public_url", "mime_type", "width_px", "height_px", "is_decorative"],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["cover", "gallery", "fabric_detail", "print_detail", "fit_reference"]
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "color_code": {
+          "type": ["string", "null"]
+        },
+        "storage_key": {
+          "type": "string",
+          "description": "Clave relativa o identificador en Cloudinary"
+        },
+        "public_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL canónica completa de entrega hacia Cloudinary con f_auto,q_auto"
+        },
+        "mime_type": {
+          "type": "string",
+          "enum": ["image/webp", "image/avif", "image/jpeg", "image/png", "image/svg+xml"]
+        },
+        "width_px": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height_px": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "alt_text": {
+          "type": ["string", "null"],
+          "maxLength": 300
+        },
+        "is_decorative": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProductCardOut": {
+      "type": "object",
+      "required": [
+        "slug",
+        "code",
+        "name",
+        "price_cop",
+        "collection_slug",
+        "collection_name",
+        "availability_status",
+        "available_sizes",
+        "colors"
+      ],
+      "properties": {
+        "slug": { "type": "string" },
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "concept_summary": { "type": ["string", "null"] },
+        "price_cop": { "type": "integer", "minimum": 1000 },
+        "collection_slug": { "type": "string" },
+        "collection_name": { "type": "string" },
+        "fit_type_code": { "type": ["string", "null"] },
+        "cover_storage_key": { "type": ["string", "null"] },
+        "cover_public_url": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "URL canónica de portada resuelta por FastAPI hacia Cloudinary"
+        },
+        "cover_alt_text": { "type": ["string", "null"] },
+        "availability_status": {
+          "type": "string",
+          "enum": ["available", "low_stock", "sold_out"]
+        },
+        "available_sizes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "colors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["code", "name", "hex_code"],
+            "properties": {
+              "code": { "type": "string" },
+              "name": { "type": "string" },
+              "hex_code": { "type": "string" }
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

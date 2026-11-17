@@ -1,0 +1,111 @@
+---
+// frontend/src/components/admin/AdminTextarea.astro
+export interface Props {
+  id: string;
+  name?: string;
+  label?: string;
+  rows?: number;
+  placeholder?: string;
+  required?: boolean;
+  disabled?: boolean;
+  hint?: string;
+  value?: string;
+  class?: string;
+}
+
+const {
+  id,
+  name = id,
+  label,
+  rows = 3,
+  placeholder,
+  required = false,
+  disabled = false,
+  hint,
+  value = '',
+  class: className = '',
+  ...rest
+} = Astro.props;
+---
+
+<div class={`form-group ${className}`}>
+  {label && (
+    <label for={id} class="form-label">
+      {label} {required && <span class="required-mark" aria-hidden="true">*</span>}
+    </label>
+  )}
+  <textarea
+    id={id}
+    name={name}
+    rows={rows}
+    placeholder={placeholder}
+    required={required}
+    disabled={disabled}
+    class="form-textarea"
+    aria-describedby={hint ? `${id}-hint` : undefined}
+    {...rest}
+  >{value}</textarea>
+  {hint && (
+    <span id={`${id}-hint`} class="field-hint">
+      {hint}
+    </span>
+  )}
+</div>
+
+<style>
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-4);
+  }
+
+  .form-label {
+    display: block;
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wider);
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+
+  .required-mark {
+    color: var(--color-action-text, var(--color-action));
+  }
+
+  .form-textarea {
+    width: 100%;
+    min-height: 88px;
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-field-border);
+    color: var(--color-text-primary);
+    padding: 12px 16px;
+    border-radius: var(--radius-xs);
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-light);
+    line-height: var(--line-height-normal);
+    box-sizing: border-box;
+    resize: vertical;
+    transition: border-color var(--transition-fast);
+  }
+
+  .form-textarea:focus {
+    outline: none;
+    border-color: var(--color-field-border-focus);
+  }
+
+  .form-textarea:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .field-hint {
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-light);
+    color: var(--color-text-muted);
+    line-height: var(--line-height-normal);
+  }
+</style>

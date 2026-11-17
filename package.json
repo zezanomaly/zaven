@@ -1,0 +1,19 @@
+{
+  "name": "zaven-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ZAVEN · Workspace raíz con scripts de acceso rápido para frontend y backend",
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "check": "npm --prefix frontend run check",
+    "test": "npm --prefix frontend test",
+    "preview": "npm --prefix frontend run preview",
+    "pencil": "openpencil",
+    "pencil:app": "start D:\\openpencil\\OpenPencil.exe",
+    "db:migrate": "docker-compose exec -T db bash -c \"DATABASE_URL=postgresql://zaven_owner@/zaven?host=/var/run/postgresql /opt/zaven/scripts/migrate.sh up\"",
+    "db:status": "docker-compose exec -T db bash -c \"DATABASE_URL=postgresql://zaven_owner@/zaven?host=/var/run/postgresql /opt/zaven/scripts/migrate.sh status\"",
+    "test:load": "k6 run backend/api/tests/load/k6_spoofing_test.js",
+    "test:load:baseline": "k6 run backend/api/tests/load/k6_latency_baseline.js"
+  }
+}

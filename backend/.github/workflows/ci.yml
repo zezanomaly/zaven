@@ -1,0 +1,38 @@
+name: db
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: ci }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGPASSWORD: ci
+      SUPERUSER: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y jq postgresql-client-16
+      - name: Habilitar login del propietario para la base desechable
+        run: |
+          psql -U postgres -d postgres -f db/bootstrap/00_roles.sql
+          psql -U postgres -d postgres -c "ALTER ROLE zaven_owner LOGIN PASSWORD 'ci'"
+      - name: Verificación completa
+        env: { PGPASSWORD: ci }
+        run: scripts/run_tests.sh
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Pruebas de la API
+        env:
+          ZAVEN_TEST_PGHOST: localhost
+          ZAVEN_TEST_PGPORT: "5432"
+          ZAVEN_TEST_PGUSER: postgres
+          PGPASSWORD: ci
+        run: |
+          pip install -r api/requirements-dev.txt
+          cd api && python -m pytest

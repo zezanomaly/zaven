@@ -1,0 +1,51 @@
+/**
+ * ZAVEN Design Language - Capa 2: Tokens Semánticos Dinámicos - Light Mode
+ * Fuente: data_zaven/identidad/ZAVEN_design_language.md
+ * Especificación: specs/006-modular-tokens-css/spec.md
+ * Contrato: specs/006-modular-tokens-css/contracts/token-inventory.md
+ */
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Superficies */
+  --color-canvas-base: var(--primitive-bone-white);
+  --color-canvas-subtle: var(--primitive-bone-400);
+  --color-surface-card: var(--primitive-bone-100);
+  --color-surface-overlay: var(--primitive-bone-100);
+  --color-surface-sunken: var(--primitive-bone-200);
+
+  /* Textos */
+  --color-text-primary: var(--primitive-blackout);
+  --color-text-secondary: var(--primitive-graphite);
+  --color-text-muted: var(--primitive-concrete-600);
+  --color-text-inverse: var(--primitive-bone-white);
+  --color-on-action: var(--primitive-blackout);
+
+  /* Bordes */
+  --color-border-subtle: var(--primitive-bone-600);
+  --color-border-divider: var(--primitive-concrete-400);
+  --color-field-border: var(--primitive-concrete-grey);
+  --color-field-border-focus: var(--primitive-graphite);
+
+  /* Acciones */
+  --color-action: var(--primitive-radioactive-green);
+  --color-action-hover: var(--primitive-radioactive-hover);
+  --color-action-pressed: var(--primitive-radioactive-pressed);
+  --color-action-disabled: var(--primitive-bone-500);
+  --color-action-secondary-bg: transparent;
+  --color-action-secondary-border: var(--primitive-graphite);
+  --color-action-secondary-hover: rgba(223, 255, 0, 0.25);
+  --color-action-text: var(--primitive-blackout);
+  --color-focus: var(--primitive-graphite);
+
+  /* Estados y Feedback */
+  --color-error: var(--primitive-status-error-light);
+  --color-error-bg: rgba(197, 40, 30, 0.10);
+  --color-success: var(--primitive-status-success-light);
+  --color-success-bg: rgba(41, 122, 62, 0.10);
+  --color-warning: var(--primitive-status-warning-light);
+  --color-warning-bg: rgba(163, 98, 0, 0.10);
+  --color-info: var(--primitive-status-info-light);
+  --color-info-bg: rgba(26, 109, 168, 0.10);
+}

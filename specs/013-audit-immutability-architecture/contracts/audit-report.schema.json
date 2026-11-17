@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zaven.co/schemas/audit-report.schema.json",
+  "title": "ZavenImmutabilityAuditReport",
+  "description": "Contrato formal de datos para el informe estructurado de la auditoría de arquitectura e inmutabilidad en ZAVEN.",
+  "type": "object",
+  "required": [
+    "audit_metadata",
+    "summary",
+    "modules_coverage",
+    "layer_evaluations",
+    "findings",
+    "remediation_roadmap"
+  ],
+  "properties": {
+    "audit_metadata": {
+      "type": "object",
+      "required": [
+        "feature",
+        "auditor_role",
+        "timestamp",
+        "branch",
+        "environment_type",
+        "inspection_mode"
+      ],
+      "properties": {
+        "feature": { "type": "string" },
+        "auditor_role": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "branch": { "type": "string" },
+        "environment_type": { "type": "string", "enum": ["local", "ci", "staging"] },
+        "inspection_mode": { "type": "string", "enum": ["static_only", "hybrid_read_only"] }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "total_modules_audited",
+        "total_modules_denominator",
+        "overall_compliance_percentage",
+        "critical_findings_count",
+        "high_findings_count",
+        "medium_findings_count",
+        "low_findings_count"
+      ],
+      "properties": {
+        "total_modules_audited": { "type": "integer", "minimum": 0, "maximum": 30 },
+        "total_modules_denominator": { "type": "integer", "const": 30 },
+        "overall_compliance_percentage": { "type": "number", "minimum": 0, "maximum": 100 },
+        "critical_findings_count": { "type": "integer", "minimum": 0 },
+        "high_findings_count": { "type": "integer", "minimum": 0 },
+        "medium_findings_count": { "type": "integer", "minimum": 0 },
+        "low_findings_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "modules_coverage": {
+      "type": "array",
+      "minItems": 30,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "required": ["module_id", "relative_path", "layer", "total_loc", "inspected", "compliance_status"],
+        "properties": {
+          "module_id": { "type": "string" },
+          "relative_path": { "type": "string" },
+          "layer": {
+            "type": "string",
+            "enum": [
+              "DATABASE",
+              "BACKEND_CORE",
+              "BACKEND_SERVICES",
+              "BACKEND_ROUTERS",
+              "FRONTEND_CORE",
+              "FRONTEND_SCRIPTS"
+            ]
+          },
+          "total_loc": { "type": "integer", "minimum": 0 },
+          "inspected": { "type": "boolean" },
+          "compliance_status": { "type": "string", "enum": ["COMPLIANT", "NON_COMPLIANT", "EXEMPTION_JUSTIFIED"] }
+        }
+      }
+    },
+    "layer_evaluations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "layer_id",
+          "layer_name",
+          "modules_audited",
+          "total_modules",
+          "compliance_percentage",
+          "compliance_level",
+          "strengths",
+          "weaknesses",
+          "solid_impact"
+        ],
+        "properties": {
+          "layer_id": { "type": "string" },
+          "layer_name": { "type": "string" },
+          "modules_audited": { "type": "integer" },
+          "total_modules": { "type": "integer" },
+          "compliance_percentage": { "type": "number", "minimum": 0, "maximum": 100 },
+          "compliance_level": { "type": "string", "enum": ["ALTO", "PARCIAL", "DEFICIENTE", "NULO"] },
+          "strengths": { "type": "array", "items": { "type": "string" } },
+          "weaknesses": { "type": "array", "items": { "type": "string" } },
+          "solid_impact": { "type": "string" }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "finding_id",
+          "module_id",
+          "title",
+          "layer",
+          "dimension",
+          "severity",
+          "file_path",
+          "line_start",
+          "line_end",
+          "code_snippet",
+          "root_cause",
+          "impact"
+        ],
+        "properties": {
+          "finding_id": { "type": "string", "pattern": "^FND-[0-9]{3,}$" },
+          "module_id": { "type": "string" },
+          "title": { "type": "string" },
+          "layer": { "type": "string", "enum": ["DATABASE", "BACKEND", "FRONTEND", "API", "BUSINESS_RULES"] },
+          "dimension": {
+            "type": "string",
+            "enum": ["MEMORY_OBJECT", "REACTIVE_STATE", "HISTORICAL_RECORD", "TRANSACTIONAL_CONTROL"]
+          },
+          "severity": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
+          "file_path": { "type": "string" },
+          "line_start": { "type": "integer", "minimum": 1 },
+          "line_end": { "type": "integer", "minimum": 1 },
+          "code_snippet": { "type": "string" },
+          "root_cause": { "type": "string" },
+          "impact": { "type": "string" },
+          "solid_violation": { "type": "string" }
+        }
+      }
+    },
+    "remediation_roadmap": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "action_id",
+          "finding_id",
+          "phase",
+          "target_component",
+          "technique",
+          "estimated_effort",
+          "regression_risk",
+          "test_strategy"
+        ],
+        "properties": {
+          "action_id": { "type": "string", "pattern": "^ACT-[0-9]{3,}$" },
+          "finding_id": { "type": "string" },
+          "phase": { "type": "string", "enum": ["INMEDIATA", "CORTO_PLAZO", "MEDIANO_PLAZO"] },
+          "target_component": { "type": "string" },
+          "technique": { "type": "string" },
+          "estimated_effort": { "type": "string", "enum": ["S", "M", "L", "XL"] },
+          "regression_risk": { "type": "string", "enum": ["BAJO", "MEDIO", "ALTO"] },
+          "test_strategy": { "type": "string" }
+        }
+      }
+    }
+  }
+}

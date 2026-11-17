@@ -1,0 +1,787 @@
+---
+import type { ProductDetailOut } from '../../types/storefront';
+import { buildWhatsAppLink } from '../../lib/whatsapp';
+
+interface Props {
+  product: ProductDetailOut;
+  initialColor?: string;
+  initialSize?: string;
+}
+
+const { product, initialColor, initialSize } = Astro.props;
+
+// Obtener listas únicas
+const colors = product.colors || [];
+const allVariants = product.variants || [];
+
+// Fallbacks de selección
+const defaultColor = initialColor || (colors[0]?.code ?? '');
+const availableSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const defaultSize = initialSize || (product.available_sizes[0] ?? 'M');
+
+// Variante activa inicial
+const initialVariant = allVariants.find(
+  (v) => v.color_code === defaultColor && v.size_code === defaultSize
+) || allVariants[0];
+
+// Normalización y validación segura de código HEX (hex_code o hex)
+function getValidHex(color: { hex_code?: string; hex?: string }): string | undefined {
+  if (!color) return undefined;
+  const raw = (color.hex_code || color.hex || '').trim();
+  if (/^#?[0-9a-fA-F]{3,8}$/.test(raw)) {
+    return raw.startsWith('#') ? raw : `#${raw}`;
+  }
+  return undefined;
+}
+
+const isAvailable = initialVariant?.availability_status === 'in_stock';
+const initialWhatsAppUrl = initialVariant
+  ? buildWhatsAppLink({
+      productName: product.name,
+      sku: initialVariant.sku,
+      colorName: initialVariant.color_name,
+      sizeCode: initialVariant.size_code,
+    })
+  : '#';
+---
+
+<div class="variant-selector-island" data-product={JSON.stringify(product)}>
+  <!-- 1. Selector de Color -->
+  <div class="selector-group">
+    <div class="group-header">
+      <span class="group-label">Color:</span>
+      <span id="selected-color-name" class="group-value">
+        {initialVariant?.color_name || colors[0]?.name || 'Negro Asfalto'}
+      </span>
+    </div>
+
+    <div class="color-options" role="radiogroup" aria-label="Selección de color">
+      {colors.map((color) => {
+        const isChecked = color.code === defaultColor;
+        return (
+          <label class:list={['color-chip-label', { active: isChecked }]}>
+            <input
+              type="radio"
+              name="product-color"
+              value={color.code}
+              data-name={color.name}
+              checked={isChecked}
+              class="sr-only color-radio"
+            />
+            <span
+              class="color-chip-circle"
+              style={getValidHex(color) ? `background-color: ${getValidHex(color)};` : undefined}
+              title={color.name}
+            />
+          </label>
+        );
+      })}
+    </div>
+  </div>
+
+  <!-- 2. Selector de Talla -->
+  <div class="selector-group">
+    <div class="group-header">
+      <span class="group-label">Talla:</span>
+      <span id="selected-size-label" class="group-value">{defaultSize}</span>
+    </div>
+
+    <div class="size-options" role="radiogroup" aria-label="Selección de talla">
+      {availableSizes.map((size) => {
+        const isChecked = size === defaultSize;
+        const existsForDefaultColor = allVariants.some(
+          (v) => v.color_code === defaultColor && v.size_code === size
+        );
+        const isDisabled = !existsForDefaultColor;
+        return (
+          <label class:list={['size-box-label', { active: isChecked, disabled: isDisabled }]}>
+            <input
+              type="radio"
+              name="product-size"
+              value={size}
+              checked={isChecked}
+              disabled={isDisabled}
+              tabindex={isDisabled ? -1 : 0}
+              class="sr-only size-radio"
+            />
+            <span class="size-box-text">{size}</span>
+          </label>
+        );
+      })}
+    </div>
+  </div>
+
+  <!-- 3. SKU y Disponibilidad -->
+  <div class="variant-status-bar">
+    <span class="sku-display">SKU: <strong id="active-sku-display">{initialVariant?.sku || product.code}</strong></span>
+    <span id="stock-status-pill" class:list={['status-pill', isAvailable ? 'pill-in-stock' : 'pill-out-of-stock']}>
+      {isAvailable ? 'En Stock' : 'Agotado'}
+    </span>
+  </div>
+
+  <!-- 4. Botón de Acción Principal (WhatsApp o Restock) -->
+  <div class="action-btn-wrapper">
+    <a
+      id="btn-whatsapp-action"
+      href={initialWhatsAppUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class:list={['btn-primary-action', { 'is-hidden': !isAvailable }]}
+      aria-label="Comprar esta combinación por WhatsApp"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.23 8.23 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.12-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1s.9 2.43 1.03 2.6c.12.17 1.77 2.7 4.28 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.11-.23-.17-.48-.3Z"/>
+      </svg>
+      Comprar por WhatsApp
+    </a>
+
+    <button
+      type="button"
+      id="btn-restock-action"
+      class:list={['btn-restock-action', { 'is-hidden': isAvailable }]}
+      aria-label="Agotado. Avisarme cuando regrese esta variante"
+    >
+      Agotado · Avísame cuando regrese
+    </button>
+  </div>
+
+  <!-- Formulario Desplegable de Notificación de Reposición (FR-011, US2/AC5) -->
+  <div id="restock-form-wrapper" class="restock-form-wrapper is-hidden">
+    <div class="restock-card">
+      <h4 class="restock-title">Aviso de Reposición</h4>
+      <p class="restock-desc">Déjanos tu correo para notificarte apenas volvamos a tener disponible esta combinación.</p>
+
+      <form id="restock-lead-form" class="restock-form">
+        <!-- Campo señuelo honeypot anti-spam -->
+        <div class="sr-only" aria-hidden="true">
+          <input type="text" name="website" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <div class="restock-input-row">
+          <input
+            type="email"
+            name="email"
+            placeholder="tu@correo.com"
+            required
+            class="restock-email-input"
+          />
+          <button type="submit" class="btn-restock-submit">Avisarme</button>
+        </div>
+
+        <label class="restock-consent-label">
+          <input type="checkbox" name="consent" required class="restock-consent-checkbox" />
+          <span>
+            Acepto la <a href="/politica-de-privacidad" target="_blank" rel="noopener">política de datos</a> (Ley 1581).
+          </span>
+        </label>
+
+        <div id="restock-feedback" class="restock-feedback is-hidden" aria-live="polite"></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+  .variant-selector-island {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--color-border-subtle);
+    border-bottom: 1px solid var(--color-border-subtle);
+    margin: 1.5rem 0;
+  }
+
+  .selector-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .group-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .group-label {
+    color: var(--color-text-secondary);
+    font-weight: 500;
+  }
+
+  .group-value {
+    color: var(--color-text-primary);
+    font-weight: 700;
+  }
+
+  .color-options {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .color-chip-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--min-touch-target, 44px);
+    min-height: var(--min-touch-target, 44px);
+    cursor: pointer;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    padding: 2px;
+    transition: border-color 0.15s ease;
+  }
+
+  .color-chip-label:hover,
+  .color-chip-label.active {
+    border-color: var(--color-action);
+  }
+
+  .color-chip-label:focus-within,
+  .color-chip-label:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .color-chip-label.disabled,
+  .color-chip-label:has(input:disabled) {
+    opacity: 0.4;
+    pointer-events: none;
+    cursor: not-allowed;
+  }
+
+  .color-chip-circle {
+    display: block;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--color-border-subtle);
+    box-shadow: 0 0 0 1px var(--color-border-subtle);
+  }
+
+  .size-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .size-box-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--min-touch-target, 44px);
+    min-height: var(--min-touch-target, 44px);
+    padding: 0 1rem;
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm, 4px);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .size-box-label:hover {
+    border-color: var(--color-action);
+    color: var(--color-text-primary);
+  }
+
+  .size-box-label.active {
+    background-color: var(--color-text-primary);
+    color: var(--color-canvas-base);
+    border-color: var(--color-text-primary);
+  }
+
+  .size-box-label:focus-within,
+  .size-box-label:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .size-box-label.disabled,
+  .size-box-label:has(input:disabled) {
+    background-color: var(--color-action-disabled);
+    border-color: var(--color-border-subtle);
+    color: var(--color-text-muted);
+    opacity: 0.6;
+    pointer-events: none;
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
+
+  .variant-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    color: var(--color-text-secondary);
+  }
+
+  .sku-display strong {
+    color: var(--color-text-primary);
+    font-family: var(--font-family-mono, monospace);
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: var(--radius-xs, 3px);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .pill-in-stock {
+    background-color: var(--color-success-bg, rgba(46, 125, 50, 0.15));
+    color: var(--color-success);
+    border: 1px solid var(--color-success);
+  }
+
+  .pill-out-of-stock {
+    background-color: var(--color-error-bg, rgba(211, 47, 47, 0.15));
+    color: var(--color-error);
+    border: 1px solid var(--color-error);
+  }
+
+  .action-btn-wrapper {
+    margin-top: 0.5rem;
+  }
+
+  .btn-primary-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 52px;
+    padding: 0.875rem 1.5rem;
+    background-color: #25D366; /* Verde oficial WhatsApp para conversión */
+    color: #111110; /* Alto contraste accesible (8.6:1 WCAG AAA) homogéneo con contacto y faqs */
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 1rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-decoration: none;
+    border-radius: var(--radius-sm, 4px);
+    transition: background-color 0.15s ease, transform 0.15s ease;
+    box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
+  }
+
+  .btn-primary-action:hover {
+    background-color: #20BA5A;
+    transform: translateY(-1px);
+  }
+
+  .btn-primary-action:active {
+    background-color: #1EBE5D;
+    transform: translateY(0);
+  }
+
+  .btn-primary-action:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .btn-restock-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+    padding: 0.875rem 1.5rem;
+    background-color: var(--color-canvas-subtle);
+    border: 1px dashed var(--color-border-divider);
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: var(--radius-sm, 4px);
+    transition: background-color 0.15s ease;
+  }
+
+  .btn-restock-action:hover {
+    background-color: var(--color-action-secondary-hover);
+    border-color: var(--color-action);
+    color: var(--color-text-primary);
+  }
+
+  .btn-restock-action:active {
+    background-color: var(--color-surface-sunken);
+    border-color: var(--color-action-pressed);
+  }
+
+  .btn-restock-action:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .restock-form-wrapper {
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md, 6px);
+    padding: 1.25rem;
+    margin-top: 0.5rem;
+  }
+
+  .restock-title {
+    font-size: 1rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 0.25rem 0;
+    color: var(--color-action-text, var(--color-action));
+  }
+
+  .restock-desc {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+    margin: 0 0 1rem 0;
+  }
+
+  .restock-input-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .restock-email-input {
+    flex: 1;
+    min-height: var(--min-touch-target, 44px);
+    padding: 0 0.875rem;
+    background-color: var(--color-canvas-base);
+    border: 1px solid var(--color-field-border);
+    border-radius: var(--radius-sm, 4px);
+    color: var(--color-text-primary);
+    font-size: 0.875rem;
+  }
+
+  .restock-email-input:focus,
+  .restock-email-input:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-color: var(--color-field-border-focus);
+  }
+
+  .restock-email-input:disabled {
+    background-color: var(--color-action-disabled);
+    color: var(--color-text-muted);
+    border-color: var(--color-border-subtle);
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  .btn-restock-submit {
+    min-height: var(--min-touch-target, 44px);
+    padding: 0 1.25rem;
+    background-color: var(--color-action);
+    color: var(--color-on-action, #111111);
+    font-weight: 700;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--color-on-action);
+    border-radius: var(--radius-sm, 4px);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn-restock-submit:hover {
+    background-color: var(--color-action-hover);
+  }
+
+  .btn-restock-submit:active {
+    background-color: var(--color-action-pressed);
+  }
+
+  .btn-restock-submit:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .btn-restock-submit:disabled {
+    background-color: var(--color-action-disabled);
+    color: var(--color-text-muted);
+    opacity: 0.6;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .restock-consent-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+
+  .restock-consent-label a {
+    color: var(--color-text-primary);
+    text-decoration: underline;
+  }
+
+  .restock-consent-checkbox {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-action);
+  }
+
+  .restock-feedback {
+    margin-top: 0.75rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: var(--radius-sm, 4px);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  .restock-feedback.success {
+    background-color: var(--color-success-bg, rgba(46, 125, 50, 0.15));
+    border: 1px solid var(--color-success);
+    color: var(--color-success);
+  }
+
+  .restock-feedback.error {
+    background-color: var(--color-error-bg, rgba(211, 47, 47, 0.15));
+    border: 1px solid var(--color-error);
+    color: var(--color-error);
+  }
+
+  .is-hidden {
+    display: none !important;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>
+
+<script>
+  import { buildWhatsAppLink, buildVariantQuery, parseVariantParams } from '../../lib/whatsapp';
+  import { publicApi } from '../../lib/public-api';
+  import type { ProductDetailOut, VariantOut } from '../../types/storefront';
+
+  function initVariantSelector() {
+    const root = document.querySelector('.variant-selector-island') as HTMLElement | null;
+    if (!root) return;
+
+    const productDataRaw = root.dataset.product;
+    if (!productDataRaw) return;
+    const product: ProductDetailOut = JSON.parse(productDataRaw);
+    const variants: VariantOut[] = product.variants || [];
+
+    const colorRadios = root.querySelectorAll<HTMLInputElement>('input[name="product-color"]');
+    const sizeRadios = root.querySelectorAll<HTMLInputElement>('input[name="product-size"]');
+    const colorLabels = root.querySelectorAll<HTMLLabelElement>('.color-chip-label');
+    const sizeLabels = root.querySelectorAll<HTMLLabelElement>('.size-box-label');
+
+    const selectedColorNameEl = document.getElementById('selected-color-name');
+    const selectedSizeLabelEl = document.getElementById('selected-size-label');
+    const activeSkuDisplayEl = document.getElementById('active-sku-display');
+    const stockStatusPill = document.getElementById('stock-status-pill');
+    const btnWhatsApp = document.getElementById('btn-whatsapp-action') as HTMLAnchorElement | null;
+    const btnRestock = document.getElementById('btn-restock-action');
+    const restockWrapper = document.getElementById('restock-form-wrapper');
+    const restockForm = document.getElementById('restock-lead-form') as HTMLFormElement | null;
+    const restockFeedback = document.getElementById('restock-feedback');
+
+    // Conectar botón de restock para alternar el formulario
+    if (btnRestock && restockWrapper) {
+      btnRestock.addEventListener('click', () => {
+        restockWrapper.classList.toggle('is-hidden');
+      });
+    }
+
+    // Gestionar envío de formulario de restock
+    if (restockForm && restockFeedback) {
+      restockForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const emailInput = restockForm.querySelector<HTMLInputElement>('input[name="email"]');
+        const hpInput = restockForm.querySelector<HTMLInputElement>('input[name="website"]');
+        const consentInput = restockForm.querySelector<HTMLInputElement>('input[name="consent"]');
+        const submitBtn = restockForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+        if (!emailInput || !consentInput || !submitBtn) return;
+
+        const email = emailInput.value.trim();
+        const activeSku = activeSkuDisplayEl?.textContent || product.code;
+
+        submitBtn.disabled = true;
+        restockFeedback.classList.add('is-hidden');
+        restockFeedback.className = 'restock-feedback is-hidden';
+
+        try {
+          const res = await publicApi.registerLead({
+            email,
+            purpose: 'restock_notification',
+            sku: activeSku,
+            collection_slug: product.collection_slug,
+            consent_privacy_policy: consentInput.checked,
+            website: hpInput?.value || undefined,
+            source: 'product_restock',
+          });
+
+          restockFeedback.textContent = res.message || 'Te hemos enviado un enlace de confirmación a tu correo para activar el aviso de reposición.';
+          restockFeedback.className = 'restock-feedback success';
+          restockFeedback.classList.remove('is-hidden');
+          restockForm.reset();
+        } catch (err: any) {
+          restockFeedback.textContent = err.message || 'Hubo un error al procesar tu solicitud. Intenta nuevamente.';
+          restockFeedback.className = 'restock-feedback error';
+          restockFeedback.classList.remove('is-hidden');
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    }
+
+    // 1. Leer parámetros de URL al cargar
+    const urlParams = parseVariantParams(window.location.search);
+    if (urlParams.color) {
+      colorRadios.forEach((r) => {
+        if (r.value === urlParams.color) r.checked = true;
+      });
+    }
+    if (urlParams.talla) {
+      sizeRadios.forEach((r) => {
+        if (r.value === urlParams.talla) r.checked = true;
+      });
+    }
+
+    function getSelectedColor(): { code: string; name: string } {
+      const checked = Array.from(colorRadios).find((r) => r.checked);
+      return checked
+        ? { code: checked.value, name: checked.dataset.name || checked.value }
+        : { code: product.colors[0]?.code || '', name: product.colors[0]?.name || '' };
+    }
+
+    function getSelectedSize(): string {
+      const checked = Array.from(sizeRadios).find((r) => r.checked);
+      return checked ? checked.value : 'M';
+    }
+
+    function updateState() {
+      const activeColor = getSelectedColor();
+      let activeSize = getSelectedSize();
+
+      // Evaluar disponibilidad y estado disabled para cada talla según el color activo
+      let activeSizeStillValid = false;
+      let firstAvailableSize: string | null = null;
+
+      sizeRadios.forEach((radio) => {
+        const sizeVal = radio.value;
+        const existsForColor = variants.some(
+          (v) => v.color_code === activeColor.code && v.size_code === sizeVal
+        );
+        const parentLabel = radio.closest('.size-box-label');
+        if (existsForColor) {
+          radio.disabled = false;
+          radio.removeAttribute('tabindex');
+          parentLabel?.classList.remove('disabled');
+          if (!firstAvailableSize) firstAvailableSize = sizeVal;
+          if (sizeVal === activeSize) activeSizeStillValid = true;
+        } else {
+          radio.disabled = true;
+          radio.setAttribute('tabindex', '-1');
+          parentLabel?.classList.add('disabled');
+        }
+      });
+
+      // Si la talla activa previa no existe para el nuevo color, fallback a la primera válida
+      if (!activeSizeStillValid && firstAvailableSize) {
+        activeSize = firstAvailableSize;
+        sizeRadios.forEach((r) => {
+          r.checked = r.value === activeSize;
+        });
+      }
+
+      // Actualizar clases activas visuales
+      colorLabels.forEach((label) => {
+        const input = label.querySelector('input');
+        label.classList.toggle('active', input?.checked ?? false);
+      });
+      sizeLabels.forEach((label) => {
+        const input = label.querySelector('input');
+        label.classList.toggle('active', input?.checked ?? false);
+      });
+
+      // Textos
+      if (selectedColorNameEl) selectedColorNameEl.textContent = activeColor.name;
+      if (selectedSizeLabelEl) selectedSizeLabelEl.textContent = activeSize;
+
+      // Buscar variante en inventario
+      const activeVariant = variants.find(
+        (v) => v.color_code === activeColor.code && v.size_code === activeSize
+      );
+
+      const sku = activeVariant ? activeVariant.sku : product.code;
+      if (activeSkuDisplayEl) activeSkuDisplayEl.textContent = sku;
+
+      const isStockAvailable = activeVariant ? activeVariant.availability_status === 'in_stock' : false;
+
+      if (stockStatusPill) {
+        stockStatusPill.textContent = isStockAvailable ? 'En Stock' : 'Agotado';
+        stockStatusPill.className = `status-pill ${isStockAvailable ? 'pill-in-stock' : 'pill-out-of-stock'}`;
+      }
+
+      // Conmutar botones
+      if (btnWhatsApp && btnRestock) {
+        if (isStockAvailable && activeVariant) {
+          btnWhatsApp.classList.remove('is-hidden');
+          btnRestock.classList.add('is-hidden');
+          btnWhatsApp.href = buildWhatsAppLink({
+            productName: product.name,
+            sku: activeVariant.sku,
+            colorName: activeVariant.color_name,
+            sizeCode: activeVariant.size_code,
+          });
+        } else {
+          btnWhatsApp.classList.add('is-hidden');
+          btnRestock.classList.remove('is-hidden');
+        }
+      }
+
+      // Sincronizar URL reactivamente sin recarga (history.replaceState) (FR-020)
+      const newQuery = buildVariantQuery(activeColor.code, activeSize);
+      const newUrl = `${window.location.pathname}${newQuery}`;
+      window.history.replaceState({ color: activeColor.code, talla: activeSize }, '', newUrl);
+
+      // Disparar eventos para componentes hermanos (sincronización de color y variantes)
+      window.dispatchEvent(
+        new CustomEvent('zaven:color-change', {
+          detail: { colorCode: activeColor.code, colorName: activeColor.name },
+        })
+      );
+      window.dispatchEvent(
+        new CustomEvent('zaven:variant-changed', {
+          detail: { color: activeColor.code, size: activeSize, variant: activeVariant },
+        })
+      );
+    }
+
+    // Escuchar cambios
+    colorRadios.forEach((r) => r.addEventListener('change', updateState));
+    sizeRadios.forEach((r) => r.addEventListener('change', updateState));
+
+    // Ejecutar inicialización
+    updateState();
+  }
+
+  document.addEventListener('DOMContentLoaded', initVariantSelector);
+</script>

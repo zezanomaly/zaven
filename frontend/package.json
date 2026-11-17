@@ -1,0 +1,29 @@
+{
+  "name": "zaven-admin",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Panel Administrador de ZAVEN - Moda Urbana Ilustrada",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "astro": "^5.0.0",
+    "three": "^0.170.0",
+    "zaven-workspace": "file:.."
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/jsdom": "^30.0.0",
+    "@types/three": "^0.170.0",
+    "fast-check": "^4.10.2",
+    "jsdom": "^29.1.1",
+    "playwright": "^1.65.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.3"
+  }
+}

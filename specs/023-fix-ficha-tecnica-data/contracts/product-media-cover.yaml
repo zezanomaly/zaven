@@ -1,0 +1,74 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Admin Product Media Cover API
+  version: 1.0.0
+  description: Contrato para la designación atómica de portada por color de una pieza.
+paths:
+  /admin/v1/products/{code}/media/{media_id}/cover:
+    put:
+      summary: Designar una imagen como portada de la pieza para un color específico
+      operationId: setProductMediaCover
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z0-9]{2,8}$'
+          description: Código de la pieza.
+        - name: media_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Identificador de la relación product_media.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCoverIn'
+      responses:
+        '204':
+          description: Portada asignada exitosamente al color y portadas previas del mismo color degradadas a galería.
+        '404':
+          description: Imagen, pieza o color no encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Parámetros inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+components:
+  schemas:
+    SetCoverIn:
+      type: object
+      properties:
+        color_code:
+          type: string
+          pattern: '^[A-Z0-9]{2,4}$'
+          nullable: true
+          example: 'NEG'
+          description: Código del color al que se asigna la portada. Si se omite, se asigna como portada genérica o conserva el color de la relación.
+
+    ApiErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object

@@ -1,0 +1,137 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ZAVEN Admin - Auditoría y Trazabilidad API",
+    "version": "1.0.0",
+    "description": "Contrato OpenAPI para consulta paginada de eventos de auditoría y diferencias (diffs) de mutación."
+  },
+  "paths": {
+    "/admin/v1/audit/events": {
+      "get": {
+        "summary": "Listar eventos individuales de auditoría con valores previos y nuevos",
+        "description": "Retorna los registros cronológicos de audit.change_log con soporte de filtros por tabla, acción y actor, incluyendo old_values y new_values para renderizado de diffs.",
+        "operationId": "getAuditEvents",
+        "security": [
+          { "sessionCookie": [] },
+          { "bearerAuth": [] }
+        ],
+        "parameters": [
+          {
+            "name": "table",
+            "in": "query",
+            "required": false,
+            "description": "Filtrar por nombre exacto de la tabla (ej. products, collections)",
+            "schema": { "type": "string", "maxLength": 63 }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "description": "Filtrar por tipo de operación transaccional",
+            "schema": { "type": "string", "enum": ["INSERT", "UPDATE", "DELETE"] }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "description": "Búsqueda parcial en la identidad del operador",
+            "schema": { "type": "string", "maxLength": 120 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Cantidad máxima de registros por página",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Desplazamiento para paginación de eventos",
+            "schema": { "type": "integer", "minimum": 0, "default": 0 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista cronológica de eventos de auditoría",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChangeLogEntryOut"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión administrativa caducada o ausente"
+          },
+          "403": {
+            "description": "Acceso denegado (requiere rol zaven_admin)"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ChangeLogEntryOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "changed_at",
+          "actor",
+          "table_name",
+          "record_id",
+          "action"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identificador único incremental del cambio en audit.change_log"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp ISO 8601 del momento en que ocurrió la mutación"
+          },
+          "actor": {
+            "type": "string",
+            "description": "Identidad del operador o sistema que ejecutó la mutación"
+          },
+          "table_name": {
+            "type": "string",
+            "description": "Nombre de la tabla afectada"
+          },
+          "record_id": {
+            "type": "string",
+            "description": "Clave primaria del registro alterado"
+          },
+          "action": {
+            "type": "string",
+            "enum": ["INSERT", "UPDATE", "DELETE"],
+            "description": "Tipo de operación ejecutada"
+          },
+          "changed_columns": {
+            "type": ["array", "null"],
+            "items": { "type": "string" },
+            "description": "Lista de columnas cuyos valores cambiaron (solo en UPDATE)"
+          },
+          "old_values": {
+            "type": ["object", "null"],
+            "additionalProperties": true,
+            "description": "Valores previos al cambio (nulo en INSERT, con datos personales enmascarados)"
+          },
+          "new_values": {
+            "type": ["object", "null"],
+            "additionalProperties": true,
+            "description": "Valores posteriores al cambio (nulo en DELETE, con datos personales enmascarados)"
+          }
+        }
+      }
+    }
+  }
+}

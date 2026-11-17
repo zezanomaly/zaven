@@ -1,0 +1,24 @@
+[project]
+name = "zaven"
+version = "1.0.0"
+requires-python = ">=3.12"
+
+[tool.pyrefly]
+search-path = ["backend/api", "."]
+
+[tool.pyright]
+include = ["backend", "tests"]
+extraPaths = ["backend/api"]
+
+[tool.mypy]
+mypy_path = "backend/api"
+ignore_missing_imports = true
+check_untyped_defs = false
+
+[tool.pytest.ini_options]
+pythonpath = ["backend/api", "."]
+testpaths = ["tests"]
+
+[tool.ruff]
+src = ["backend/api", "tests"]
+

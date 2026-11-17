@@ -1,0 +1,377 @@
+---
+import type { HowItWorksSectionPayload } from '../../types/storefront';
+import '../../styles/components/theme-background-layers.css';
+
+interface Props {
+  howItWorksPayload?: HowItWorksSectionPayload;
+}
+
+const { howItWorksPayload } = Astro.props;
+
+// Fondos diferenciados por tema (Light / Dark) (033)
+const rawBgLight = howItWorksPayload?.background_image_light;
+const bgLight = typeof rawBgLight === 'string' && rawBgLight.trim()
+  ? rawBgLight.trim()
+  : (typeof rawBgLight === 'object' && rawBgLight !== null ? (rawBgLight.url || rawBgLight.public_url || null) : null);
+
+const rawBgDark = howItWorksPayload?.background_image_dark;
+const bgDark = typeof rawBgDark === 'string' && rawBgDark.trim()
+  ? rawBgDark.trim()
+  : (typeof rawBgDark === 'object' && rawBgDark !== null ? (rawBgDark.url || rawBgDark.public_url || null) : null);
+
+const DEFAULT_STEPS = [
+  {
+    number: '01',
+    title: 'Elige tu lienzo textil',
+    description: 'Explora las obras del drop activo, consulta la tabla de medidas y selecciona tu talla antes de que se agote el tiraje numerado.',
+  },
+  {
+    number: '02',
+    title: 'Confirma vía WhatsApp',
+    description: 'Un asesor valida tu selección, resuelve inquietudes de entalle y asegura tu número de serie exclusivo sin pasarelas confusas.',
+  },
+  {
+    number: '03',
+    title: 'Recibe tu pieza numerada',
+    description: 'Tu camiseta llega empacada en caja coleccionable con certificado de autenticidad firmado y sello de confección ética en Colombia.',
+  },
+];
+
+const badge = howItWorksPayload?.badge !== undefined ? howItWorksPayload.badge : 'Proceso transparente';
+const title = howItWorksPayload?.title || 'Cómo funciona la compra de autor';
+const subtitle = howItWorksPayload?.subtitle !== undefined
+  ? howItWorksPayload.subtitle
+  : 'Sin intermediarios opacos ni carritos impersonales. Tres pasos directos desde nuestro taller hasta tus manos.';
+
+const steps = howItWorksPayload?.steps && howItWorksPayload.steps.length === 3
+  ? howItWorksPayload.steps.map((step, idx) => ({
+      number: ['01', '02', '03'][idx],
+      title: step.title,
+      description: step.description,
+    }))
+  : DEFAULT_STEPS;
+---
+
+<section
+  id="como-funciona-showcase"
+  class="cinematic-track how-it-works-track"
+  data-cinematic-scene="how-it-works"
+  data-scroll-track="true"
+  data-glow="#DFFF00"
+  role="region"
+  aria-label="Cómo funciona el proceso de compra ZAVEN"
+>
+  <div class="cinematic-sticky-frame how-it-works-sticky-frame" data-sticky-frame="true">
+    <!-- Capas de fondo adaptativas por tema (033) -->
+    <div
+      class="theme-bg-layer theme-bg-layer--light"
+      style={bgLight ? `background-image: url('${bgLight}');` : undefined}
+      aria-hidden="true"
+    ></div>
+    <div
+      class="theme-bg-layer theme-bg-layer--dark"
+      style={bgDark ? `background-image: url('${bgDark}');` : undefined}
+      aria-hidden="true"
+    ></div>
+    <div class="theme-bg-scrim" aria-hidden="true"></div>
+
+    <div class="how-it-works-container how-it-works-content">
+      <div class="how-header">
+        {badge && <span class="how-badge">{badge}</span>}
+        <h2 id="how-heading" class="how-title">
+          {title}
+        </h2>
+        {subtitle && <p class="how-subtitle">{subtitle}</p>}
+      </div>
+
+      <div class="how-grid how-timeline" id="how-grid">
+        <!-- Línea Central Continua de 2px (FR-008, FR-025) -->
+        <div class="how-it-works-line-container" id="line-container">
+          <div class="how-it-works-line-base"></div>
+          <div class="how-it-works-line-active" id="active-line"></div>
+          <div class="line-glow-cap" id="glow-cap"></div>
+        </div>
+
+        {steps.map((step, index) => {
+          const stepNum = (index + 1) as 1 | 2 | 3;
+          return (
+            <article
+              class={`how-card how-it-works-step step-alignment-${stepNum % 2 === 1 ? 'left' : 'right'}`}
+              data-step={stepNum}
+              id={`step-${stepNum}`}
+            >
+              <div class="step-badge-wrapper">
+                <span class="step-number-badge">{step.number}</span>
+              </div>
+              <h3 class="step-card-title">{step.title}</h3>
+              <p class="step-card-desc">{step.description}</p>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* ==========================================================================
+     Pista y Marco Sticky de Cómo Funciona (FR-008, FR-017)
+     Track: 100dvh + 110dvh = 210dvh
+     ========================================================================== */
+  .how-it-works-track {
+    height: calc(100vh + 110vh);
+    height: calc(100dvh + 110dvh);
+    background-color: var(--color-canvas-base);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .how-it-works-sticky-frame {
+    z-index: var(--z-layer-1-howitworks, 13);
+    padding: 0 24px;
+    background-color: var(--color-canvas-base);
+  }
+
+  .how-it-works-container {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+    will-change: transform, opacity;
+  }
+
+  .how-header {
+    max-width: 680px;
+    margin: 0 auto clamp(16px, 2.5vh, 28px) auto;
+    text-align: center;
+  }
+
+  .how-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--primitive-graphite);
+    color: var(--color-action);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border-radius: 4px;
+    margin-bottom: clamp(6px, 1vh, 10px);
+    line-height: 14px;
+  }
+
+  .how-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: clamp(24px, 2.8vw, 34px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    color: var(--color-text-primary);
+    margin: 0 0 clamp(6px, 1vh, 12px) 0;
+    text-wrap: balance;
+  }
+
+  .how-subtitle {
+    font-size: clamp(13px, 1.2vw, 15px);
+    line-height: 1.45;
+    color: var(--color-text-secondary);
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  /* ==========================================================================
+     Línea Central Continua de 2px Centrada al 50% (FR-008, FR-025)
+     Delimitada estrictamente entre el inicio del Paso 01 y el fin del Paso 03
+     ========================================================================== */
+  .how-it-works-line-container {
+    position: absolute;
+    top: 24px;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 2px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .how-it-works-line-base {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--color-border-divider);
+    border-radius: 1px;
+  }
+
+  .how-it-works-line-active {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0%;
+    max-height: 100%;
+    background-color: var(--color-action);
+    border-radius: 1px;
+    transition: height 60ms linear;
+    will-change: height;
+  }
+
+  .line-glow-cap {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 9999px;
+    background-color: var(--color-focus);
+    box-shadow: 0 0 12px 2px var(--color-focus);
+    opacity: 0;
+    transition: opacity var(--duration-glow-culmination, 200ms) var(--ease-fast, ease-out);
+    pointer-events: none;
+  }
+
+  /* ==========================================================================
+     Línea de Tiempo y Alternancia Horizontal de Pasos (FR-009)
+     ========================================================================== */
+  .how-timeline {
+    position: relative;
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(14px, 1.8vh, 22px);
+    z-index: 2;
+  }
+
+  .how-card {
+    position: relative;
+    width: calc(50% - 24px);
+    box-sizing: border-box;
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 8px;
+    padding: clamp(12px, 1.6vh, 18px) clamp(16px, 1.8vw, 22px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    will-change: transform, opacity;
+    transition: border-color 200ms ease, box-shadow 250ms ease;
+    z-index: 2;
+  }
+
+  /* Alternancia: Pasos impares entran desde la izquierda (-40px), paso par desde la derecha (40px) */
+  .step-alignment-left {
+    margin-right: auto;
+    align-self: flex-start;
+    transform: translateX(-40px);
+    opacity: 0;
+  }
+
+  .step-alignment-right {
+    margin-left: auto;
+    align-self: flex-end;
+    transform: translateX(40px);
+    opacity: 0;
+  }
+
+  .step-badge-wrapper {
+    margin-bottom: clamp(8px, 1.2vh, 14px);
+  }
+
+  .step-number-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--primitive-graphite);
+    color: var(--color-action);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 18px;
+    transition: transform 200ms var(--ease-interaction), border-color 200ms ease;
+  }
+
+  .step-card-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: clamp(15px, 1.4vw, 17px);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--color-text-primary);
+    margin: 0 0 4px 0;
+    text-wrap: balance;
+  }
+
+  .step-card-desc {
+    font-size: clamp(12.5px, 1.1vw, 13.5px);
+    line-height: 1.4;
+    color: var(--color-text-secondary);
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  /* Orquestación determinista por scroll: gestionada en tiempo real vía raf-fallback / timeline-calculator */
+
+  /* ==========================================================================
+     Adaptación Responsive (FR-016, FR-026)
+     ========================================================================== */
+  @media (max-width: 900px) {
+    .how-it-works-line-container {
+      left: 18px;
+      transform: none;
+      top: 16px;
+      bottom: 16px;
+    }
+
+    .line-glow-cap {
+      left: 1px;
+      transform: translateX(-50%);
+    }
+
+    .how-timeline {
+      gap: 16px;
+    }
+
+    .how-card {
+      width: calc(100% - 44px) !important;
+      margin-left: 44px !important;
+      margin-right: 0 !important;
+      align-self: flex-start !important;
+    }
+
+    .step-alignment-left,
+    .step-alignment-right {
+      transform: none !important;
+      opacity: 1 !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .how-card {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+      animation: none !important;
+    }
+
+    .how-it-works-line-active {
+      height: 100% !important;
+      transition: none !important;
+      animation: none !important;
+    }
+
+    .how-it-works-content {
+      opacity: 1 !important;
+      transform: none !important;
+      animation: none !important;
+    }
+  }
+</style>

@@ -1,0 +1,221 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Admin Storefront CMS API
+  version: 1.0.0
+  description: >
+    API administrativa para gestión de contenidos dinámicos del Storefront de ZAVEN.
+    Permite administrar logotipos (Dark y Light) y contenidos de las 8 secciones de la página de inicio,
+    con flujo desacoplado de Borrador / Publicado, control de concurrencia optimista y auditoría inmutable.
+servers:
+  - url: /admin/v1/storefront
+    description: Enrutador administrativo del Storefront
+
+paths:
+  /:
+    get:
+      summary: Obtener todas las secciones del Storefront con estados
+      description: Retorna el estado completo de todas las secciones (borrador, publicado, revision_id y bandera de cambios pendientes).
+      operationId: getStorefrontOverview
+      responses:
+        '200':
+          description: Resumen completo obtenido exitosamente.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  has_pending_changes:
+                    type: boolean
+                  sections:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StorefrontSectionOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /sections/{section_key}:
+    get:
+      summary: Obtener una sección específica
+      operationId: getStorefrontSection
+      parameters:
+        - name: section_key
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [branding, hero, tagline, benefits, how_it_works, drop_gallery, social_proof, faq, final_cta]
+      responses:
+        '200':
+          description: Sección obtenida exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorefrontSectionOut'
+        '404':
+          description: Sección no encontrada.
+
+  /sections/{section_key}/draft:
+    put:
+      summary: Guardar borrador de una sección
+      description: Persiste modificaciones en el borrador de la sección sin impactar la versión publicada en producción.
+      operationId: updateSectionDraft
+      parameters:
+        - name: section_key
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [branding, hero, tagline, benefits, how_it_works, drop_gallery, social_proof, faq, final_cta]
+        - name: If-Match
+          in: header
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Token de revisión para prevención de concurrencia optimista.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorefrontDraftUpdateIn'
+      responses:
+        '200':
+          description: Borrador actualizado exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorefrontSectionOut'
+        '409':
+          description: Conflicto de concurrencia (versión desactualizada).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Formato o longitud de campos inválido.
+
+  /publish:
+    post:
+      summary: Publicar cambios pendientes
+      description: Valida la completitud de campos obligatorios y promueve el borrador al estado publicado activo en producción.
+      operationId: publishStorefrontChanges
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                section_key:
+                  type: string
+                  nullable: true
+                  description: Clave de sección específica a publicar, o null para publicar todo el borrador pendiente.
+      responses:
+        '200':
+          description: Cambios publicados exitosamente en el Storefront público.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  published_at:
+                    type: string
+                    format: date-time
+                  published_by:
+                    type: string
+                  sections_published:
+                    type: array
+                    items:
+                      type: string
+        '422':
+          description: Bloqueado por campos requeridos incompletos en el borrador.
+
+  /draft/discard:
+    post:
+      summary: Descartar borrador y revertir a publicado
+      description: Pone a cero las modificaciones no publicadas y restablece el borrador a la versión actualmente publicada.
+      operationId: discardStorefrontDraft
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                section_key:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: Borrador restablecido a la versión publicada activa.
+
+components:
+  responses:
+    Unauthorized:
+      description: No autenticado o sesión expirada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
+  schemas:
+    StorefrontSectionOut:
+      type: object
+      required:
+        - section_key
+        - draft_payload
+        - published_payload
+        - has_pending_draft
+        - revision_id
+        - updated_at
+        - updated_by
+      properties:
+        section_key:
+          type: string
+        draft_payload:
+          type: object
+        published_payload:
+          type: object
+        has_pending_draft:
+          type: boolean
+        revision_id:
+          type: string
+          format: uuid
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        published_by:
+          type: string
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+        updated_by:
+          type: string
+
+    StorefrontDraftUpdateIn:
+      type: object
+      required:
+        - payload
+      properties:
+        revision_id:
+          type: string
+          format: uuid
+          nullable: true
+        payload:
+          type: object
+
+    ApiError:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        request_id:
+          type: string

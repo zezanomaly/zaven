@@ -1,0 +1,103 @@
+# =============================================================================
+# ZAVEN · docker-compose.yml (Base / Producción)
+#
+# Configuración endurecida para entornos de producción:
+# - PostgreSQL 16 con secrets para contraseñas de roles y persistencia en pgdata.
+# - API FastAPI con usuario sin privilegios (uid 10001) y secretos en /run/secrets/.
+# - Red aislada y verificación de salud (healthchecks).
+# =============================================================================
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zaven_owner
+      POSTGRES_DB: zaven
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker-entrypoint-initdb.d/00_roles.sh:/docker-entrypoint-initdb.d/00_roles.sh:ro
+      - ./backend/db:/opt/zaven/db:ro
+      - ./backend/scripts:/opt/zaven/scripts:ro
+    secrets:
+      - source: db_owner_password
+        mode: 0400
+      - source: api_public_password
+        mode: 0400
+      - source: api_admin_password
+        mode: 0400
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zaven_owner -d zaven"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - zaven-network
+
+  api:
+    build:
+      context: ./backend/api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ZAVEN_ENV: prod
+      ZAVEN_DB_HOST: db
+      ZAVEN_DB_PORT: "5432"
+      ZAVEN_DB_NAME: zaven
+      ZAVEN_CONSENT_POLICY_VERSION: ${ZAVEN_CONSENT_POLICY_VERSION:-politica-v1}
+      ZAVEN_FRONTEND_BASE_URL: ${ZAVEN_FRONTEND_BASE_URL:-https://zaven.co}
+      ZAVEN_CORS_ORIGINS: ${ZAVEN_CORS_ORIGINS:-["https://zaven.co"]}
+      ZAVEN_MAIL_BACKEND: ${ZAVEN_MAIL_BACKEND_PROD:-smtp}
+      ZAVEN_MAIL_FROM: ${ZAVEN_MAIL_FROM:-ZAVEN <no-reply@zaven.co>}
+      ZAVEN_SMTP_HOST: ${ZAVEN_SMTP_HOST:-smtp.example.com}
+      ZAVEN_SMTP_PORT: ${ZAVEN_SMTP_PORT:-587}
+      ZAVEN_SMTP_USER: ${ZAVEN_SMTP_USER:-}
+      ZAVEN_SMTP_PASSWORD: ${ZAVEN_SMTP_PASSWORD:-}
+      ZAVEN_TRUST_FORWARDED_FOR: ${ZAVEN_TRUST_FORWARDED_FOR:-false}
+      ZAVEN_TRUSTED_PROXIES: ${ZAVEN_TRUSTED_PROXIES:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+    secrets:
+      - source: api_public_password
+        mode: 0444
+      - source: api_admin_password
+        mode: 0444
+      - source: admin_api_keys
+        mode: 0444
+      - source: cloudinary_api_secret
+        mode: 0400
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - zaven-network
+
+volumes:
+  pgdata:
+
+networks:
+  zaven-network:
+    driver: bridge
+
+secrets:
+  db_owner_password:
+    file: ./secrets/db_owner_password
+  api_public_password:
+    file: ./secrets/api_public_password
+  api_admin_password:
+    file: ./secrets/api_admin_password
+  admin_api_keys:
+    file: ./secrets/admin_api_keys
+  cloudinary_api_secret:
+    file: ./secrets/cloudinary_api_secret

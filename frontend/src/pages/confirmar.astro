@@ -1,0 +1,219 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+---
+
+<PublicLayout
+  title="Confirmación de Suscripción | ZAVEN"
+  description="Verifica tu suscripción para recibir notificaciones de acceso anticipado a los próximos lanzamientos de ZAVEN."
+  noindex={true}
+>
+  <main id="main-content" class="confirm-page">
+    <div class="confirm-card" id="confirm-card">
+      <div id="state-loading" class="state-block">
+        <div class="spinner" aria-hidden="true"></div>
+        <h1 class="state-title">Verificando suscripción</h1>
+        <p class="state-text">Estamos confirmando tu enlace de acceso anticipado. Un momento por favor...</p>
+      </div>
+
+      <div id="state-success" class="state-block" style="display: none;">
+        <div class="state-icon success-icon" aria-hidden="true">✓</div>
+        <h1 class="state-title">¡Suscripción confirmada!</h1>
+        <p class="state-text" id="success-message">
+          Ya haces parte de la lista prioritaria de ZAVEN. Recibirás una notificación directa cuando nuestro próximo drop de unidades limitadas esté disponible.
+        </p>
+        <div class="actions">
+          <a href="/colecciones" class="btn btn-primary">Explorar Colecciones</a>
+          <a href="/" class="btn btn-secondary">Ir al Inicio</a>
+        </div>
+      </div>
+
+      <div id="state-error" class="state-block" style="display: none;">
+        <div class="state-icon error-icon" aria-hidden="true">✕</div>
+        <h1 class="state-title">Enlace no válido o expirado</h1>
+        <p class="state-text" id="error-message">
+          El enlace de confirmación no es válido o ha expirado (recuerda que tiene una validez de 24 horas). Por favor regístrate nuevamente en nuestro sitio.
+        </p>
+        <div class="actions">
+          <a href="/" class="btn btn-primary">Volver al Inicio</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</PublicLayout>
+
+<script>
+  import { publicApi } from '../lib/public-api';
+
+  async function processConfirmation() {
+    const loadingState = document.getElementById('state-loading');
+    const successState = document.getElementById('state-success');
+    const errorState = document.getElementById('state-error');
+    const errorMessage = document.getElementById('error-message');
+    const successMessage = document.getElementById('success-message');
+
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+
+    if (!token) {
+      if (loadingState) loadingState.style.display = 'none';
+      if (errorState) errorState.style.display = 'block';
+      if (errorMessage) errorMessage.textContent = 'No se proporcionó un token de verificación en el enlace. Revisa el correo que recibiste o suscríbete nuevamente.';
+      return;
+    }
+
+    try {
+      const response = await publicApi.confirmLead(token);
+      if (loadingState) loadingState.style.display = 'none';
+      if (successState) successState.style.display = 'block';
+      if (successMessage && response.message) {
+        successMessage.textContent = response.message;
+      }
+    } catch (err: any) {
+      if (loadingState) loadingState.style.display = 'none';
+      if (errorState) errorState.style.display = 'block';
+      if (errorMessage) {
+        errorMessage.textContent = err.message || 'El enlace de confirmación no es válido o ha expirado. Por favor solicita uno nuevo registrando tu correo en el inicio.';
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', processConfirmation);
+  } else {
+    processConfirmation();
+  }
+</script>
+
+<style>
+  .confirm-page {
+    min-height: calc(100vh - 160px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-8, 32px) var(--space-4, 16px);
+    background-color: var(--color-canvas-base);
+    color: var(--color-text-primary);
+    transition: background-color var(--transition-fast, 150ms ease), color var(--transition-fast, 150ms ease);
+  }
+
+  .confirm-card {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg, 12px);
+    padding: var(--space-8, 32px) var(--space-6, 24px);
+    max-width: 520px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  }
+
+  .state-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto var(--space-6, 24px) auto;
+    font-size: 2rem;
+    font-weight: 800;
+  }
+
+  .success-icon {
+    background-color: var(--color-success-bg);
+    color: var(--color-success);
+    border: 2px solid var(--color-success);
+  }
+
+  .error-icon {
+    background-color: var(--color-error-bg);
+    color: var(--color-error);
+    border: 2px solid var(--color-error);
+  }
+
+  .spinner {
+    width: 48px;
+    height: 48px;
+    border: 4px solid var(--color-border-subtle);
+    border-top-color: var(--color-action);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto var(--space-6, 24px) auto;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .state-title {
+    font-size: var(--font-size-2xl, 1.5rem);
+    font-weight: 800;
+    margin: 0 0 var(--space-4, 16px) 0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-primary);
+  }
+
+  .state-text {
+    font-size: var(--font-size-base, 1rem);
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0 0 var(--space-8, 32px) 0;
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 12px);
+  }
+
+  @media (min-width: 480px) {
+    .actions {
+      flex-direction: row;
+      justify-content: center;
+    }
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--min-touch-target, 44px);
+    padding: 0 var(--space-6, 24px);
+    font-size: var(--font-size-sm, 0.875rem);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: var(--radius-md, 6px);
+    text-decoration: none;
+    transition: background-color var(--transition-fast, 150ms ease), transform 0.1s ease;
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .btn-primary {
+    background-color: var(--color-action);
+    color: var(--color-on-action);
+    border: 1px solid var(--color-on-action);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-action-hover);
+  }
+
+  .btn-secondary {
+    background-color: var(--color-action-secondary-bg, transparent);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-action-secondary-border);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--color-field-border-focus);
+    background-color: var(--color-action-secondary-hover);
+  }
+</style>

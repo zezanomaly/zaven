@@ -1,0 +1,107 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ZAVEN Admin API - Size Charts Contract",
+    "version": "1.0.0",
+    "description": "Contrato OpenAPI para el listado y consulta de guías de tallas en el catálogo administrativo."
+  },
+  "paths": {
+    "/admin/v1/size-charts": {
+      "get": {
+        "tags": ["Admin · Catálogo"],
+        "summary": "List Size Charts",
+        "description": "Recupera todas las guías de tallas registradas en la base de datos con sus medidas por talla ordenadas por sort_order.",
+        "operationId": "list_size_charts_admin_v1_size_charts_get",
+        "responses": {
+          "200": {
+            "description": "Listado de guías de tallas recuperado exitosamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminSizeChartOut"
+                  },
+                  "title": "Response List Size Charts Admin V1 Size Charts Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión no autenticada o token inválido."
+          },
+          "403": {
+            "description": "Permisos insuficientes (requiere rol de administrador)."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "MeasurementOut": {
+        "type": "object",
+        "required": ["size_code", "width_cm", "length_cm"],
+        "properties": {
+          "size_code": {
+            "type": "string",
+            "title": "Size Code",
+            "description": "Código de la talla (ej. XS, S, M, L, XL, XXL)."
+          },
+          "width_cm": {
+            "type": "number",
+            "title": "Width Cm",
+            "description": "Ancho de pecho o torso en centímetros planos."
+          },
+          "length_cm": {
+            "type": "number",
+            "title": "Length Cm",
+            "description": "Largo vertical de la prenda en centímetros."
+          }
+        },
+        "title": "MeasurementOut"
+      },
+      "AdminSizeChartOut": {
+        "type": "object",
+        "required": ["id", "name", "measurements"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Identificador numérico de la guía de tallas."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Nombre de la guía de tallas."
+          },
+          "tolerance_cm": {
+            "anyOf": [
+              { "type": "number" },
+              { "type": "null" }
+            ],
+            "title": "Tolerance Cm",
+            "description": "Margen de tolerancia admisible en confección (cm)."
+          },
+          "notes": {
+            "anyOf": [
+              { "type": "string" },
+              { "type": "null" }
+            ],
+            "title": "Notes",
+            "description": "Notas o recomendaciones de patronaje."
+          },
+          "measurements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeasurementOut"
+            },
+            "title": "Measurements",
+            "description": "Conjunto de medidas ordenadas por escala de tallas."
+          }
+        },
+        "title": "AdminSizeChartOut"
+      }
+    }
+  }
+}

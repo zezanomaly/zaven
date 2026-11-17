@@ -1,0 +1,629 @@
+---
+import CloudinaryImage from "../common/CloudinaryImage.astro";
+import type { HeroSectionPayload } from "../../types/storefront";
+import "../../styles/components/hero.css";
+
+interface Props {
+  hero?: HeroSectionPayload;
+  coverImage?: string;
+  coverAlt?: string;
+}
+
+const {
+  hero,
+  coverImage = hero?.cover_image?.public_url || hero?.cover_image?.url || "/assets/prototipo_zaven.jpeg",
+  coverAlt = hero?.cover_image?.alt_text || "Camiseta de autor ZAVEN con ilustración exclusiva en serigrafía",
+} = Astro.props;
+
+// Portadas diferenciadas por tema (Light / Dark) con fallback canónico (033)
+const rawCoverLight = hero?.cover_image_light;
+const coverLight = typeof rawCoverLight === "string" && rawCoverLight.trim()
+  ? rawCoverLight.trim()
+  : (typeof rawCoverLight === "object" && rawCoverLight !== null ? (rawCoverLight.url || rawCoverLight.public_url || coverImage) : coverImage);
+const coverAltLight = (typeof rawCoverLight === "object" && rawCoverLight !== null && rawCoverLight.alt_text) ? rawCoverLight.alt_text : coverAlt;
+
+const rawCoverDark = hero?.cover_image_dark;
+const coverDark = typeof rawCoverDark === "string" && rawCoverDark.trim()
+  ? rawCoverDark.trim()
+  : (typeof rawCoverDark === "object" && rawCoverDark !== null ? (rawCoverDark.url || rawCoverDark.public_url || coverImage) : coverImage);
+const coverAltDark = (typeof rawCoverDark === "object" && rawCoverDark !== null && rawCoverDark.alt_text) ? rawCoverDark.alt_text : coverAlt;
+
+const badge = hero?.badge || "Drop Inaugural · Edición Limitada";
+const title = hero?.title || "Viste arte gráfico de autor sin uniformarte";
+const lead = hero?.lead || "Prendas de corte exclusivo en algodón de alto gramaje con ilustraciones originales en serigrafía. Confeccionadas éticamente en Colombia en tirajes estrictamente limitados.";
+const ctaText = hero?.cta_text || "EXPLORAR PIEZAS";
+const ctaDestination = hero?.cta_destination || "#drop-activo";
+const proofStripText = hero?.proof_strip_text || "100 unidades numeradas por referencia";
+
+// Fondos diferenciados por tema (Light / Dark) con fallbacks garantizados (032)
+const defaultBgLight = "/images/hero/hero-bg-default-light.webp";
+const defaultBgDark = "/images/hero/hero-bg-default-dark.webp";
+
+const rawBgLight = hero?.background_image_light;
+const bgLight = typeof rawBgLight === "string" && rawBgLight.trim()
+  ? rawBgLight.trim()
+  : (typeof rawBgLight === "object" && rawBgLight !== null ? (rawBgLight.url || rawBgLight.public_url || defaultBgLight) : defaultBgLight);
+
+const rawBgDark = hero?.background_image_dark;
+const bgDark = typeof rawBgDark === "string" && rawBgDark.trim()
+  ? rawBgDark.trim()
+  : (typeof rawBgDark === "object" && rawBgDark !== null ? (rawBgDark.url || rawBgDark.public_url || defaultBgDark) : defaultBgDark);
+---
+
+<section
+  id="hero-cinematic"
+  class="cinematic-track hero-cinematic-track"
+  data-cinematic-scene="hero"
+  data-scroll-track="true"
+  data-glow="#DFFF00"
+  role="region"
+  aria-label="Apertura cinemática ZAVEN"
+>
+  <div class="cinematic-sticky-frame hero-sticky-frame" data-sticky-frame="true">
+    <!-- Capas de fondo adaptativas por tema (US3) con cascada de fallback resiliente -->
+    <div
+      class="hero__bg-layer hero__bg-layer--light"
+      style={`background-image: ${bgLight && bgLight !== defaultBgLight ? `url('${bgLight}'), ` : ''}url('${defaultBgLight}');`}
+      aria-hidden="true"
+    ></div>
+    <div
+      class="hero__bg-layer hero__bg-layer--dark"
+      style={`background-image: ${bgDark && bgDark !== defaultBgDark ? `url('${bgDark}'), ` : ''}url('${defaultBgDark}');`}
+      aria-hidden="true"
+    ></div>
+    <div class="hero__scrim-overlay" aria-hidden="true"></div>
+
+    <div class="hero-container hero-cinematic-content">
+      <div class="hero-content">
+        <div class="hero-badge-wrapper hero-stagger-item" data-stagger-index="0">
+          <span class="hero-badge">{badge}</span>
+        </div>
+
+        <h1 id="hero-title" class="hero-title hero-stagger-item" data-stagger-index="1">
+          {title}
+        </h1>
+
+        <p class="hero-lead hero-stagger-item" data-stagger-index="2">
+          {lead}
+        </p>
+
+        <div class="hero-actions hero-stagger-item" data-stagger-index="3">
+          <a
+            href={ctaDestination}
+            class="btn-hero-primary"
+            id="hero-cta-btn"
+            data-track-cta="hero"
+            aria-label="Explorar colección - Explorar piezas del drop activo"
+          >
+            <span>{ctaText}</span>
+            <span class="visually-hidden">Explorar colección</span>
+            <!-- Phosphor Icon: ArrowDown (estilo geométrico sobrio) -->
+            <svg
+              class="hero-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 256 256"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                d="M205.66,149.66l-72,72a8,8,0,0,1-11.32,0l-72-72a8,8,0,0,1,11.32-11.32L120,196.69V40a8,8,0,0,1,16,0V196.69l58.34-58.35a8,8,0,0,1,11.32,11.32Z"
+              ></path>
+            </svg>
+          </a>
+        </div>
+
+        <div class="hero-proof-strip hero-stagger-item" data-stagger-index="4">
+          <div class="proof-indicator">
+            <span class="proof-dot" aria-hidden="true"></span>
+            <span class="proof-text">{proofStripText}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-media">
+        <div class="image-frame hero-parallax-image" id="hero-image-frame">
+          <div class="hero-cover-layer hero-cover-layer--light">
+            <CloudinaryImage
+              src={coverLight}
+              alt={coverAltLight}
+              aspectRatio="4/5"
+              width={640}
+              height={800}
+              priority={true}
+              class="hero-image"
+            />
+          </div>
+          <div class="hero-cover-layer hero-cover-layer--dark">
+            <CloudinaryImage
+              src={coverDark}
+              alt={coverAltDark}
+              aspectRatio="4/5"
+              width={640}
+              height={800}
+              priority={true}
+              class="hero-image"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* ==========================================================================
+     Pista y Marco Sticky del Hero (FR-002, FR-017)
+     Track: 100dvh + 40dvh = 140dvh
+     ========================================================================== */
+  .hero-cinematic-track {
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: auto;
+    margin: 0;
+    margin-bottom: 0;
+    border-bottom: none;
+    background-color: var(--color-canvas-base);
+  }
+
+  .hero-sticky-frame {
+    z-index: var(--z-layer-1-hero, 10);
+    padding: 0 24px;
+    background-color: var(--surface-base, var(--color-canvas-base));
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Capas de fondo diferenciadas por tema (032) */
+  .hero__bg-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    pointer-events: none;
+    z-index: 0;
+    transition: opacity 300ms ease;
+    will-change: opacity;
+  }
+
+  /* Conmutación determinista de tema */
+  :global(html[data-theme="light"]) .hero__bg-layer--light {
+    opacity: 1;
+  }
+  :global(html[data-theme="light"]) .hero__bg-layer--dark {
+    opacity: 0;
+  }
+
+  :global(html[data-theme="dark"]) .hero__bg-layer--dark {
+    opacity: 1;
+  }
+  :global(html[data-theme="dark"]) .hero__bg-layer--light {
+    opacity: 0;
+  }
+
+  /* Capa Scrim para WCAG AA Contrast (>= 4.5:1) */
+  .hero__scrim-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.25) 0%,
+      rgba(0, 0, 0, 0.45) 50%,
+      rgba(0, 0, 0, 0.70) 100%
+    );
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  :global(html[data-theme="light"]) .hero__scrim-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.35) 0%,
+      rgba(255, 255, 255, 0.55) 50%,
+      rgba(255, 255, 255, 0.80) 100%
+    );
+  }
+
+  .hero-cinematic-content {
+    position: relative;
+    z-index: 2;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__bg-layer {
+      transition: none !important;
+    }
+  }
+
+  .hero-container {
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 32px;
+    align-items: center;
+    box-sizing: border-box;
+    will-change: transform, opacity;
+  }
+
+  /* ==========================================================================
+     CSS Scroll-driven Animation (Capa Progresiva Moderna FR-031)
+     ========================================================================== */
+  @supports (animation-timeline: scroll()) {
+    :global(.has-css-scroll-timeline) #hero-cinematic .hero-cinematic-content {
+      animation: hero-crane-exit linear both;
+      animation-timeline: scroll(root);
+      animation-range: 10dvh 40dvh;
+    }
+
+    @keyframes hero-crane-exit {
+      0% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(0.92);
+      }
+    }
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 3;
+    max-width: 680px;
+    pointer-events: auto;
+  }
+
+  .hero-badge-wrapper {
+    margin-bottom: 16px;
+  }
+
+  /* Badge de prueba: radio 4px, texto 12px uppercase */
+  .hero-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--primitive-graphite);
+    color: var(--color-action);
+    font-family: var(--font-family-headings, "Montserrat", sans-serif);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border-radius: 4px;
+    line-height: 16px;
+  }
+
+  /* Titular B5: Gradiente institucional de texto sobre fondos planos */
+  .hero-title {
+    max-width: 680px;
+    font-family: var(--font-family-headings, "Montserrat", sans-serif);
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 16px 0;
+    text-wrap: balance;
+    background: linear-gradient(90deg, var(--color-text-primary) 0%, var(--color-text-secondary) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Subtítulo: texto 18px / 28px */
+  .hero-lead {
+    max-width: 680px;
+    font-size: 18px;
+    line-height: 28px;
+    color: var(--color-text-secondary);
+    margin: 0 0 32px 0;
+    text-wrap: pretty;
+  }
+
+  /* Botón CTA Primario (FR-022, FR-030) */
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    position: relative;
+    z-index: 4;
+    pointer-events: auto;
+  }
+
+  .btn-hero-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 12px 24px;
+    background-color: var(--color-action);
+    color: var(--color-on-action);
+    border: 1px solid var(--color-on-action);
+    font-family: var(--font-family-headings, "Montserrat", sans-serif);
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    border-radius: 4px;
+    transition:
+      background-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-hero-primary:hover {
+    background-color: var(--color-action-hover);
+    transform: translateY(-2px);
+  }
+
+  .btn-hero-primary:active {
+    background-color: var(--color-action-pressed);
+    transform: scale(0.98);
+  }
+
+  .btn-hero-primary:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .hero-icon {
+    flex-shrink: 0;
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-hero-primary:hover .hero-icon {
+    transform: translateY(2px);
+  }
+
+  .hero-proof-strip {
+    display: flex;
+    align-items: center;
+  }
+
+  .proof-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-text-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .proof-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background-color: var(--color-action);
+    border: 1px solid var(--color-on-action);
+    display: inline-block;
+  }
+
+  .hero-media {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  @media (min-width: 901px) {
+    .hero-media {
+      margin-left: -32px;
+    }
+  }
+
+  /* Coreografía de Entrada Escalonada: 1050ms total (SC-006, FR-002) */
+  @keyframes heroFadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .hero-stagger-item {
+    opacity: 0;
+    animation: heroFadeUp 600ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .hero-stagger-item[data-stagger-index="0"] {
+    animation-delay: 0ms;
+    animation-duration: 600ms;
+  }
+  .hero-stagger-item[data-stagger-index="1"] {
+    animation-delay: 150ms;
+    animation-duration: 700ms;
+  }
+  .hero-stagger-item[data-stagger-index="2"] {
+    animation-delay: 300ms;
+    animation-duration: 600ms;
+  }
+  .hero-stagger-item[data-stagger-index="3"] {
+    animation-delay: 450ms;
+    animation-duration: 600ms;
+  }
+  .hero-stagger-item[data-stagger-index="4"] {
+    animation-delay: 600ms;
+    animation-duration: 450ms;
+  }
+
+  .image-frame {
+    position: relative;
+    width: 100%;
+    max-width: 580px;
+    aspect-ratio: 4/5;
+    border-radius: 0;
+    overflow: visible;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    will-change: transform;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .hero-image {
+    width: 100%;
+    height: 100%;
+    background-color: transparent;
+    overflow: visible;
+  }
+
+  .image-frame :global(img),
+  .hero-image :global(img),
+  .hero-image img,
+  .image-frame img {
+    width: 100%;
+    height: auto;
+    max-height: 720px;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* ==========================================================================
+     Adaptación Responsive (FR-016, FR-026)
+     ========================================================================== */
+  @media (max-width: 900px) {
+    .hero-container {
+      grid-template-columns: 1fr;
+      gap: 32px;
+      text-align: center;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 3;
+      max-width: 100%;
+      pointer-events: auto;
+    }
+
+    .hero-title {
+      font-size: 36px;
+      line-height: 40px;
+    }
+
+    .hero-break {
+      display: none;
+    }
+
+    .hero-actions {
+      justify-content: center;
+      position: relative;
+      z-index: 4;
+      pointer-events: auto;
+    }
+
+    .hero-proof-strip {
+      justify-content: center;
+    }
+
+    .hero-media {
+      position: relative;
+      z-index: 2;
+      max-width: 440px;
+      margin: 0 auto;
+      pointer-events: none;
+    }
+
+    .image-frame {
+      max-width: 440px;
+    }
+  }
+
+  @media ((hover: none) and (pointer: coarse)), (max-width: 1023px) {
+    .image-frame {
+      transform: none !important;
+      will-change: auto !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-stagger-item {
+      opacity: 1 !important;
+      transform: none !important;
+      animation: none !important;
+    }
+    .image-frame {
+      transform: none !important;
+      will-change: auto !important;
+    }
+    .btn-hero-primary,
+    .hero-icon {
+      transition: none !important;
+    }
+    .btn-hero-primary:hover {
+      transform: none !important;
+    }
+  }
+</style>
+
+<script>
+  import { trackHeroCtaClick } from '../../scripts/cinematic-scroll/telemetry';
+
+  function setupHeroCinematics() {
+    const ctaBtn = document.getElementById('hero-cta-btn');
+    const frame = document.getElementById('hero-image-frame');
+
+    // Despacho asíncrono de telemetría y smooth-scroll (FR-022)
+    if (ctaBtn) {
+      ctaBtn.addEventListener('click', (e) => {
+        const href = ctaBtn.getAttribute('href');
+        if (href && href.startsWith('#')) {
+          const target = document.querySelector(href);
+          if (target) {
+            e.preventDefault();
+            target.scrollIntoView({ behavior: 'smooth' });
+          }
+        }
+        trackHeroCtaClick();
+      });
+    }
+
+    // Parallax vertical del 15% exclusivamente en escritorio (>= 1024px) con puntero fino (FR-003)
+    if (frame) {
+      const PARALLAX_FACTOR = 0.15;
+      const isDesktopFinePointer = () => window.innerWidth >= 1024 && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+      window.addEventListener('scroll', () => {
+        if (!isDesktopFinePointer()) {
+          if (frame.style.transform) frame.style.transform = '';
+          return;
+        }
+
+        const scrollY = window.scrollY;
+        const track = document.getElementById('hero-cinematic');
+        const trackHeight = track ? track.offsetHeight : window.innerHeight * 1.4;
+
+        if (scrollY <= trackHeight) {
+          const offset = -(scrollY * PARALLAX_FACTOR);
+          frame.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0)`;
+        }
+      }, { passive: true });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupHeroCinematics);
+  } else {
+    setupHeroCinematics();
+  }
+</script>

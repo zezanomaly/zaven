@@ -1,0 +1,273 @@
+---
+// frontend/src/pages/admin/audit.astro
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminPageHeader from '../../components/admin/AdminPageHeader.astro';
+import AdminCard from '../../components/admin/AdminCard.astro';
+import AdminButton from '../../components/admin/AdminButton.astro';
+import AdminAlert from '../../components/admin/AdminAlert.astro';
+import AdminTable from '../../components/admin/AdminTable.astro';
+import AdminBadge from '../../components/admin/AdminBadge.astro';
+import ModalDialog from '../../components/ModalDialog.astro';
+---
+
+<AdminLayout title="Bitácora de Auditoría" activePath="/admin/audit">
+  <div class="audit-page">
+    <AdminPageHeader
+      title="BITÁCORA DE AUDITORÍA Y TRAZABILIDAD"
+      description="Historial cronológico inmutable de mutaciones en el sistema. Registro de solo lectura con enmascaramiento de datos personales."
+    >
+      <AdminBadge variant="neutral">Solo Lectura</AdminBadge>
+    </AdminPageHeader>
+
+    <!-- Filtros de Auditoría -->
+    <AdminCard class="filters-card">
+      <section class="filters-bar" aria-label="Filtros de bitácora">
+        <div class="filter-group">
+          <label for="filter-table" class="filter-label">Entidad / Tabla:</label>
+          <div class="select-wrapper">
+            <select id="filter-table" class="form-select" data-tooltip="Filtrar por tabla o entidad del sistema auditada">
+              <option value="">Todas las entidades</option>
+              <option value="collections">Colecciones (collections)</option>
+              <option value="products">Prendas (products)</option>
+              <option value="product_variants">Variantes (product_variants)</option>
+              <option value="inventory_movements">Movimientos (inventory_movements)</option>
+              <option value="leads">Interesados (leads)</option>
+              <option value="storefront_settings">Contenido Storefront (storefront_settings)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label for="filter-action" class="filter-label">Operación:</label>
+          <div class="select-wrapper">
+            <select id="filter-action" class="form-select" data-tooltip="Filtrar por tipo de operación auditada (INSERT, UPDATE, DELETE)">
+              <option value="">Todas las operaciones</option>
+              <option value="INSERT">INSERT (Creación)</option>
+              <option value="UPDATE">UPDATE (Modificación)</option>
+              <option value="DELETE">DELETE (Eliminación / Supresión)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-group search-group">
+          <label for="filter-actor" class="filter-label">Actor:</label>
+          <input
+            type="search"
+            id="filter-actor"
+            placeholder="Filtrar por actor..."
+            class="form-input"
+            data-tooltip="Filtrar eventos por correo o identificador de actor responsable"
+          />
+        </div>
+      </section>
+    </AdminCard>
+
+    <!-- Banner de Error -->
+    <AdminAlert id="audit-error" type="error" hidden={true}>
+      <span>Error al consultar los registros de auditoría.</span>
+      <AdminButton slot="action" id="btn-retry-audit" variant="secondary" size="sm" data-tooltip="Reintentar consulta de bitácora de auditoría">
+        Reintentar
+      </AdminButton>
+    </AdminAlert>
+
+    <!-- Tabla Cronológica de Auditoría -->
+    <AdminCard>
+      <AdminTable
+        id="table-audit"
+        ariaLabel="Registros de auditoría"
+        headers={[
+          { label: 'Fecha / Hora', sortKey: 'date' },
+          { label: 'Entidad Auditada', sortKey: 'table' },
+          'ID Registro',
+          { label: 'Operación', sortKey: 'action' },
+          { label: 'Actor Responsable', sortKey: 'actor' },
+          { label: 'Detalles', align: 'right' }
+        ]}
+        tbodyId="audit-table-body"
+      >
+        <tr>
+          <td colspan="6" class="text-center py-6">
+            <div class="skeleton-box" style="height: 60px;"></div>
+          </td>
+        </tr>
+      </AdminTable>
+      <div id="audit-pagination" class="table-pagination-container"></div>
+    </AdminCard>
+
+    <!-- Modal de Detalles de Auditoría / Diff -->
+    <ModalDialog id="modal-audit-detail" title="Detalle de Evento Auditado">
+      <div class="audit-modal-content">
+        <div class="event-meta-banner">
+          <div><strong>Entidad:</strong> <span id="audit-modal-table">--</span> (<span id="audit-modal-id">--</span>)</div>
+          <div><strong>Operación:</strong> <span id="audit-modal-action" class="badge">--</span></div>
+          <div><strong>Actor:</strong> <span id="audit-modal-actor">--</span></div>
+          <div><strong>Fecha:</strong> <span id="audit-modal-date">--</span></div>
+        </div>
+
+        <div id="audit-modal-diff-container" class="diff-container">
+          <div class="diff-column">
+            <h3 class="diff-title">Valores Anteriores (old_values)</h3>
+            <pre id="audit-modal-old-values" class="diff-pre"><code>--</code></pre>
+          </div>
+          <div class="diff-column">
+            <h3 class="diff-title">Valores Posteriores (new_values)</h3>
+            <pre id="audit-modal-new-values" class="diff-pre"><code>--</code></pre>
+          </div>
+        </div>
+
+        <div class="modal-form-actions">
+          <AdminButton type="button" id="btn-close-audit-modal" variant="secondary">Cerrar</AdminButton>
+        </div>
+      </div>
+    </ModalDialog>
+  </div>
+</AdminLayout>
+
+<script src="../../scripts/audit.ts"></script>
+
+<style>
+  .audit-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .filters-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+  }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 200px;
+  }
+
+  .select-wrapper {
+    flex: 1;
+    min-width: 160px;
+  }
+
+  .search-group {
+    flex: 1;
+    min-width: 220px;
+  }
+
+  .filter-label {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+    letter-spacing: var(--letter-spacing-wider);
+    color: var(--color-text-primary);
+    white-space: nowrap;
+  }
+
+  .text-center {
+    text-align: center;
+  }
+
+  .py-6 {
+    padding-top: var(--space-6);
+    padding-bottom: var(--space-6);
+  }
+
+  /* Modal Diff */
+  .audit-modal-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .event-meta-banner {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--space-3);
+    background-color: var(--color-canvas-subtle);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-xs);
+    font-size: var(--font-size-xs);
+    border: 1px solid var(--color-border-subtle);
+    color: var(--color-text-secondary);
+  }
+
+  .event-meta-banner strong {
+    color: var(--color-text-primary);
+  }
+
+  .diff-container {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 768px) {
+    .diff-container {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .diff-column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .diff-title {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+    letter-spacing: var(--letter-spacing-wider);
+    color: var(--color-text-primary);
+    margin: 0;
+  }
+
+  .diff-pre {
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-xs);
+    padding: var(--space-3);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-primary);
+    overflow: auto;
+    max-height: 280px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 0;
+  }
+
+  .modal-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: var(--space-4);
+    border-top: 1px solid var(--color-border-divider);
+    padding-top: var(--space-4);
+  }
+
+  .skeleton-box {
+    height: 60px;
+    background: linear-gradient(
+      90deg,
+      var(--color-canvas-subtle) 25%,
+      var(--color-border-subtle) 50%,
+      var(--color-canvas-subtle) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+    border-radius: var(--radius-xs);
+  }
+
+  @keyframes skeleton-loading {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+</style>

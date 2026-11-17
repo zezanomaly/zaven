@@ -1,0 +1,232 @@
+---
+import Header from '../components/public/Header.astro';
+import Footer from '../components/public/Footer.astro';
+import { getFullUrl, resolveTwitterCardType } from '../lib/seo';
+import type { BrandingSectionPayload } from '../types/storefront';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  ogType?: 'website' | 'article' | 'product';
+  noindex?: boolean;
+  schemaData?: Record<string, unknown>;
+  canonicalPath?: string;
+  branding?: BrandingSectionPayload;
+}
+
+const {
+  title,
+  description,
+  image = '/assets/isologo-negativo.svg',
+  ogType = 'website',
+  noindex = false,
+  schemaData,
+  canonicalPath,
+  branding,
+} = Astro.props;
+
+const pathname = Astro.url.pathname;
+const isHome = pathname === '/' || pathname === '';
+const skipLinkTarget = isHome ? '#drop-activo' : '#main-content';
+const skipLinkLabel = isHome ? 'Saltar al catálogo de productos' : 'Saltar al contenido principal';
+const canonicalUrl = getFullUrl(canonicalPath || pathname);
+const ogImageUrl = getFullUrl(image);
+const twitterCard = resolveTwitterCardType(pathname);
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Content Security Policy (FR-003: Autorización de entrega CDN Cloudinary y backend local) -->
+    <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: https://res.cloudinary.com http://localhost:8000 http://127.0.0.1:8000;" />
+    <link rel="icon" type="image/svg+xml" href="/assets/isologo-negativo.svg" />
+
+    <!-- Anti-FOUC: Inicialización síncrona temprana de tema antes de renderizar el DOM (FR-006, SC-002) -->
+    <script is:inline>
+      (function() {
+        try {
+          var stored = localStorage.getItem('zaven_theme');
+          var theme = (stored === 'dark' || stored === 'light') ? stored : null;
+          if (!theme) {
+            theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+          }
+          document.documentElement.setAttribute('data-theme', theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      })();
+    </script>
+
+    <!-- Detección Temprana Bifásica de Scroll Timeline (FR-031, SC-001) -->
+    <script is:inline>
+      (function() {
+        try {
+          var isScrollTimeline = window.CSS && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', 'scroll()');
+          document.documentElement.classList.add(isScrollTimeline ? 'has-css-scroll-timeline' : 'has-js-scroll-timeline');
+        } catch (e) {
+          document.documentElement.classList.add('has-js-scroll-timeline');
+        }
+      })();
+    </script>
+
+    <!-- Título y Descripción Primarios (FR-001, FR-017a) -->
+    <title>{title} · ZAVEN</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <!-- Indexabilidad / Robots -->
+    {noindex ? (
+      <meta name="robots" content="noindex, nofollow" />
+    ) : (
+      <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    )}
+
+    <!-- Metadatos OpenGraph (FR-017c) -->
+    <meta property="og:site_name" content="ZAVEN" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+
+    <!-- Metadatos Twitter Cards (FR-017d) -->
+    <meta name="twitter:card" content={twitterCard} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <!-- Tipografía Montserrat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Datos Estructurados Schema.org JSON-LD (FR-017b) -->
+    {schemaData && (
+      <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
+    )}
+
+    <!-- Carga Diferida de Analítica con IP Anonimizada (FR-023, SC-011) -->
+    <script is:inline>
+      function initAnalytics() {
+        if (window.__analyticsInitialized) return;
+        window.__analyticsInitialized = true;
+        // Inicialización simulada/preparada de GA4 con anonimización de IP
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-SIMULATED-ZAVEN', { 'anonymize_ip': true });
+      }
+
+      // Cargar en primer evento de interacción o cuando el navegador esté en reposo
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(initAnalytics, { timeout: 4000 });
+      } else {
+        setTimeout(initAnalytics, 3000);
+      }
+      ['click', 'scroll', 'touchstart'].forEach(function(evt) {
+        window.addEventListener(evt, initAnalytics, { once: true, passive: true });
+      });
+    </script>
+
+    <!-- Slot para inyección de directivas de precarga y metadatos específicos por página -->
+    <slot name="head" />
+  </head>
+
+  <body class="storefront-body">
+    <!-- Enlace de salto de accesibilidad canónico en Layer 4 (A11y / FR-017, FR-028) -->
+    <a href={skipLinkTarget} class="skip-link" id="main-skip-link" aria-label={skipLinkLabel}>
+      {skipLinkLabel}
+    </a>
+
+    <Header currentPath={pathname} branding={branding} />
+
+    <main id="main-content" class="site-main">
+      <slot />
+    </main>
+
+    <Footer branding={branding} />
+
+    <!-- Inicialización de Control de Tema y Sincronización Multi-Pestaña -->
+    <script>
+      import { toggleTheme, initThemeSync } from '../lib/theme';
+
+      // Sincronización multi-pestaña reactiva en tiempo real (FR-008)
+      initThemeSync();
+
+      // Vinculación de conmutadores de tema
+      function setupThemeToggles() {
+        const toggleButtons = document.querySelectorAll<HTMLButtonElement>('.theme-toggle-btn');
+        toggleButtons.forEach((btn) => {
+          if ((btn as any).__themeBound) return;
+          (btn as any).__themeBound = true;
+
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            toggleTheme();
+          });
+        });
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setupThemeToggles);
+      } else {
+        setupThemeToggles();
+      }
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  /* Resets y reglas globales para el Storefront Público */
+  .storefront-body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-canvas-base);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-body, 'Montserrat', sans-serif);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color var(--transition-fast, 150ms ease), color var(--transition-fast, 150ms ease);
+  }
+
+  .site-main {
+    flex: 1 0 auto;
+    width: 100%;
+  }
+
+  .skip-to-content,
+  .skip-link {
+    position: absolute;
+    top: -100px;
+    left: 1rem;
+    z-index: 1000;
+    padding: 0.75rem 1.25rem;
+    background-color: var(--color-action);
+    color: var(--color-on-action);
+    font-weight: 700;
+    text-decoration: none;
+    border-radius: var(--radius-sm, 4px);
+    transition: top 0.2s ease;
+  }
+
+  .skip-to-content:focus,
+  .skip-to-content:focus-visible,
+  .skip-link:focus,
+  .skip-link:focus-visible {
+    top: 1rem;
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+</style>

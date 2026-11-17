@@ -1,0 +1,157 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+---
+
+<PublicLayout
+  title="Página No Encontrada · 404"
+  description="La prenda o página que buscas no existe o ha cambiado de lugar en el universo ZAVEN."
+  noindex={true}
+>
+  <script is:inline>
+    // Fallback de compatibilidad para rutas administrativas legadas
+    (function() {
+      try {
+        var path = window.location.pathname;
+        var match = path.match(/^\/admin\/products\/([A-Za-z0-9_-]+)\/?$/);
+        if (match && match[1]) {
+          var segment = match[1].toLowerCase();
+          if (segment !== 'detail' && segment !== 'publish' && segment !== 'index') {
+            var code = match[1];
+            var search = window.location.search;
+            var hash = window.location.hash;
+            var query = search ? (search + '&code=' + encodeURIComponent(code)) : ('?code=' + encodeURIComponent(code));
+            window.location.replace('/admin/products/detail' + query + hash);
+          }
+        }
+      } catch (e) {
+        console.error('Error en redirección fallback 404:', e);
+      }
+    })();
+  </script>
+
+  <section class="not-found-section">
+    <div class="not-found-content">
+      <span class="error-code">404</span>
+      <h1 class="error-title">Esta pieza no está en exhibición</h1>
+      <p class="error-description">
+        La ruta a la que intentas acceder no existe, fue despublicada o forma parte de un drop que aún no ha visto la luz.
+      </p>
+
+      <div class="error-actions">
+        <a href="/" class="btn-primary">
+          Explorar Inicio
+        </a>
+        <a href="/colecciones" class="btn-secondary">
+          Ver Catálogo Completo
+        </a>
+      </div>
+    </div>
+  </section>
+</PublicLayout>
+
+<style>
+  .not-found-section {
+    min-height: 60vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 1.25rem;
+    text-align: center;
+  }
+
+  .not-found-content {
+    max-width: 540px;
+    margin: 0 auto;
+  }
+
+  .error-code {
+    display: inline-block;
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 5rem;
+    font-weight: 900;
+    background-color: var(--primitive-graphite);
+    color: var(--color-action);
+    padding: 0.25rem 1.25rem;
+    border-radius: var(--radius-md, 6px);
+    line-height: 1;
+    margin-bottom: 1rem;
+    letter-spacing: -0.02em;
+  }
+
+  .error-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    margin: 0 0 1rem;
+  }
+
+  .error-description {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0 0 2rem;
+  }
+
+  .error-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--min-touch-target, 44px);
+    padding: 0.75rem 1.75rem;
+    background-color: var(--color-action);
+    color: var(--color-on-action, #111111);
+    border: 1px solid var(--color-on-action);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-decoration: none;
+    border-radius: var(--radius-sm, 4px);
+    transition: background-color 0.15s ease;
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-action-hover);
+  }
+
+  .btn-primary:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--min-touch-target, 44px);
+    padding: 0.75rem 1.75rem;
+    background-color: transparent;
+    border: 1px solid var(--color-border-divider);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: var(--radius-sm, 4px);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--color-action-secondary-hover);
+    border-color: var(--color-text-secondary);
+  }
+
+  .btn-secondary:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+</style>

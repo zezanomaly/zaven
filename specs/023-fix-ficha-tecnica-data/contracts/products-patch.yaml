@@ -1,0 +1,211 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Admin Product Patch & Datasheet API
+  version: 1.0.0
+  description: Contrato de actualización parcial y consulta de datos generales de la ficha técnica.
+paths:
+  /admin/v1/products/{code}:
+    get:
+      summary: Consultar detalle de una pieza con sus atributos técnicos completos
+      operationId: getProductDetail
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z0-9]{2,8}$'
+      responses:
+        '200':
+          description: Datos completos de la pieza
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductOut'
+        '404':
+          description: Pieza no encontrada
+
+    patch:
+      summary: Actualizar parcialmente datos generales y técnicos de una pieza
+      operationId: patchProduct
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z0-9]{2,8}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductPatch'
+      responses:
+        '200':
+          description: Pieza actualizada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductOut'
+        '404':
+          description: Pieza o colección referenciada no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Error de validación de datos o violación de reglas diferidas al COMMIT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+components:
+  schemas:
+    ProductPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        price_cop:
+          type: integer
+          minimum: 1000
+        collection_id:
+          type: integer
+          description: Identificador numérico de la colección de pertenencia.
+        collection_slug:
+          type: string
+          description: Slug de la colección (opcional, retrocompatible).
+        description:
+          type: string
+          maxLength: 5000
+          nullable: true
+        category_id:
+          type: integer
+          nullable: true
+        category_code:
+          type: string
+          nullable: true
+        fit_type_id:
+          type: integer
+          nullable: true
+        fit_type_code:
+          type: string
+          nullable: true
+        print_technique_id:
+          type: integer
+          nullable: true
+        print_technique_code:
+          type: string
+          nullable: true
+        fabric_composition_id:
+          type: integer
+          nullable: true
+        fabric_composition:
+          type: string
+          maxLength: 200
+          nullable: true
+        fabric_weight_gsm:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          nullable: true
+        care_instructions:
+          type: string
+          maxLength: 1000
+          nullable: true
+        specs_verified:
+          type: boolean
+          description: true fija la marca de verificación; false la anula.
+        status:
+          type: string
+          enum: [draft, published, archived]
+
+    ProductOut:
+      type: object
+      required: [code, slug, name, collection_slug, status, is_publishable, issues, created_at, updated_at]
+      properties:
+        code:
+          type: string
+          example: 'DIST'
+        slug:
+          type: string
+          example: 'distorsion'
+        name:
+          type: string
+          example: 'DISTORSIÓN'
+        title:
+          type: string
+          example: 'DISTORSIÓN'
+        collection_id:
+          type: integer
+          example: 1
+        collection_slug:
+          type: string
+          example: 'origenes'
+        status:
+          type: string
+          example: 'draft'
+        category_id:
+          type: integer
+          example: 1
+          nullable: true
+        category_code:
+          type: string
+          example: 'camisetas'
+          nullable: true
+        fit_type_code:
+          type: string
+          example: 'oversize'
+          nullable: true
+        print_technique_code:
+          type: string
+          example: 'screen_print'
+          nullable: true
+        fabric_composition_id:
+          type: integer
+          example: 1
+          nullable: true
+        fabric_composition:
+          type: string
+          example: '100% Algodón Peinado'
+          nullable: true
+        fabric_weight_gsm:
+          type: integer
+          example: 240
+          nullable: true
+        care_instructions:
+          type: string
+          example: "- Lavar con agua fría...\n- Secar a la sombra..."
+          nullable: true
+        specs_verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_publishable:
+          type: boolean
+          example: true
+        issues:
+          type: array
+          items:
+            type: string
+
+    ApiErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object

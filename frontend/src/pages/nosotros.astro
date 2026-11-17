@@ -1,0 +1,406 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+---
+
+<PublicLayout
+  title="Manifiesto y Confección Ética | ZAVEN"
+  description="Conoce la filosofía de ZAVEN: camisetas pesadas de 240g, ilustraciones originales de autor y confección ética en talleres colombianos."
+>
+  <main id="main-content" class="about-page">
+    <!-- Editorial Hero -->
+    <header class="about-hero">
+      <div class="container hero-content">
+        <span class="hero-tag">Manifiesto de Marca</span>
+        <h1 class="hero-title">No viniste a vestir igual</h1>
+        <p class="hero-lead">
+          ZAVEN nace como una respuesta al ruido y a la uniformidad masiva. Creemos en prendas con peso real, ilustraciones con discurso y respeto absoluto por quienes las confeccionan.
+        </p>
+      </div>
+    </header>
+
+    <!-- Narrative Section: Origen y Propósito -->
+    <section class="story-section">
+      <div class="container story-grid">
+        <div class="story-col text-col">
+          <h2 class="section-title">El Peso del Carácter</h2>
+          <p class="section-text">
+            En un mercado inundado de telas ultraligeras y prendas descartables, decidimos construir camisetas con presencia física. Nuestro tejido principal es un algodón peinado de <strong>240 gramos por metro cuadrado</strong>: denso, con caída limpia y diseñado para conservar su silueta tras incontables usos y lavados.
+          </p>
+          <p class="section-text">
+            No creemos en la ropa que se deforma en la primera postura. El grosor de nuestro tejido no es un capricho técnico; es el lienzo necesario para que el arte y el corte respiren con solidez.
+          </p>
+        </div>
+        <div class="story-col visual-col">
+          <div class="card-feature">
+            <span class="feature-num">240g</span>
+            <span class="feature-label">Algodón Estructurado</span>
+            <p class="feature-desc">Tejido de alto gramaje con cuello reforzado de 3 cm que no se vence con el tiempo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ethical Craftsmanship -->
+    <section class="ethics-section">
+      <div class="container">
+        <div class="ethics-header">
+          <span class="hero-tag">Impacto Local</span>
+          <h2 class="section-title">Confección 100% Colombiana</h2>
+          <p class="ethics-subtitle">
+            Cada camiseta ZAVEN es cortada, armada y estampada en Colombia por manos expertas, bajo condiciones de trabajo justas y transparentes.
+          </p>
+        </div>
+
+        <div class="ethics-grid">
+          <div class="ethics-card">
+            <div class="ethics-icon">01</div>
+            <h3 class="ethics-item-title">Talleres Éticos</h3>
+            <p class="ethics-item-text">
+              Trabajamos de manera directa con pequeños talleres de confección y patronaje en Colombia, garantizando pagos justos y un entorno laboral seguro y digno.
+            </p>
+          </div>
+
+          <div class="ethics-card">
+            <div class="ethics-icon">02</div>
+            <h3 class="ethics-item-title">Arte Gráfico de Autor</h3>
+            <p class="ethics-item-text">
+              Nuestras ilustraciones son piezas de autor desarrolladas internamente. No usamos plantillas de banco ni repetición de logotipos; cada diseño encierra una narrativa visual propia.
+            </p>
+          </div>
+
+          <div class="ethics-card">
+            <div class="ethics-icon">03</div>
+            <h3 class="ethics-item-title">Producción Antipolución</h3>
+            <p class="ethics-item-text">
+              Operamos bajo un modelo de drops de lotes acotados. Producir únicamente la cantidad estimada evita el sobreinventario textil y el desperdicio característico de la moda rápida.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Philosophy Quote Banner -->
+    <section class="manifesto-banner">
+      <div class="container quote-container">
+        <blockquote class="manifesto-quote">
+          "La ropa no debería ser un uniforme impuesto por el algoritmo. Cada prenda que llevas es una declaración silenciosa de tu propia identidad."
+        </blockquote>
+        <cite class="manifesto-author">— Colectivo Creativo ZAVEN</cite>
+      </div>
+    </section>
+
+    <!-- Call to Action -->
+    <section class="cta-section">
+      <div class="container cta-container">
+        <h2 class="cta-title">Descubre el Drop Vigente</h2>
+        <p class="cta-text">Explora nuestra colección activa y asegura tu prenda antes de que se agote la tirada.</p>
+        <div class="cta-buttons">
+          <a href="/colecciones" class="btn btn-primary">Ver Catálogo</a>
+          <a href="/contacto" class="btn btn-secondary">Hablar con Nosotros</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</PublicLayout>
+
+<style>
+  .about-page {
+    background-color: var(--color-canvas-base);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-base, 'Montserrat', sans-serif);
+    transition: background-color var(--transition-fast, 150ms ease), color var(--transition-fast, 150ms ease);
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 var(--space-4, 16px);
+  }
+
+  .about-hero {
+    padding: var(--space-16, 64px) 0 var(--space-12, 48px);
+    border-bottom: 1px solid var(--color-border-subtle);
+    text-align: center;
+  }
+
+  .hero-content {
+    max-width: 800px;
+  }
+
+  .hero-tag {
+    display: inline-block;
+    background-color: var(--primitive-graphite);
+    color: var(--color-action);
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: var(--font-size-xs, 0.75rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: var(--space-3, 12px);
+  }
+
+  .hero-title {
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    margin: 0 0 var(--space-6, 24px) 0;
+    color: var(--color-text-primary);
+  }
+
+  .hero-lead {
+    font-size: clamp(1.1rem, 2vw, 1.35rem);
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  .story-section {
+    padding: var(--space-16, 64px) 0;
+  }
+
+  .story-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-8, 32px);
+    align-items: center;
+  }
+
+  @media (min-width: 768px) {
+    .story-grid {
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: var(--space-12, 48px);
+    }
+  }
+
+  .section-title {
+    font-size: var(--font-size-2xl, 1.75rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    margin: 0 0 var(--space-4, 16px) 0;
+    color: var(--color-text-primary);
+  }
+
+  .section-text {
+    font-size: var(--font-size-base, 1rem);
+    line-height: 1.7;
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-4, 16px);
+  }
+
+  .section-text strong {
+    color: var(--color-text-primary);
+  }
+
+  .card-feature {
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--primitive-blackout);
+    border-radius: var(--radius-lg, 12px);
+    padding: var(--space-8, 32px);
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  }
+
+  .feature-num {
+    display: block;
+    font-size: 4rem;
+    font-weight: 900;
+    color: var(--color-action);
+    line-height: 1;
+    margin-bottom: var(--space-2, 8px);
+  }
+
+  .feature-label {
+    display: block;
+    font-size: var(--font-size-lg, 1.125rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: var(--space-3, 12px);
+    color: var(--primitive-bone-white);
+  }
+
+  .feature-desc {
+    font-size: var(--font-size-sm, 0.875rem);
+    line-height: 1.5;
+    color: var(--primitive-concrete-300);
+    margin: 0;
+  }
+
+  .ethics-section {
+    padding: var(--space-16, 64px) 0;
+    background-color: var(--color-canvas-subtle);
+    border-top: 1px solid var(--color-border-subtle);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .ethics-header {
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto var(--space-12, 48px);
+  }
+
+  .ethics-subtitle {
+    font-size: var(--font-size-base, 1rem);
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  .ethics-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-6, 24px);
+  }
+
+  @media (min-width: 768px) {
+    .ethics-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .ethics-card {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md, 8px);
+    padding: var(--space-6, 24px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ethics-icon {
+    font-size: var(--font-size-2xl, 1.5rem);
+    font-weight: 900;
+    background-color: var(--primitive-graphite);
+    color: var(--color-action);
+    width: fit-content;
+    padding: 4px 10px;
+    border-radius: 4px;
+    margin-bottom: var(--space-4, 16px);
+  }
+
+  .ethics-item-title {
+    font-size: var(--font-size-lg, 1.125rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    margin: 0 0 var(--space-2, 8px) 0;
+    color: var(--color-text-primary);
+  }
+
+  .ethics-item-text {
+    font-size: var(--font-size-sm, 0.875rem);
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  .manifesto-banner {
+    padding: var(--space-20, 80px) 0;
+    background-color: var(--color-surface-sunken);
+    text-align: center;
+  }
+
+  .quote-container {
+    max-width: 800px;
+  }
+
+  .manifesto-quote {
+    font-size: clamp(1.25rem, 3vw, 1.75rem);
+    font-weight: 700;
+    font-style: italic;
+    line-height: 1.5;
+    color: var(--color-text-primary);
+    margin: 0 0 var(--space-6, 24px) 0;
+  }
+
+  .manifesto-author {
+    font-size: var(--font-size-sm, 0.875rem);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-action-text, var(--color-action));
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  .cta-section {
+    padding: var(--space-16, 64px) 0;
+    background-color: var(--color-canvas-base);
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .cta-container {
+    text-align: center;
+    max-width: 640px;
+  }
+
+  .cta-title {
+    font-size: var(--font-size-2xl, 1.5rem);
+    font-weight: 900;
+    text-transform: uppercase;
+    margin: 0 0 var(--space-3, 12px) 0;
+    color: var(--color-text-primary);
+  }
+
+  .cta-text {
+    font-size: var(--font-size-base, 1rem);
+    color: var(--color-text-secondary);
+    margin: 0 0 var(--space-8, 32px) 0;
+  }
+
+  .cta-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 12px);
+    justify-content: center;
+  }
+
+  @media (min-width: 480px) {
+    .cta-buttons {
+      flex-direction: row;
+    }
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--min-touch-target, 44px);
+    padding: 0 var(--space-6, 24px);
+    font-size: var(--font-size-sm, 0.875rem);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: var(--radius-md, 6px);
+    text-decoration: none;
+    transition: background-color var(--transition-fast, 150ms ease), border-color var(--transition-fast, 150ms ease);
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .btn-primary {
+    background-color: var(--color-action);
+    color: var(--color-on-action);
+    border: 1px solid var(--color-on-action);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-action-hover);
+  }
+
+  .btn-secondary {
+    background-color: var(--color-action-secondary-bg, transparent);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-action-secondary-border);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--color-field-border-focus);
+    background-color: var(--color-action-secondary-hover);
+  }
+</style>

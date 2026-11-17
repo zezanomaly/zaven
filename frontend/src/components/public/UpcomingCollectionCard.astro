@@ -1,0 +1,348 @@
+---
+import type { CollectionOut } from '../../types/storefront';
+import { formatDate } from '../../lib/format';
+import CloudinaryImage from '../common/CloudinaryImage.astro';
+
+interface Props {
+  collection: CollectionOut;
+}
+
+const { collection } = Astro.props;
+
+const coverSrc = collection.cover_public_url || collection.cover_storage_key || '/assets/prototipo_zaven.jpeg';
+const formattedDate = formatDate(collection.launch_at);
+---
+
+<article class="upcoming-card" aria-label={`Próxima Colección: ${collection.name}`}>
+  <div class="upcoming-media">
+    <CloudinaryImage
+      src={coverSrc}
+      alt={collection.cover_alt_text || `Portada de la próxima colección ${collection.name}`}
+      aspectRatio="16/9"
+      width={600}
+      height={375}
+      class="upcoming-img w-full h-full"
+    />
+    <div class="media-overlay">
+      <span class="upcoming-badge">Próximo Lanzamiento</span>
+    </div>
+  </div>
+
+  <div class="upcoming-body">
+    <div class="date-tag">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+        <line x1="16" y1="2" x2="16" y2="6"></line>
+        <line x1="8" y1="2" x2="8" y2="6"></line>
+        <line x1="3" y1="10" x2="21" y2="10"></line>
+      </svg>
+      {formattedDate ? `Lanzamiento estimado: ${formattedDate}` : 'Próximamente en 2026'}
+    </div>
+
+    <h3 class="upcoming-title">{collection.name}</h3>
+    <p class="upcoming-desc">{collection.description}</p>
+
+    <!-- Formulario integrado "Avísame al lanzar" -->
+    <form class="upcoming-lead-form" data-collection={collection.slug}>
+      <h4 class="form-title">Sé el primero en tenerla · Avísame al lanzar</h4>
+      
+      <!-- Campo Honeypot señuelo anti-bots (FR-022) -->
+      <div class="honeypot-field" aria-hidden="true" style="display: none !important;">
+        <label for={`hp-upcoming-${collection.slug}`}>No llenar este campo si eres humano:</label>
+        <input
+          type="text"
+          id={`hp-upcoming-${collection.slug}`}
+          name="website"
+          tabindex="-1"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="form-input-row">
+        <input
+          type="email"
+          name="email"
+          required
+          placeholder="tu@correo.com"
+          class="lead-input"
+          aria-label="Correo electrónico para recibir aviso de lanzamiento"
+        />
+        <button type="submit" class="btn-subscribe">
+          Avísame
+        </button>
+      </div>
+
+      <!-- Consentimiento Ley 1581 (FR-011) -->
+      <label class="consent-checkbox-label">
+        <input type="checkbox" name="consent" required class="consent-input" />
+        <span class="consent-text">
+          Acepto el tratamiento de mis datos personales según la <a href="/politica-de-privacidad" target="_blank">Política de Privacidad</a> (Ley 1581).
+        </span>
+      </label>
+
+      <div class="form-feedback is-hidden" aria-live="polite"></div>
+    </form>
+  </div>
+</article>
+
+<style>
+  .upcoming-card {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg, 8px);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 0;
+    transition: background-color var(--transition-fast, 150ms ease), border-color var(--transition-fast, 150ms ease);
+  }
+
+  .upcoming-media {
+    position: relative;
+    background-color: var(--color-surface-sunken);
+    min-height: 280px;
+  }
+
+  .upcoming-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .media-overlay {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+  }
+
+  .upcoming-badge {
+    display: inline-block;
+    padding: 0.35rem 0.75rem;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--primitive-graphite);
+    color: var(--color-action);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border-radius: var(--radius-xs, 3px);
+  }
+
+  .upcoming-body {
+    padding: 2.25rem 2rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background-color: var(--color-surface-card);
+  }
+
+  .date-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    margin-bottom: 0.5rem;
+  }
+
+  .upcoming-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--color-text-primary);
+    margin: 0 0 0.75rem;
+  }
+
+  .upcoming-desc {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0 0 1.5rem;
+  }
+
+  .upcoming-lead-form {
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm, 4px);
+    padding: 1.25rem;
+  }
+
+  .form-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-primary);
+    margin: 0 0 0.85rem;
+  }
+
+  .form-input-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .lead-input {
+    flex: 1 1 auto;
+    min-height: var(--min-touch-target, 44px);
+    background-color: var(--color-canvas-base);
+    border: 1px solid var(--color-field-border);
+    border-radius: var(--radius-xs, 3px);
+    padding: 0 1rem;
+    color: var(--color-text-primary);
+    font-size: 0.875rem;
+    transition: border-color var(--transition-fast, 150ms ease);
+  }
+
+  .lead-input:focus {
+    border-color: var(--color-field-border-focus);
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  .lead-input:disabled {
+    background-color: var(--color-action-disabled);
+    color: var(--color-text-muted);
+    border-color: var(--color-border-subtle);
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  .btn-subscribe {
+    min-height: var(--min-touch-target, 44px);
+    padding: 0 1.25rem;
+    background-color: var(--color-action);
+    color: var(--color-on-action);
+    border: 1px solid var(--color-on-action);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: var(--radius-xs, 3px);
+    cursor: pointer;
+    transition: background-color var(--transition-fast, 150ms ease);
+  }
+
+  .btn-subscribe:hover {
+    background-color: var(--color-action-hover);
+  }
+
+  .btn-subscribe:active {
+    background-color: var(--color-action-pressed);
+  }
+
+  .btn-subscribe:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .btn-subscribe:disabled {
+    background-color: var(--color-action-disabled);
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+    pointer-events: none;
+    opacity: 0.6;
+  }
+
+  .consent-checkbox-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+    line-height: 1.4;
+  }
+
+  .consent-input {
+    margin-top: 2px;
+    accent-color: var(--color-action);
+  }
+
+  .consent-text a {
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+    text-decoration-color: var(--color-action);
+    text-decoration-thickness: 2px;
+  }
+
+  .form-feedback {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    border-radius: var(--radius-xs, 3px);
+    font-size: 0.8125rem;
+    background-color: var(--color-success-bg);
+    border: 1px solid var(--color-success);
+    color: var(--color-success);
+  }
+
+  .form-feedback.is-error {
+    background-color: var(--color-error-bg);
+    border: 1px solid var(--color-error);
+    color: var(--color-error);
+  }
+
+  .is-hidden {
+    display: none !important;
+  }
+
+  @media (max-width: 800px) {
+    .upcoming-card {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  import { publicApi } from '../../lib/public-api';
+
+  function setupUpcomingLeadForms() {
+    const forms = document.querySelectorAll<HTMLFormElement>('.upcoming-lead-form');
+
+    forms.forEach((form) => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const collectionSlug = form.dataset.collection;
+        const emailInput = form.querySelector<HTMLInputElement>('input[name="email"]');
+        const hpInput = form.querySelector<HTMLInputElement>('input[name="website"]');
+        const consentInput = form.querySelector<HTMLInputElement>('input[name="consent"]');
+        const feedback = form.querySelector<HTMLElement>('.form-feedback');
+
+        if (!emailInput || !consentInput) return;
+
+        try {
+          await publicApi.registerLead({
+            email: emailInput.value,
+            purpose: 'launch_notification',
+            collection_slug: collectionSlug,
+            consent_privacy_policy: consentInput.checked,
+            website: hpInput?.value || undefined,
+            source: 'upcoming_card',
+          });
+
+          if (feedback) {
+            feedback.textContent = '✓ ¡Solicitud registrada! Revisa tu bandeja de entrada en las próximas 48 horas para validar tu suscripción.';
+            feedback.classList.remove('is-hidden', 'is-error');
+          }
+          emailInput.disabled = true;
+          consentInput.disabled = true;
+          const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+          if (submitBtn) submitBtn.disabled = true;
+        } catch (err: any) {
+          if (feedback) {
+            feedback.textContent = `⚠ ${err.message || 'Error al registrar tu solicitud. Inténtalo de nuevo.'}`;
+            feedback.classList.add('is-error');
+            feedback.classList.remove('is-hidden');
+          }
+        }
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', setupUpcomingLeadForms);
+</script>

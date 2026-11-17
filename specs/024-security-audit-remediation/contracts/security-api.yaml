@@ -1,0 +1,216 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Security Hardening API Contracts
+  version: 1.0.0
+  description: Contratos de interfaz para entrega confinada de medios, aislamiento SVG, rate limiting anti-spoofing y revocación de sesiones.
+
+paths:
+  /media/{storage_key}:
+    get:
+      summary: Entrega confinada y segura de archivo multimedia
+      tags:
+        - Multimedia
+      parameters:
+        - name: storage_key
+          in: path
+          required: true
+          description: Clave relativa del activo multimedia (restringida a [a-z0-9._-])
+          schema:
+            type: string
+            pattern: '^[a-z0-9._-]+(\/[a-z0-9._-]+)*$'
+            maxLength: 255
+            example: "coleccion_2026/portada.webp"
+      responses:
+        '200':
+          description: Archivo multimedia entregado con confinamiento verificado.
+          headers:
+            Content-Security-Policy:
+              description: Directivas de aislamiento obligatorio para archivos vectoriales.
+              schema:
+                type: string
+                example: "default-src 'none'; sandbox; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"
+            X-Content-Type-Options:
+              description: Prevención de MIME-sniffing.
+              schema:
+                type: string
+                example: "nosniff"
+            Content-Disposition:
+              description: Descarga forzada obligatoria para todo archivo SVG.
+              schema:
+                type: string
+                example: 'attachment; filename="portada.svg"'
+            Cross-Origin-Resource-Policy:
+              schema:
+                type: string
+                example: "same-origin"
+            Cross-Origin-Embedder-Policy:
+              schema:
+                type: string
+                example: "require-corp"
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/avif:
+              schema:
+                type: string
+                format: binary
+            image/svg+xml:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Ruta inválida, intento de escape de directorio o caracteres no autorizados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                error: "invalid_path"
+                message: "Ruta de archivo no permitida."
+        '404':
+          description: Recurso multimedia no encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /auth/logout:
+    post:
+      summary: Cierre de sesión de administrador con revocación en servidor
+      tags:
+        - Autenticación Administrativa
+      security:
+        - CookieAuth: []
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Sesión revocada atómicamente en PostgreSQL y cookie de cliente invalidada.
+          headers:
+            Set-Cookie:
+              description: Borrado de la cookie zaven_admin_session con directivas de seguridad.
+              schema:
+                type: string
+                example: "zaven_admin_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    example: "logged_out"
+        '401':
+          $ref: '#/components/responses/UnauthorizedSessionInvalid'
+        '429':
+          $ref: '#/components/responses/RateLimitedResponse'
+
+components:
+  securitySchemes:
+    CookieAuth:
+      type: apiKey
+      in: cookie
+      name: zaven_admin_session
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ApiErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          example: "invalid_path"
+        message:
+          type: string
+          example: "Ruta de archivo no permitida."
+        code:
+          type: string
+          example: "INVALID_REQUEST"
+
+    SessionInvalidError:
+      type: object
+      required:
+        - error
+        - code
+        - message
+      properties:
+        error:
+          type: string
+          example: "unauthorized"
+        code:
+          type: string
+          example: "SESSION_INVALID"
+        message:
+          type: string
+          example: "Credenciales inválidas o expiradas"
+
+    RateLimitError:
+      type: object
+      required:
+        - error
+        - retry_after
+      properties:
+        error:
+          type: string
+          example: "rate_limited"
+        retry_after:
+          type: integer
+          example: 45
+
+  responses:
+    UnauthorizedSessionInvalid:
+      description: Credencial revocada, expirada o inexistente (respuesta unificada idéntica).
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            example: 'Bearer error="invalid_token", error_description="Session invalid"'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SessionInvalidError'
+
+    RateLimitedResponse:
+      description: Límite de tasa de solicitudes excedido por superficie.
+      headers:
+        Retry-After:
+          description: Segundos a esperar antes de reintentar.
+          schema:
+            type: integer
+            example: 60
+        X-RateLimit-Limit:
+          description: Cuota máxima para la ventana actual.
+          schema:
+            type: integer
+            example: 20
+        X-RateLimit-Remaining:
+          description: Peticiones restantes (0 al bloquear).
+          schema:
+            type: integer
+            example: 0
+        X-RateLimit-Reset:
+          description: Marca de tiempo Unix de reinicio de ventana.
+          schema:
+            type: integer
+            example: 1762734120
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RateLimitError'

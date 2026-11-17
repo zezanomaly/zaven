@@ -1,0 +1,264 @@
+---
+// frontend/src/pages/admin/leads.astro
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminPageHeader from '../../components/admin/AdminPageHeader.astro';
+import AdminCard from '../../components/admin/AdminCard.astro';
+import AdminButton from '../../components/admin/AdminButton.astro';
+import AdminAlert from '../../components/admin/AdminAlert.astro';
+import AdminTable from '../../components/admin/AdminTable.astro';
+import ModalDialog from '../../components/ModalDialog.astro';
+import Toast from '../../components/Toast.astro';
+---
+
+<AdminLayout title="Interesados y Listas de Lanzamiento" activePath="/admin/leads">
+  <div class="leads-page">
+    <AdminPageHeader
+      title="INTERESADOS Y LISTAS DE LANZAMIENTO"
+      description="Consulta de suscriptores confirmados por drop, exportación segura de datos y gestión de Habeas Data."
+    >
+      <AdminButton id="btn-export-csv" variant="primary" data-tooltip="Descargar lista en formato CSV compatible con Excel">
+        Descargar Lista CSV (5 Columnas)
+      </AdminButton>
+    </AdminPageHeader>
+
+    <!-- Barra de Selección de Drop y Filtros -->
+    <AdminCard class="filter-card">
+      <div class="filter-bar">
+        <div class="filter-group">
+          <label for="select-lead-collection" class="filter-label">Colección / Drop:</label>
+          <div class="select-wrapper">
+            <select id="select-lead-collection" class="form-select" data-tooltip="Filtrar suscriptores por colección o drop editorial">
+              <option value="">Cargando colecciones...</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-group search-group">
+          <label for="filter-search-leads" class="filter-label">Buscar:</label>
+          <input
+            type="search"
+            id="filter-search-leads"
+            placeholder="Buscar por email, nombre o ID..."
+            class="form-input form-input-sm"
+            data-tooltip="Buscar suscriptores por email, nombre o ID público"
+          />
+        </div>
+
+        <div class="leads-stats">
+          <span class="stat-badge">
+            Total Confirmados: <strong id="leads-count-display">0</strong>
+          </span>
+        </div>
+      </div>
+    </AdminCard>
+
+    <!-- Banner de Error -->
+    <AdminAlert id="leads-error" type="error" hidden={true}>
+      <span>Error al sincronizar la lista de suscriptores.</span>
+      <AdminButton slot="action" id="btn-retry-leads" variant="secondary" size="sm">
+        Reintentar
+      </AdminButton>
+    </AdminAlert>
+
+    <!-- Tabla de Interesados -->
+    <AdminCard>
+      <AdminTable
+        id="table-leads"
+        ariaLabel="Suscriptores confirmados"
+        headers={[
+          { label: 'ID Público', sortKey: 'id' },
+          { label: 'Correo Electrónico', sortKey: 'email' },
+          { label: 'Nombre Titular', sortKey: 'name' },
+          { label: 'Fecha Consentimiento', sortKey: 'date' },
+          { label: 'Versión Política', sortKey: 'policy' },
+          { label: 'Acción Habeas Data', align: 'right' }
+        ]}
+        tbodyId="leads-table-body"
+      >
+        <tr>
+          <td colspan="6" class="text-center py-6">
+            <div class="skeleton-box" style="height: 60px;"></div>
+          </td>
+        </tr>
+      </AdminTable>
+      <div id="leads-pagination" class="table-pagination-container"></div>
+    </AdminCard>
+
+    <!-- Modal para Confirmación de Anonimización Habeas Data (§FR-014) -->
+    <ModalDialog id="modal-anonymize" title="Confirmación de Anonimización Legal (Ley 1581)">
+      <div class="anonymize-content">
+        <div class="warning-box">
+          <span class="warning-icon" aria-hidden="true">⚠️</span>
+          <div>
+            <h3 class="warning-title">Acción Irreversible de Supresión</h3>
+            <p class="warning-desc">
+              En cumplimiento del derecho de Habeas Data, los datos identificables del titular serán disociados permanentemente. El nombre se sustituirá por <code>[TITULAR SUPRIMIDO]</code> y el correo se ofuscará de forma irreversible.
+            </p>
+          </div>
+        </div>
+
+        <div class="lead-details-preview">
+          <p><strong>ID Público:</strong> <code id="anon-public-id" class="code-badge">--</code></p>
+          <p><strong>Titular Actual:</strong> <span id="anon-full-name">--</span></p>
+          <p><strong>Correo Electrónico:</strong> <span id="anon-email">--</span></p>
+        </div>
+
+        <div class="modal-form-actions">
+          <AdminButton type="button" id="btn-cancel-anonymize" variant="secondary">Cancelar</AdminButton>
+          <AdminButton type="button" id="btn-confirm-anonymize" variant="primary">
+            Confirmar Supresión Definitiva
+          </AdminButton>
+        </div>
+      </div>
+    </ModalDialog>
+
+    <Toast id="toast-leads" />
+  </div>
+</AdminLayout>
+
+<script src="../../scripts/leads.ts"></script>
+
+<style>
+  .leads-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .filter-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .filter-label {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+    letter-spacing: var(--letter-spacing-wider);
+    color: var(--color-text-primary);
+  }
+
+  .select-wrapper {
+    min-width: 260px;
+  }
+
+  .stat-badge {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-primary);
+    background-color: var(--color-canvas-subtle);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--color-border-subtle);
+  }
+
+  .stat-badge strong {
+    color: var(--color-action-text, var(--color-action));
+  }
+
+  .text-center {
+    text-align: center;
+  }
+
+  .py-6 {
+    padding-top: var(--space-6);
+    padding-bottom: var(--space-6);
+  }
+
+  .warning-box {
+    background-color: var(--color-warning-bg);
+    border: 1px solid var(--color-warning);
+    border-radius: var(--radius-xs);
+    padding: var(--space-4);
+    display: flex;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+    align-items: flex-start;
+  }
+
+  .warning-icon {
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .warning-title {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+    margin: 0 0 var(--space-1) 0;
+  }
+
+  .warning-desc {
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    line-height: var(--line-height-normal);
+    margin: 0;
+  }
+
+  .warning-desc code {
+    color: var(--color-text-primary);
+    background-color: var(--color-surface-sunken);
+    padding: 2px 4px;
+    border-radius: var(--radius-xs);
+  }
+
+  .lead-details-preview {
+    background-color: var(--color-canvas-subtle);
+    border: 1px solid var(--color-border-subtle);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-xs);
+    font-size: var(--font-size-xs);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    color: var(--color-text-secondary);
+  }
+
+  .lead-details-preview strong {
+    color: var(--color-text-primary);
+  }
+
+  .modal-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    border-top: 1px solid var(--color-border-divider);
+    padding-top: var(--space-4);
+  }
+
+  .skeleton-box {
+    height: 60px;
+    background: linear-gradient(
+      90deg,
+      var(--color-canvas-subtle) 25%,
+      var(--color-border-subtle) 50%,
+      var(--color-canvas-subtle) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+    border-radius: var(--radius-xs);
+  }
+
+  @keyframes skeleton-loading {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+</style>

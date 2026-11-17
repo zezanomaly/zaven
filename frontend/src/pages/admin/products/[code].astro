@@ -1,0 +1,574 @@
+---
+// frontend/src/pages/admin/products/[code].astro
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminButton from '../../../components/admin/AdminButton.astro';
+import AdminTable from '../../../components/admin/AdminTable.astro';
+import ColorPicker from '../../../components/admin/ColorPicker.astro';
+import Toast from '../../../components/Toast.astro';
+
+export function getStaticPaths() {
+  return [
+    { params: { code: 'DRP01-TEE01' } },
+    { params: { code: 'DRP01-TEE02' } },
+    { params: { code: 'DRP02-HD01' } },
+    { params: { code: 'DRP03-JK01' } }
+  ];
+}
+
+const { code } = Astro.params;
+---
+
+<AdminLayout title={`Ficha Técnica · ${code}`} activePath="/admin/products">
+  <script is:inline define:vars={{ code }}>
+    (function() {
+      try {
+        var search = window.location.search;
+        var hash = window.location.hash || '';
+        var query = search ? (search + '&code=' + encodeURIComponent(code)) : ('?code=' + encodeURIComponent(code));
+        window.location.replace('/admin/products/detail' + query + hash);
+      } catch (e) {
+        console.error('Redirección [code] -> detail:', e);
+      }
+    })();
+  </script>
+  <div class="product-detail-page" data-product-code={code}>
+    <header class="page-header">
+      <div class="header-titles">
+        <a href="/admin/products" class="back-link">&larr; Volver al Catálogo</a>
+        <h1 class="page-title">
+          <span id="header-product-title">Cargando pieza...</span>
+          <code id="header-product-code" class="code-badge">{code}</code>
+        </h1>
+        <div id="header-badges" class="header-badges">
+          <span id="product-status-badge" class="badge">--</span>
+          <span id="product-collection-badge" class="badge badge-collection">--</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <AdminButton
+          id="btn-publish-flow"
+          href={`/admin/products/publish?code=${code}`}
+          variant="primary"
+        >
+          Auditar Publicación
+        </AdminButton>
+      </div>
+    </header>
+
+    <!-- Contenedor de Error 404 Controlado (§FR-005, FR-006) -->
+    <div id="product-not-found" class="hidden"></div>
+
+    <!-- Pestañas de Navegación Sincronizadas con URL Hash (§FR-007) -->
+    <nav class="tabs-nav" aria-label="Secciones de la ficha técnica">
+      <button type="button" class="tab-btn active" data-tab="datos">
+        1. Datos Generales
+      </button>
+      <button type="button" class="tab-btn" data-tab="variantes">
+        2. Variantes &amp; SKU
+      </button>
+      <button type="button" class="tab-btn" data-tab="imagenes">
+        3. Galería &amp; Portadas
+      </button>
+      <button type="button" class="tab-btn" data-tab="guia-tallas">
+        4. Guía de Tallas
+      </button>
+    </nav>
+
+    <!-- Contenido de las Pestañas -->
+    <div class="tab-contents">
+      <!-- PESTAÑA 1: DATOS GENERALES -->
+      <section id="tab-pane-datos" class="tab-pane active" aria-labelledby="tab-datos">
+        <form id="form-product-datos" class="detail-form">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="detail-title" class="form-label">Título Comercial *</label>
+              <input type="text" id="detail-title" name="title" required class="form-input" />
+            </div>
+
+            <div class="form-group">
+              <label for="detail-price" class="form-label">Precio de Venta (COP) *</label>
+              <input type="number" id="detail-price" name="price_cop" required min="1000" step="1000" class="form-input" />
+            </div>
+
+            <div class="form-group">
+              <label for="detail-category" class="form-label">Categoría *</label>
+              <select id="detail-category" name="category" required class="form-select">
+                <option value="Camisetas">Camisetas</option>
+                <option value="Buzos y Hoodies">Buzos y Hoodies</option>
+                <option value="Chaquetas">Chaquetas</option>
+                <option value="Pantalones">Pantalones</option>
+                <option value="Accesorios">Accesorios</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="detail-collection" class="form-label">Colección de Pertenencia *</label>
+              <select id="detail-collection" name="collection_id" required class="form-select"></select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="detail-description" class="form-label">Descripción Técnica y Editorial *</label>
+            <textarea
+              id="detail-description"
+              name="description"
+              rows="5"
+              required
+              class="form-textarea"
+              placeholder="Descripción detallada, concepto gráfico, gramaje, composición textil..."
+            ></textarea>
+          </div>
+
+          <div class="form-actions">
+            <AdminButton type="submit" variant="primary">Guardar Datos Generales</AdminButton>
+          </div>
+        </form>
+      </section>
+
+      <!-- PESTAÑA 2: VARIANTES & SKU -->
+      <section id="tab-pane-variantes" class="tab-pane hidden" aria-labelledby="tab-variantes">
+        <div class="pane-header">
+          <div>
+            <h2 class="section-title">Matriz de Variantes y SKUs Derivados</h2>
+            <p class="section-desc">El SKU es inmutable y se deriva según la regla oficial: <code>ZVN-&#123;PIEZA&#125;-&#123;COLOR&#125;-&#123;TALLA&#125;</code>.</p>
+          </div>
+        </div>
+
+        <!-- Formulario para agregar variante -->
+        <form id="form-add-variant" class="variant-creator-box">
+          <h3 class="creator-title">Añadir Nueva Variante</h3>
+          <div class="creator-grid">
+            <div class="form-group">
+              <label class="form-label">Color de la Prenda *</label>
+              <ColorPicker id="var-color-code" name="color_code" required={false} allowQuickCreate={true} />
+            </div>
+
+            <div class="form-group">
+              <label for="var-size-code" class="form-label">Talla *</label>
+              <select id="var-size-code" class="form-select" required>
+                <option value="S">S</option>
+                <option value="M">M</option>
+                <option value="L">L</option>
+                <option value="XL">XL</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="var-derived-sku-preview" class="form-label">SKU Derivado (Inmutable):</label>
+              <input type="text" id="var-derived-sku-preview" class="form-input readonly-sku" readonly />
+            </div>
+
+            <div class="form-group">
+              <label for="var-low-threshold" class="form-label">Umbral Alerta:</label>
+              <input type="number" id="var-low-threshold" value="5" min="1" class="form-input" />
+            </div>
+
+            <div class="form-group flex-end">
+              <AdminButton type="submit" variant="primary" block={true}>+ Añadir Variante</AdminButton>
+            </div>
+          </div>
+        </form>
+
+        <!-- Tabla de Variantes Existentes -->
+        <AdminTable
+          ariaLabel="Variantes registradas"
+          headers={[
+            'SKU Canónico',
+            'Color',
+            'Talla',
+            'Stock Disponible',
+            'Umbral Crítico',
+            'Estado'
+          ]}
+          tbodyId="variants-table-body"
+        >
+          <tr>
+            <td colspan="6" class="text-center py-4">Cargando variantes...</td>
+          </tr>
+        </AdminTable>
+      </section>
+
+      <!-- PESTAÑA 3: GALERÍA & PORTADAS -->
+      <section id="tab-pane-imagenes" class="tab-pane hidden" aria-labelledby="tab-imagenes">
+        <div class="pane-header">
+          <div>
+            <h2 class="section-title">Galería Multimedia y Regla de Portada</h2>
+            <p class="section-desc">Cada color debe tener exactamente <strong>una imagen de portada</strong>. Todos los activos deben tener <strong>texto alternativo descriptivo</strong> (§FR-008).</p>
+          </div>
+        </div>
+
+        <div id="media-gallery-container" class="gallery-grid">
+          <!-- Tarjetas de imagen inyectadas dinámicamente -->
+        </div>
+
+        <!-- Banner de advertencia de almacenamiento en la nube -->
+        <div id="media-error-container" class="hidden" style="margin: 1rem 0;"></div>
+
+        <!-- Formulario para asociar activo -->
+        <div class="upload-box">
+          <h3 class="creator-title">Asociar Nueva Fotografía</h3>
+          <form id="form-add-media" class="upload-form">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="media-color" class="form-label">Color Asociado *</label>
+                <select id="media-color" class="form-select" required>
+                  <option value="" disabled selected>Cargando colores disponibles...</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="media-file" class="form-label">Archivos de Imagen * (selección múltiple)</label>
+                <input
+                  type="file"
+                  id="media-file"
+                  multiple
+                  accept="image/webp,image/avif,image/jpeg,image/png,image/svg+xml"
+                  class="form-input"
+                  required
+                />
+                <span class="field-hint">Formatos: WebP, AVIF, JPEG, PNG, SVG (máx. 10 MB por archivo).</span>
+              </div>
+
+              <div class="form-group">
+                <label for="media-alt" class="form-label">Texto Alternativo Descriptivo</label>
+                <input
+                  type="text"
+                  id="media-alt"
+                  class="form-input"
+                  placeholder="Ej. Camiseta negra con gráfico tipográfico blanco en pecho"
+                  maxlength="300"
+                />
+                <span class="field-hint">Obligatorio salvo que se marque como imagen decorativa.</span>
+              </div>
+
+              <div class="form-group checkbox-group">
+                <label class="form-checkbox-label">
+                  <input type="checkbox" id="media-decorative" class="form-checkbox" />
+                  <span>Marcar como imagen decorativa (sin descripción textual requerida)</span>
+                </label>
+              </div>
+
+              <div class="form-group flex-end">
+                <AdminButton id="btn-submit-media" type="submit" variant="secondary" block={true}>+ Cargar y Asociar</AdminButton>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 4: GUÍA DE TALLAS -->
+      <section id="tab-pane-guia-tallas" class="tab-pane hidden" aria-labelledby="tab-guia-tallas">
+        <div class="pane-header">
+          <div>
+            <h2 class="section-title">Guía de Tallas Asociada y Tabla de Medidas</h2>
+            <p class="section-desc">Requisito obligatorio para publicar la prenda (§FR-009). Especifica las medidas en centímetros.</p>
+          </div>
+        </div>
+
+        <div class="size-chart-header-actions" style="display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.5rem;">
+          <div class="form-group size-chart-selector" style="flex: 1; margin-bottom: 0;">
+            <label for="select-size-chart" class="form-label">Plantilla de Medidas Base *</label>
+            <select id="select-size-chart" class="form-select">
+              <option value="">Selecciona plantilla...</option>
+            </select>
+          </div>
+          <button type="button" id="btn-open-size-chart-modal" class="btn btn-secondary" style="white-space: nowrap;">
+            + Nueva Plantilla
+          </button>
+        </div>
+
+        <div id="size-chart-table-container">
+          <AdminTable
+            ariaLabel="Medidas de tallas"
+            headers={[
+              'Talla',
+              'Pecho / Contorno (cm)',
+              'Largo Total (cm)',
+              'Manga (cm)'
+            ]}
+            tbodyId="size-chart-body"
+          >
+            <tr>
+              <td colspan="4" class="text-center py-4">Selecciona una plantilla para visualizar las medidas.</td>
+            </tr>
+          </AdminTable>
+        </div>
+
+        <div class="form-actions size-chart-actions">
+          <AdminButton id="btn-save-size-chart" type="button" variant="primary">
+            Asociar Guía de Tallas
+          </AdminButton>
+        </div>
+
+        <!-- Modal para Crear / Editar Plantilla de Guía de Tallas (T023) -->
+        <dialog id="modal-size-chart" class="color-picker-dialog" aria-labelledby="modal-size-chart-title" style="max-width: 650px; width: 90vw;">
+          <div class="dialog-content">
+            <div class="dialog-header">
+              <h4 id="modal-size-chart-title">Nueva Plantilla de Guía de Tallas</h4>
+              <button type="button" id="btn-close-size-chart-modal" class="btn-dialog-close" aria-label="Cerrar modal">&times;</button>
+            </div>
+            <form id="form-create-size-chart" class="dialog-form">
+              <div id="size-chart-modal-error" class="dialog-error hidden" style="margin-bottom: 1rem; color: var(--color-error); font-size: 0.875rem;"></div>
+
+              <div class="form-field" style="margin-bottom: 1rem;">
+                <label for="new-chart-name" class="form-label">Nombre de la Plantilla *</label>
+                <input type="text" id="new-chart-name" class="form-input" placeholder="Ej. Boxy Fit Oversized 2026" maxlength="120" required />
+              </div>
+
+              <div class="form-field" style="margin-bottom: 1rem;">
+                <label for="new-chart-tolerance" class="form-label">Tolerancia de confección (cm)</label>
+                <input type="number" id="new-chart-tolerance" class="form-input" step="0.1" min="0" max="10" placeholder="1.5" />
+              </div>
+
+              <div class="form-field" style="margin-bottom: 1rem;">
+                <label for="new-chart-notes" class="form-label">Notas técnicas</label>
+                <textarea id="new-chart-notes" class="form-textarea" rows="2" maxlength="1000" placeholder="Instrucciones sobre toma de medidas..."></textarea>
+              </div>
+
+              <div class="form-field" style="margin-bottom: 1rem;">
+                <label class="form-label">Medidas por Talla (Ancho y Largo en cm) *</label>
+                <div class="measurements-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.75rem;">
+                  {['S', 'M', 'L', 'XL'].map(size => (
+                    <div class="size-measurement-card" style="background: var(--color-asfalto); padding: 0.75rem; border-radius: var(--radius-xs); border: 1px solid var(--color-gris-800);">
+                      <strong style="display: block; margin-bottom: 0.5rem; color: var(--color-action-text, var(--color-naranja)); text-align: center;">Talla {size}</strong>
+                      <div style="margin-bottom: 0.5rem;">
+                        <label style="font-size: 0.7rem; color: var(--color-gris-300); display: block;">Ancho (cm):</label>
+                        <input type="number" id={`meas-width-${size}`} class="form-input input-sm" step="0.5" min="1" max="200" required placeholder="55" />
+                      </div>
+                      <div>
+                        <label style="font-size: 0.7rem; color: var(--color-gris-300); display: block;">Largo (cm):</label>
+                        <input type="number" id={`meas-length-${size}`} class="form-input input-sm" step="0.5" min="1" max="200" required placeholder="72" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div class="dialog-actions" style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                <button type="button" id="btn-cancel-size-chart-modal" class="btn btn-secondary">Cancelar</button>
+                <AdminButton type="submit" variant="primary">+ Guardar y Asociar Plantilla</AdminButton>
+              </div>
+            </form>
+          </div>
+        </dialog>
+      </section>
+    </div>
+
+    <Toast id="toast-product-detail" />
+  </div>
+</AdminLayout>
+
+<script src="../../../scripts/product-detail.ts"></script>
+
+<style>
+  .product-detail-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .back-link {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+    text-decoration-color: var(--color-action);
+    text-decoration-thickness: 2px;
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wide);
+    margin-bottom: var(--space-2);
+    display: inline-block;
+    transition: color var(--transition-fast);
+  }
+
+  .back-link:hover {
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+  }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+  }
+
+  .page-title {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wide);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    color: var(--color-text-primary);
+  }
+
+  .header-badges {
+    display: flex;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    align-items: center;
+  }
+
+  .tabs-nav {
+    display: flex;
+    border-bottom: 2px solid var(--color-border-divider);
+    gap: var(--space-2);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tab-btn {
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wide);
+    text-transform: uppercase;
+    padding: var(--space-3) var(--space-4);
+    cursor: pointer;
+    white-space: nowrap;
+    min-height: var(--min-touch-target);
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .tab-btn:hover {
+    color: var(--color-text-primary);
+  }
+
+  .tab-btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  .tab-btn.active {
+    color: var(--color-action-text, var(--color-action));
+    border-bottom-color: var(--color-action);
+  }
+
+  .tab-pane {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    padding: var(--space-6);
+  }
+
+  .tab-pane.hidden {
+    display: none;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+
+  .readonly-sku {
+    font-family: var(--font-family-mono);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-action-text, var(--color-action));
+    background-color: var(--color-surface-sunken);
+  }
+
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border-divider);
+  }
+
+  .pane-header {
+    margin-bottom: var(--space-6);
+    border-bottom: 1px solid var(--color-border-divider);
+    padding-bottom: var(--space-3);
+  }
+
+  .section-title {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wider);
+    text-transform: uppercase;
+    color: var(--color-text-primary);
+    margin: 0;
+  }
+
+  .section-desc {
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    margin-top: var(--space-1);
+    line-height: var(--line-height-normal);
+  }
+
+  .section-desc code {
+    background-color: var(--color-surface-sunken);
+    padding: 2px 6px;
+    border-radius: var(--radius-xs);
+    color: var(--color-action-text, var(--color-action));
+  }
+
+  .variant-creator-box,
+  .upload-box {
+    background-color: var(--color-canvas-subtle);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-xs);
+    padding: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+
+  .creator-title {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wide);
+    text-transform: uppercase;
+    color: var(--color-text-primary);
+    margin: 0 0 var(--space-3) 0;
+  }
+
+  .creator-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-3);
+    align-items: flex-end;
+  }
+
+  .flex-end {
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+
+  .size-chart-selector {
+    max-width: 400px;
+    margin-bottom: var(--space-6);
+  }
+
+  .size-chart-actions {
+    margin-top: var(--space-6);
+  }
+
+  .text-center {
+    text-align: center;
+  }
+
+  .py-4 {
+    padding-top: var(--space-4);
+    padding-bottom: var(--space-4);
+  }
+</style>

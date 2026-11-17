@@ -1,0 +1,18 @@
+/* Esqueleto de carga (Skeleton Pulse) */
+.skeleton {
+  background: linear-gradient(90deg, var(--color-canvas-subtle) 25%, var(--color-border-subtle) 50%, var(--color-canvas-subtle) 75%);
+  background-size: 200% 100%;
+  animation: skeletonPulse 1.6s infinite ease-in-out;
+  border-radius: var(--radius-sm);
+  color: transparent !important;
+}
+
+@keyframes skeletonPulse {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Utilidad canónica de visibilidad condicional */
+.hidden {
+  display: none !important;
+}

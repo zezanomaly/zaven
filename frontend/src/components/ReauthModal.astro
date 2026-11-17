@@ -1,0 +1,152 @@
+---
+// frontend/src/components/ReauthModal.astro
+---
+
+<dialog id="modal-reauth" class="modal-dialog reauth-modal" aria-labelledby="reauth-modal-title" aria-modal="true">
+  <div class="modal-card">
+    <header class="modal-header">
+      <h2 id="reauth-modal-title" class="modal-title">Sesión Expirada (HTTP 401)</h2>
+    </header>
+
+    <div class="modal-body">
+      <div class="alert-box">
+        <span class="alert-icon">🔒</span>
+        <p class="alert-text">
+          Tu sesión de operador ha caducado. Para no perder los cambios que estás editando, renueva tus credenciales ahora mismo.
+        </p>
+      </div>
+
+      <form id="form-reauth" class="reauth-form">
+        <div class="form-group">
+          <label for="reauth-token" class="form-label">Nuevo Bearer / ID Token:</label>
+          <input type="password" id="reauth-token" name="token" required class="form-input" placeholder="eyJhbGciOi..." />
+        </div>
+
+        <div class="form-group">
+          <label for="reauth-email" class="form-label">Correo de Operador:</label>
+          <input type="email" id="reauth-email" name="email" value="operador@zaven.co" class="form-input" />
+        </div>
+
+        <div id="reauth-error" class="form-error hidden" role="alert"></div>
+
+        <div class="reauth-actions">
+          <button type="button" id="btn-reauth-cancel" class="btn btn-secondary">
+            Cerrar Sesión e Ir a Login
+          </button>
+          <button type="submit" class="btn btn-primary">
+            Renovar Sesión
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</dialog>
+
+<script src="../scripts/reauth.ts"></script>
+
+<style>
+  .reauth-modal {
+    background: transparent;
+    border: none;
+    padding: 0;
+    max-width: 480px;
+    width: 90%;
+  }
+
+  .reauth-modal::backdrop {
+    background: rgba(17, 17, 17, 0.85);
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-card {
+    background-color: var(--color-surface-overlay);
+    border: 1px solid var(--color-action);
+    border-radius: var(--radius-sm, 4px);
+    padding: var(--space-6, 1.5rem);
+    color: var(--color-text-primary);
+  }
+
+  .modal-header {
+    margin-bottom: var(--space-4, 1rem);
+    border-bottom: 1px solid var(--color-border-divider);
+    padding-bottom: var(--space-2, 0.5rem);
+  }
+
+  .modal-title {
+    font-size: var(--font-size-md, 1rem);
+    font-weight: 700;
+    color: var(--color-action-text, var(--color-action));
+  }
+
+  .alert-box {
+    display: flex;
+    gap: var(--space-3, 0.75rem);
+    background-color: var(--color-action-secondary-hover);
+    padding: var(--space-3, 0.75rem);
+    border-radius: var(--radius-xs, 2px);
+    margin-bottom: var(--space-4, 1rem);
+  }
+
+  .alert-icon {
+    font-size: 1.25rem;
+  }
+
+  .alert-text {
+    font-size: var(--font-size-xs, 0.75rem);
+    line-height: var(--line-height-normal, 1.5);
+    color: var(--color-text-secondary);
+  }
+
+  .reauth-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 0.75rem);
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .form-label {
+    font-size: var(--font-size-xs, 0.75rem);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .form-input {
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-field-border);
+    color: var(--color-text-primary);
+    padding: 8px 12px;
+    border-radius: 2px;
+    font-size: var(--font-size-sm, 0.875rem);
+  }
+
+  .form-input:focus {
+    outline: none;
+    border-color: var(--color-field-border-focus);
+  }
+
+  .form-error {
+    background-color: var(--color-error-bg);
+    color: var(--color-text-primary);
+    padding: 6px 10px;
+    font-size: 0.75rem;
+    border-radius: 2px;
+  }
+
+  .form-error.hidden {
+    display: none;
+  }
+
+  .reauth-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3, 0.75rem);
+    margin-top: var(--space-4, 1rem);
+    padding-top: var(--space-3, 0.75rem);
+    border-top: 1px solid var(--color-border-divider);
+  }
+</style>

@@ -1,0 +1,106 @@
+{
+  "status": "PASS",
+  "steps": [
+    {
+      "step": "1. Initial State (scrollY=0)",
+      "data": {
+        "scrollY": 0,
+        "isFloating": true,
+        "capsuleVisible": "hidden",
+        "capsuleOpacity": "0",
+        "hasCanvas": true,
+        "isFluidActive": true,
+        "isFallback": false
+      }
+    },
+    {
+      "step": "2. Scrolled State (scrollY=450)",
+      "data": {
+        "scrollY": 450,
+        "isVisibleClass": true,
+        "isFluidActive": true,
+        "isFallback": false,
+        "computedOpacity": "1",
+        "computedVisibility": "visible",
+        "hasCanvas": true,
+        "canvasWidth": 840,
+        "canvasHeight": 64,
+        "canvasClientWidth": 840,
+        "canvasClientHeight": 64
+      }
+    },
+    {
+      "step": "3. Pointer Move Trail",
+      "data": {
+        "pointerInside": true,
+        "modeActive": true
+      }
+    },
+    {
+      "step": "4. Radial Splash on Click",
+      "clicked": {
+        "x": 420,
+        "y": 48
+      }
+    },
+    {
+      "step": "5. Rapid Scroll Slosh",
+      "scrollY": 1200
+    },
+    {
+      "step": "6. Section Glow Detection",
+      "sections": [
+        {
+          "id": "hero-cinematic",
+          "glow": "#EF4B23"
+        },
+        {
+          "id": "tagline-reveal",
+          "glow": "#E85D36"
+        },
+        {
+          "id": "beneficios-showcase",
+          "glow": "#C83610"
+        },
+        {
+          "id": "como-funciona-showcase",
+          "glow": "#EF4B23"
+        },
+        {
+          "id": "drop-activo",
+          "glow": "#F5B041"
+        },
+        {
+          "id": "",
+          "glow": "#B83A1B"
+        },
+        {
+          "id": "",
+          "glow": "#8A3015"
+        },
+        {
+          "id": "",
+          "glow": "#EF4B23"
+        }
+      ]
+    },
+    {
+      "step": "7. Idle Sleep Mode (>1.8s)",
+      "data": {
+        "modeFluidActive": true,
+        "isFallback": false
+      }
+    }
+  ],
+  "console_errors": [],
+  "validation_points": {
+    "initial_floating_header": true,
+    "capsule_consolidated": true,
+    "pointer_interaction": true,
+    "radial_splash": true,
+    "scroll_turbulence": true,
+    "data_glow_sections_count": 8,
+    "sleep_idle_preserved": true,
+    "zero_shader_errors": true
+  }
+}

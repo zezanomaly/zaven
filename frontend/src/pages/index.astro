@@ -1,0 +1,349 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import Hero from '../components/public/Hero.astro';
+import TaglineReveal from '../components/public/TaglineReveal.astro';
+import BenefitsSection from '../components/public/BenefitsSection.astro';
+import HowItWorksSection from '../components/public/HowItWorksSection.astro';
+import DropGallery from '../components/public/DropGallery.astro';
+import SocialProofSection from '../components/public/SocialProofSection.astro';
+import FaqSection from '../components/public/FaqSection.astro';
+import FinalCtaSection from '../components/public/FinalCtaSection.astro';
+import { publicApi } from '../lib/public-api';
+import { INITIAL_STOREFRONT_CONTENT } from '../lib/demo-seeds';
+import type { PublicStorefrontContent } from '../types/storefront';
+
+// Carga de contenido publicado con degradación grácil ante indisponibilidad (FR-017)
+let storefrontContent: PublicStorefrontContent = INITIAL_STOREFRONT_CONTENT;
+try {
+  const remote = await publicApi.getStorefrontContent();
+  if (remote && remote.hero && remote.tagline) {
+    storefrontContent = remote;
+  }
+} catch {
+  // Aislamiento de fallos: se utilizan valores institucionales por defecto sin romper el renderizado
+  storefrontContent = INITIAL_STOREFRONT_CONTENT;
+}
+
+// Datos estructurados Schema.org para AEO y SEO de la página principal (FR-016)
+const faqItemsForSchema = storefrontContent?.faq?.items && storefrontContent.faq.items.length > 0
+  ? [...storefrontContent.faq.items].sort((a, b) => a.position - b.position)
+  : [
+      {
+        question: '¿Cuántas unidades se producen por cada diseño?',
+        answer: 'Cada drop se compone de un tiraje cerrado de 100 camisetas numeradas. Una vez agotada la edición, la gráfica no vuelve a estamparse en la misma combinación cromática, garantizando la exclusividad de tu pieza.',
+      },
+      {
+        question: '¿Qué tipo de tela y gramaje textil utilizan?',
+        answer: 'Confeccionamos en algodón 100% peinado nacional con un gramaje de 240 gramos por metro cuadrado. Esto otorga una caída pesada y estructurada que no se deforma ni se transparenta con el uso continuo.',
+      },
+      {
+        question: '¿Cómo funciona la compra asistida por WhatsApp?',
+        answer: 'Al pulsar el botón de compra en cualquier prenda, se abre una conversación directa con nuestro equipo con el código y talla preseleccionados. Validamos disponibilidad en tiempo real, resolvemos dudas y coordinamos el despacho.',
+      },
+      {
+        question: '¿Qué métodos de pago están habilitados en Colombia?',
+        answer: 'Aceptamos transferencias directas por Bancolombia, Nequi y Daviplata sin costo adicional, además de pagos con tarjeta de crédito o débito mediante enlace de pago seguro con confirmación inmediata.',
+      },
+      {
+        question: '¿Cuáles son los tiempos y costos de despacho nacional?',
+        answer: 'Despachamos a toda Colombia en un plazo de 2 a 4 días hábiles mediante transportadoras certificadas. Recibes el número de guía inmediatamente para rastrear tu paquete en tiempo real hasta la entrega.',
+      },
+      {
+        question: '¿Cómo elijo mi talla adecuada para el corte oversize?',
+        answer: 'Nuestras siluetas poseen holgura pensada para lucir hombros caídos y torso amplio. Te recomendamos elegir tu talla habitual para un ajuste holgado editorial, o una talla menor si prefieres un entalle más tradicional.',
+      },
+      {
+        question: '¿La serigrafía se desgasta o cuartea con las lavadas?',
+        answer: 'Aplicamos tintas textiles de alto anclaje curadas a temperatura controlada en taller. Los pigmentos penetran la fibra de algodón en lugar de adherirse como plástico rígido, conservando su nitidez lavado tras lavado.',
+      },
+      {
+        question: '¿Tienen política de cambios y garantías de confección?',
+        answer: 'Cuentas con 15 días calendario posteriores a la entrega para solicitar cambio por talla o reportar cualquier anomalía de confección. El producto debe encontrarse sin uso y con sus etiquetas originales.',
+      },
+    ];
+
+const homeSchema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': 'https://zaven.co/#website',
+      'url': 'https://zaven.co/',
+      'name': 'ZAVEN',
+      'description': 'Moda urbana ilustrada y camisetas de autor confeccionadas éticamente en Colombia.',
+      'publisher': {
+        '@type': 'Organization',
+        'name': 'ZAVEN',
+        'logo': {
+          '@type': 'ImageObject',
+          'url': 'https://zaven.co/assets/isologo-negativo.svg',
+        },
+      },
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': 'https://zaven.co/#faq',
+      'mainEntity': faqItemsForSchema.map(item => ({
+        '@type': 'Question',
+        'name': item.question,
+        'acceptedAnswer': {
+          '@type': 'Answer',
+          'text': item.answer,
+        },
+      })),
+    },
+  ],
+};
+const heroLightBg = (typeof storefrontContent?.hero?.background_image_light === 'string' && storefrontContent.hero.background_image_light.trim())
+  ? storefrontContent.hero.background_image_light.trim()
+  : '/images/hero/hero-bg-default-light.webp';
+
+const heroDarkBg = (typeof storefrontContent?.hero?.background_image_dark === 'string' && storefrontContent.hero.background_image_dark.trim())
+  ? storefrontContent.hero.background_image_dark.trim()
+  : '/images/hero/hero-bg-default-dark.webp';
+---
+
+<PublicLayout
+  title="ZAVEN · Moda Urbana Ilustrada y Camisetas de Autor en Colombia"
+  description="Descubre el drop inaugural de ZAVEN: camisetas de autor con ilustraciones exclusivas en serigrafía, algodón de 240g y confección ética en Colombia. Tiraje limitado."
+  ogType="website"
+  schemaData={homeSchema}
+  branding={storefrontContent.branding}
+>
+  <!-- Directivas de precarga de activos críticos de fondo del HERO para modo light y dark (US3, T020) -->
+  <Fragment slot="head">
+    <link rel="preload" as="image" href={heroLightBg} fetchpriority="high" />
+    <link rel="preload" as="image" href={heroDarkBg} />
+  </Fragment>
+
+  <!-- 1. Hero Section Editorial con CTA Primario Único Above The Fold (A5, B5) -->
+  <Hero hero={storefrontContent.hero} />
+
+  <!-- 2. Tagline Reveal con Revelado Palabra a Palabra por Scroll (B11) -->
+  <TaglineReveal taglinePayload={storefrontContent.tagline} />
+
+  <!-- 3. Beneficios Orientados a Resultados (A5, A6) -->
+  <BenefitsSection benefitsPayload={storefrontContent.benefits} />
+
+  <!-- 4. Cómo Funciona en 3 Pasos Transparentes (A2, A6) -->
+  <HowItWorksSection howItWorksPayload={storefrontContent.how_it_works} />
+
+  <!-- 5. Exhibición del Drop Activo y Curaduría Textil (#drop-activo) -->
+  <DropGallery dropGalleryPayload={storefrontContent.drop_gallery} />
+
+  <!-- Macro Pista de Apilamiento de Secciones de Conversión (Feature 030: Stacking Cards) -->
+  <div class="conversion-sections-stack" id="conversion-sections-stack">
+    <!-- 6. Prueba Social y Comunidad Creativa en Colombia (Sección Tarjeta 0) -->
+    <SocialProofSection socialProofPayload={storefrontContent.social_proof} />
+
+    <!-- 7. Preguntas Frecuentes y Manejo de Objeciones (Sección Tarjeta 1) -->
+    <FaqSection faqPayload={storefrontContent.faq} />
+
+    <!-- 8. CTA Final Idéntico al Hero y Captación de Interesados (Sección Tarjeta 2) -->
+    <FinalCtaSection finalCtaPayload={storefrontContent.final_cta} />
+  </div>
+</PublicLayout>
+
+<!-- Orquestador Principal de Experiencia Cinemática de Scroll (027-cinematic-scroll-world) -->
+<script>
+  import '../scripts/cinematic-scroll/index';
+</script>
+
+<!-- Telemetría de interacción y profundidad de scroll (FR-015, SC-006) -->
+<script>
+  import { SessionManager } from '../lib/session';
+  import { DemoStorage } from '../lib/demo-storage';
+
+  function hydrateDemoStorefront() {
+    if (typeof window === 'undefined' || !SessionManager.isDemoActive()) return;
+
+    try {
+      const demoContent = DemoStorage.getStorefrontContent();
+      if (!demoContent) return;
+
+      if (demoContent.hero) {
+        const lightLayer = document.querySelector<HTMLElement>('.hero__bg-layer--light');
+        const darkLayer = document.querySelector<HTMLElement>('.hero__bg-layer--dark');
+        const defaultLight = '/images/hero/hero-bg-default-light.webp';
+        const defaultDark = '/images/hero/hero-bg-default-dark.webp';
+
+        const rawLight = demoContent.hero.background_image_light;
+        const lightUrl = typeof rawLight === 'string' && rawLight.trim()
+          ? rawLight.trim()
+          : (typeof rawLight === 'object' && rawLight !== null ? (rawLight.url || rawLight.public_url || defaultLight) : defaultLight);
+
+        const rawDark = demoContent.hero.background_image_dark;
+        const darkUrl = typeof rawDark === 'string' && rawDark.trim()
+          ? rawDark.trim()
+          : (typeof rawDark === 'object' && rawDark !== null ? (rawDark.url || rawDark.public_url || defaultDark) : defaultDark);
+
+        if (lightLayer && lightUrl) lightLayer.style.backgroundImage = `url('${lightUrl}')`;
+        if (darkLayer && darkUrl) darkLayer.style.backgroundImage = `url('${darkUrl}')`;
+
+        const titleEl = document.getElementById('hero-title');
+        if (titleEl && demoContent.hero.title) titleEl.textContent = demoContent.hero.title;
+
+        const badgeEl = document.querySelector<HTMLElement>('.hero-badge');
+        if (badgeEl && demoContent.hero.badge) badgeEl.textContent = demoContent.hero.badge;
+
+        const leadEl = document.querySelector<HTMLElement>('.hero-lead');
+        if (leadEl && demoContent.hero.lead) leadEl.textContent = demoContent.hero.lead;
+
+        const ctaBtn = document.getElementById('hero-cta-btn');
+        if (ctaBtn) {
+          if (demoContent.hero.cta_destination) ctaBtn.setAttribute('href', demoContent.hero.cta_destination);
+          const ctaSpan = ctaBtn.querySelector('span');
+          if (ctaSpan && demoContent.hero.cta_text) ctaSpan.textContent = demoContent.hero.cta_text;
+        }
+
+        const coverImg = document.querySelector<HTMLImageElement>('.image-frame .hero-image img, .image-frame img');
+        const fallbackCover = demoContent.hero.cover_image?.public_url || demoContent.hero.cover_image?.url;
+        if (coverImg && fallbackCover) {
+          coverImg.src = fallbackCover;
+          if (demoContent.hero.cover_image?.alt_text) coverImg.alt = demoContent.hero.cover_image.alt_text;
+        }
+
+        const lightCoverImg = document.querySelector<HTMLImageElement>('.hero-cover-layer--light img');
+        const darkCoverImg = document.querySelector<HTMLImageElement>('.hero-cover-layer--dark img');
+        const rawCoverLight = demoContent.hero.cover_image_light;
+        const lightCoverUrl = typeof rawCoverLight === 'string' && rawCoverLight.trim()
+          ? rawCoverLight.trim()
+          : (typeof rawCoverLight === 'object' && rawCoverLight !== null ? (rawCoverLight.url || rawCoverLight.public_url || fallbackCover) : fallbackCover);
+
+        const rawCoverDark = demoContent.hero.cover_image_dark;
+        const darkCoverUrl = typeof rawCoverDark === 'string' && rawCoverDark.trim()
+          ? rawCoverDark.trim()
+          : (typeof rawCoverDark === 'object' && rawCoverDark !== null ? (rawCoverDark.url || rawCoverDark.public_url || fallbackCover) : fallbackCover);
+
+        if (lightCoverImg && lightCoverUrl) lightCoverImg.src = lightCoverUrl;
+        if (darkCoverImg && darkCoverUrl) darkCoverImg.src = darkCoverUrl;
+      }
+
+      if (demoContent.branding) {
+        const logoDark = document.querySelector<HTMLImageElement>('.brand-isologo.isologo-negativo');
+        const logoLight = document.querySelector<HTMLImageElement>('.brand-isologo.isologo-positivo');
+        if (logoDark && demoContent.branding.header_logo_dark?.public_url) {
+          logoDark.src = demoContent.branding.header_logo_dark.public_url;
+        }
+        if (logoLight && demoContent.branding.header_logo_light?.public_url) {
+          logoLight.src = demoContent.branding.header_logo_light.public_url;
+        }
+      }
+
+      // Hidratación de fondos por tema y contenidos para los módulos editoriales (033)
+      const resolveBgUrl = (raw: any): string | null => {
+        if (typeof raw === 'string' && raw.trim()) return raw.trim();
+        if (typeof raw === 'object' && raw !== null) return raw.url || raw.public_url || null;
+        return null;
+      };
+
+      const hydrateThemeBg = (sectionSelector: string, sectionPayload: any) => {
+        if (!sectionPayload) return;
+        const container = document.querySelector(sectionSelector);
+        if (!container) return;
+        const light = container.querySelector<HTMLElement>('.theme-bg-layer--light');
+        const dark = container.querySelector<HTMLElement>('.theme-bg-layer--dark');
+        const lightUrl = resolveBgUrl(sectionPayload.background_image_light);
+        const darkUrl = resolveBgUrl(sectionPayload.background_image_dark);
+        if (light) light.style.backgroundImage = lightUrl ? `url('${lightUrl}')` : '';
+        if (dark) dark.style.backgroundImage = darkUrl ? `url('${darkUrl}')` : '';
+      };
+
+      hydrateThemeBg('#tagline-reveal', demoContent.tagline);
+      hydrateThemeBg('#beneficios-showcase', demoContent.benefits);
+      hydrateThemeBg('#como-funciona-showcase', demoContent.how_it_works);
+      hydrateThemeBg('#social-proof-showcase', demoContent.social_proof);
+      hydrateThemeBg('#faq-showcase', demoContent.faq);
+      hydrateThemeBg('.final-cta-section-card', demoContent.final_cta);
+
+      if (demoContent.tagline) {
+        const taglineVis = document.querySelector<HTMLElement>('.tagline-quote');
+        const taglineHidden = document.querySelector<HTMLElement>('#tagline-reveal .visually-hidden');
+        if (demoContent.tagline.quote) {
+          if (taglineHidden) taglineHidden.textContent = demoContent.tagline.quote;
+          if (taglineVis) {
+            const words = demoContent.tagline.quote.split(/\s+/).filter(Boolean);
+            taglineVis.innerHTML = words.map((w: string, i: number) =>
+              `<span class="reveal-word" data-word-index="${i}" style="--word-index: ${i}; --total-words: ${words.length}; opacity: 1;">${w}&nbsp;</span>`
+            ).join('');
+          }
+        }
+        const labelEl = document.querySelector<HTMLElement>('.tagline-label');
+        if (labelEl && demoContent.tagline.label) {
+          labelEl.textContent = demoContent.tagline.label;
+        }
+      }
+    } catch {
+      // Ignorar fallos locales no críticos
+    }
+  }
+
+  function setupTelemetry() {
+    const dataLayer = (window as any).dataLayer || [];
+
+    // Instrumentación de clicks en CTA primario superior e inferior
+    const primaryCtas = document.querySelectorAll('#hero-cta-btn, #final-primary-cta');
+    primaryCtas.forEach((cta) => {
+      cta.addEventListener('click', () => {
+        dataLayer.push({
+          event: 'cta_click',
+          cta_id: cta.id,
+          cta_destination: '#drop-activo',
+          cta_label: 'Explorar colección',
+          timestamp: new Date().toISOString(),
+        });
+      });
+    });
+
+    // Instrumentación de scroll depth (25%, 50%, 75%, 100%)
+    const thresholds = [25, 50, 75, 100];
+    const triggeredThresholds = new Set<number>();
+
+    function checkScrollDepth() {
+      const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollHeight <= 0) return;
+
+      const currentScrollPercent = Math.round((window.scrollY / scrollHeight) * 100);
+
+      thresholds.forEach((threshold) => {
+        if (currentScrollPercent >= threshold && !triggeredThresholds.has(threshold)) {
+          triggeredThresholds.add(threshold);
+          dataLayer.push({
+            event: 'scroll_depth',
+            depth_threshold: threshold,
+            timestamp: new Date().toISOString(),
+          });
+        }
+      });
+
+      if (triggeredThresholds.size === thresholds.length) {
+        window.removeEventListener('scroll', throttledScroll);
+      }
+    }
+
+    let ticking = false;
+    function throttledScroll() {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          checkScrollDepth();
+          ticking = false;
+        });
+        ticking = true;
+      }
+    }
+
+    window.addEventListener('scroll', throttledScroll, { passive: true });
+    // Verificación inicial por si la página carga ya con scroll previo
+    checkScrollDepth();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      hydrateDemoStorefront();
+      setupTelemetry();
+    });
+  } else {
+    hydrateDemoStorefront();
+    setupTelemetry();
+  }
+</script>

@@ -1,0 +1,165 @@
+---
+const pillars = [
+  {
+    number: '01',
+    title: 'El Tejido',
+    subtitle: 'Algodón Peinado 240g',
+    description:
+      'Hilatura densa y pesada de fibra larga. Resistencia estructural indeformable, caída natural y suavidad superior pensada para el uso cotidiano.',
+  },
+  {
+    number: '02',
+    title: 'La Ilustración',
+    subtitle: 'Obra de Autor & Tinta Viva',
+    description:
+      'Gráfica conceptual exclusiva estampada en serigrafía de alta densidad y DTF premium. Traspaso fiel del boceto a la tela sin perder trazo ni textura.',
+  },
+  {
+    number: '03',
+    title: 'El Ajuste',
+    subtitle: 'Patronaje Oversize & Regular',
+    description:
+      'Dimensiones exactas en centímetros. Hombros caídos con caída limpia y proporciones equilibradas para libertad de movimiento total.',
+  },
+];
+---
+
+<section class="anatomy-section" aria-labelledby="anatomy-title">
+  <div class="anatomy-container">
+    <div class="section-header">
+      <span class="section-badge">Anatomía Textil</span>
+      <h2 id="anatomy-title" class="section-title">
+        La Arquitectura de una Prenda ZAVEN
+      </h2>
+      <p class="section-subtitle">
+        Tres pilares innegociables de artesanía e ingeniería textil que definen cada pieza de autor.
+      </p>
+    </div>
+
+    <div class="pillars-grid">
+      {pillars.map((pillar) => (
+        <div class="pillar-card">
+          <span class="pillar-number" aria-hidden="true">{pillar.number}</span>
+          <h3 class="pillar-title">{pillar.title}</h3>
+          <span class="pillar-subtitle">{pillar.subtitle}</span>
+          <p class="pillar-desc">{pillar.description}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .anatomy-section {
+    background-color: var(--color-canvas-base);
+    border-top: 1px solid var(--color-border-subtle);
+    border-bottom: 1px solid var(--color-border-subtle);
+    padding: 5rem 1.25rem;
+    transition: background-color var(--transition-fast, 150ms ease), border-color var(--transition-fast, 150ms ease);
+  }
+
+  .anatomy-container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-header {
+    text-align: center;
+    max-width: 680px;
+    margin: 0 auto 3.5rem;
+  }
+
+  .section-badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--primitive-graphite);
+    color: var(--color-action);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border-radius: var(--radius-xs, 3px);
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+    font-weight: 800;
+    color: var(--color-text-primary);
+    margin: 0 0 1rem;
+    line-height: 1.2;
+  }
+
+  .section-subtitle {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  .pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+  }
+
+  .pillar-card {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md, 6px);
+    padding: 2.25rem 1.75rem;
+    position: relative;
+    transition: transform var(--transition-fast, 150ms ease), border-color var(--transition-fast, 150ms ease);
+  }
+
+  .pillar-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-field-border-focus);
+  }
+
+  .pillar-number {
+    display: block;
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: var(--color-text-muted);
+    opacity: 0.35;
+    line-height: 1;
+    margin-bottom: 1rem;
+  }
+
+  .pillar-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    margin: 0 0 0.35rem;
+  }
+
+  .pillar-subtitle {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-action-text, var(--color-action));
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 1rem;
+  }
+
+  .pillar-desc {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  @media (max-width: 840px) {
+    .pillars-grid {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+  }
+</style>

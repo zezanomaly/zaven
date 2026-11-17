@@ -1,0 +1,51 @@
+---
+export interface Props {
+  title: string;
+  description: string;
+  actionText?: string;
+  actionId?: string;
+}
+
+const { title, description, actionText, actionId } = Astro.props;
+---
+
+<div class="empty-state">
+  <div class="empty-icon" aria-hidden="true">∅</div>
+  <h3 class="empty-title">{title}</h3>
+  <p class="empty-desc">{description}</p>
+  {actionText && (
+    <button type="button" class="btn btn-secondary" id={actionId}>
+      {actionText}
+    </button>
+  )}
+</div>
+
+<style>
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    background-color: var(--color-surface-card);
+    border: 1px dashed var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    margin: 1.5rem 0;
+  }
+
+  .empty-icon {
+    font-size: 2.5rem;
+    color: var(--color-text-muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .empty-title {
+    font-size: 1.15rem;
+    color: var(--color-text-primary);
+    margin-bottom: 0.5rem;
+  }
+
+  .empty-desc {
+    color: var(--color-text-secondary);
+    max-width: 440px;
+    margin: 0 auto 1.25rem auto;
+    font-size: 0.9rem;
+  }
+</style>

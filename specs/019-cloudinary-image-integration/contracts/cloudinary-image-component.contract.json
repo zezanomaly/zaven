@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CloudinaryImageComponentPropsContract",
+  "description": "Contrato de propiedades (Props) para el componente Astro nativo CloudinaryImage.astro",
+  "type": "object",
+  "required": ["src", "alt"],
+  "properties": {
+    "src": {
+      "type": "string",
+      "description": "URL canónica completa o clave relativa de Cloudinary (storage_key)"
+    },
+    "alt": {
+      "type": "string",
+      "description": "Texto descriptivo de accesibilidad. Debe ser vacío (alt='') si la imagen es decorativa"
+    },
+    "width": {
+      "type": "integer",
+      "default": 800,
+      "minimum": 50
+    },
+    "height": {
+      "type": "integer",
+      "default": 1000,
+      "minimum": 50
+    },
+    "aspectRatio": {
+      "type": "string",
+      "enum": ["4/5", "1/1", "3/4", "16/9"],
+      "default": "4/5"
+    },
+    "sizes": {
+      "type": "string",
+      "default": "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+    },
+    "priority": {
+      "type": "boolean",
+      "default": false,
+      "description": "True para primer pliegue visual (eager/high), False para carga diferida (lazy/async)"
+    },
+    "class": {
+      "type": "string",
+      "default": "",
+      "description": "Clases adicionales de Tailwind CSS para el contenedor"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,6 @@
+{
+  "pythonVersion": "3.11",
+  "include": ["app"],
+  "venvPath": ".",
+  "typeCheckingMode": "basic"
+}

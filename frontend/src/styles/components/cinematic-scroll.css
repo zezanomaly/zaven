@@ -1,0 +1,223 @@
+/**
+ * ZAVEN - Feature 027: Experiencia Cinemática de Scroll "Pantalla Estática, Mundo en Movimiento"
+ * Estilos base de pistas cinemáticas, marcos sticky, apilamiento de capas y adaptabilidad responsive.
+ * Fuente: specs/027-cinematic-scroll-world/contracts/css-tokens.contract.md
+ */
+
+/* ==========================================================================
+   Contenedores de Pista y Marcos de Anclaje Sticky
+   ========================================================================== */
+
+.cinematic-track {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cinematic-sticky-frame {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  box-sizing: border-box;
+  contain: paint;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ==========================================================================
+   Estratificación de Capas Z-Index (FR-028)
+   ========================================================================== */
+
+#hero-cinematic .cinematic-sticky-frame {
+  z-index: var(--z-layer-1-hero, 10);
+}
+
+#tagline-reveal .cinematic-sticky-frame {
+  z-index: var(--z-layer-1-tagline, 11);
+}
+
+#beneficios-showcase .cinematic-sticky-frame {
+  z-index: var(--z-layer-1-benefits, 12);
+}
+
+#como-funciona-showcase .cinematic-sticky-frame {
+  z-index: var(--z-layer-1-howitworks, 13);
+}
+
+/* Document Flow convencional (Acto V) */
+#drop-activo,
+.site-footer,
+.site-main > section:not(.cinematic-track) {
+  position: relative;
+  z-index: var(--z-layer-0-document, 0);
+}
+
+/* ==========================================================================
+   Skip-Link Canónico (FR-029, WCAG 2.1 AA)
+   ========================================================================== */
+
+.skip-link {
+  position: fixed;
+  top: var(--space-4, 16px);
+  left: var(--space-4, 16px);
+  z-index: var(--z-layer-4-skip-link, 50);
+  padding: var(--space-3, 12px) var(--space-5, 20px);
+  background-color: var(--color-surface-card, #292929);
+  color: var(--color-text-primary, #F0EDE4);
+  border: 2px solid var(--color-focus, #DFFF00);
+  border-radius: var(--radius-sm, 4px);
+  font-weight: var(--font-weight-bold, 700);
+  font-size: var(--font-size-sm, 14px);
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform var(--duration-glow-culmination, 200ms) var(--ease-fast, ease-out);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--color-focus, #DFFF00);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Micro-Interacciones de Beneficios y Foco Accesible (FR-006, FR-017)
+   ========================================================================== */
+
+.benefit-card-interactive {
+  min-height: var(--min-touch-target, 44px);
+  min-width: var(--min-touch-target, 44px);
+  transition: transform var(--duration-card-hover, 200ms) var(--ease-interaction, cubic-bezier(0.16, 1, 0.3, 1)),
+              box-shadow var(--duration-card-hover, 200ms) ease,
+              border-color var(--duration-card-active, 100ms) ease;
+}
+
+.benefit-card-interactive:focus-visible,
+.cinematic-track button:focus-visible,
+.cinematic-track a:focus-visible {
+  outline: 2px solid var(--color-focus, #DFFF00);
+  outline-offset: 2px;
+}
+
+.benefit-card-interactive:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px -4px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="light"] .benefit-card-interactive:hover {
+  box-shadow: 0 12px 24px -4px rgba(17, 17, 17, 0.08);
+}
+
+.benefit-card-interactive:active {
+  transform: scale(0.98) translateY(-2px);
+  border-color: var(--color-action-pressed, #B3CC00) !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.20);
+  transition-duration: var(--duration-card-active, 100ms);
+}
+
+/* ==========================================================================
+   Adaptación Responsive y Precedencia de Dispositivos (FR-016, FR-026)
+   ========================================================================== */
+
+/* 1. Perfil Móvil (< 768px): Flujo plano natural sin anclajes */
+@media (max-width: 767px) {
+  .cinematic-track {
+    height: auto !important;
+  }
+
+  .cinematic-sticky-frame {
+    position: relative !important;
+    top: auto !important;
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+  }
+
+  .benefit-card-3d {
+    transform: none !important;
+  }
+}
+
+/* 2. Perfil Tablet (768px a 1023px): Anclaje 2D selectivo, Beneficios en 2x2 sin 3D */
+@media (min-width: 768px) and (max-width: 1023px) {
+  #beneficios-showcase.cinematic-track {
+    height: auto !important;
+  }
+
+  #beneficios-showcase .cinematic-sticky-frame {
+    position: relative !important;
+    top: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .benefit-card-3d {
+    transform: none !important;
+  }
+}
+
+/* 3. Dispositivos con puntero táctil/grueso: Desactivar micro-parallaxes */
+@media (hover: none) and (pointer: coarse) {
+  .hero-parallax-image,
+  .benefit-icon-box {
+    transform: none !important;
+  }
+}
+
+/* 4. Perfil Escritorio con puntero fino (>= 1024px): Escenario 3D completo */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .benefits-stage {
+    perspective: 1000px;
+    transform-style: preserve-3d;
+  }
+}
+
+/* ==========================================================================
+   Preferencia prefers-reduced-motion: reduce (FR-015, SC-004)
+   Prioridad absoluta 1: neutralización instantánea a 0ms
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .cinematic-track {
+    height: auto !important;
+  }
+
+  .cinematic-sticky-frame {
+    position: relative !important;
+    top: auto !important;
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+  }
+
+  .hero-content-frame,
+  .hero-parallax-image,
+  .hero-title,
+  .hero-subtitle,
+  .hero-cta-wrapper,
+  .reveal-word,
+  .benefit-card-3d,
+  .how-it-works-step {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .how-it-works-line-active {
+    height: 100% !important;
+  }
+}

@@ -1,0 +1,138 @@
+---
+// frontend/src/components/admin/AdminInput.astro
+export interface Props {
+  id: string;
+  name?: string;
+  label?: string;
+  type?: string;
+  value?: string | number;
+  placeholder?: string;
+  required?: boolean;
+  readonly?: boolean;
+  disabled?: boolean;
+  hint?: string;
+  pattern?: string;
+  title?: string;
+  min?: string | number;
+  max?: string | number;
+  step?: string | number;
+  class?: string;
+  autocomplete?: string;
+}
+
+const {
+  id,
+  name = id,
+  label,
+  type = 'text',
+  value,
+  placeholder,
+  required = false,
+  readonly = false,
+  disabled = false,
+  hint,
+  pattern,
+  title,
+  min,
+  max,
+  step,
+  class: className = '',
+  autocomplete = 'off',
+  ...rest
+} = Astro.props;
+---
+
+<div class={`form-group ${className}`}>
+  {label && (
+    <label for={id} class="form-label">
+      {label} {required && <span class="required-mark" aria-hidden="true">*</span>}
+    </label>
+  )}
+  <input
+    id={id}
+    name={name}
+    type={type as any}
+    value={value}
+    placeholder={placeholder}
+    required={required}
+    readonly={readonly}
+    disabled={disabled}
+    pattern={pattern}
+    title={title}
+    min={min}
+    max={max}
+    step={step}
+    autocomplete={autocomplete}
+    class={`form-input ${readonly ? 'readonly-control' : ''}`}
+    aria-describedby={hint ? `${id}-hint` : undefined}
+    {...rest}
+  />
+  {hint && (
+    <span id={`${id}-hint`} class="field-hint">
+      {hint}
+    </span>
+  )}
+</div>
+
+<style>
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-4);
+  }
+
+  .form-label {
+    display: block;
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wider);
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+
+  .required-mark {
+    color: var(--color-action-text, var(--color-action));
+  }
+
+  .form-input {
+    width: 100%;
+    min-height: var(--min-touch-target);
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-field-border);
+    color: var(--color-text-primary);
+    padding: 12px 16px;
+    border-radius: var(--radius-xs);
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-light);
+    box-sizing: border-box;
+    transition: border-color var(--transition-fast);
+  }
+
+  .form-input:focus {
+    outline: none;
+    border-color: var(--color-field-border-focus);
+  }
+
+  .form-input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .readonly-control {
+    background-color: var(--color-canvas-subtle);
+    border-color: var(--color-border-subtle);
+    color: var(--color-text-muted);
+    cursor: default;
+  }
+
+  .field-hint {
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-light);
+    color: var(--color-text-muted);
+    line-height: var(--line-height-normal);
+  }
+</style>

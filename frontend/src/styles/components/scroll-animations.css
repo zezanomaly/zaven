@@ -1,0 +1,513 @@
+/**
+ * ZAVEN - Feature 029: Animaciones Vinculadas al Desplazamiento (CSS Scroll-Driven Animations)
+ * Secciones: Prueba Social (Horizontal Scroll), FAQ (Cascada), CTA y CTA Final (Lead Capture)
+ * Conforme a specs/029-scroll-driven-animations/contracts/css-tokens.contract.md
+ */
+
+@layer components {
+  /* ==========================================================================
+     Variables y Configuración Base de Scroll Animations & Stacking Cards (Feature 030)
+     ========================================================================== */
+  :root {
+    --scroll-distance: 150vh;
+
+    /* Desfase vertical acumulativo de cabecera expuesta (fanned offset) */
+    --stack-offset-step: 24px;
+    --stack-offset-step-mobile: 14px;
+
+    /* Distancia de recorrido de scroll requerida por tarjeta */
+    --stack-travel-distance: 40vh;
+
+    /* Factores de escala */
+    --stack-scale-active: 1.0;
+    --stack-scale-subjacent: 0.95;
+    --stack-scale-floor: 0.90;
+
+    /* Profundidad y sombra */
+    --stack-dimming-opacity: 0.90; /* 10% de atenuación */
+    --stack-shadow-blur: 16px;
+    --stack-shadow-color: rgba(0, 0, 0, 0.35);
+
+    /* Capas base de z-index */
+    --z-stack-base: 10;
+    --z-stack-grounded-focus: 40;
+  }
+
+  /* ==========================================================================
+     Macro Stacking Cards: Secciones de Conversión (Feature 030)
+     Sección 0: Prueba Social (#social-proof-showcase)
+     Sección 1: FAQ (#faq-showcase)
+     Sección 2: CTA y CTA Final (#final-cta-showcase)
+     ========================================================================== */
+  .conversion-sections-stack {
+    position: relative;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 60px 24px 100px 24px;
+    box-sizing: border-box;
+  }
+
+  /* Tarjeta de Sección con Posicionamiento Sticky y Cálculo Acumulativo de Desfase */
+  .stacking-section-card {
+    position: sticky;
+    top: calc(var(--header-height, 72px) + (var(--section-stack-index, 0) * var(--stack-offset-step, 24px)));
+    z-index: calc(var(--z-stack-base, 10) + var(--section-stack-index, 0));
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 12px;
+    margin-bottom: 48px;
+    transform-origin: center top;
+    will-change: transform, opacity;
+    box-shadow: 0 4px var(--stack-shadow-blur, 16px) var(--stack-shadow-color, rgba(0, 0, 0, 0.35));
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .stacking-section-card[data-section-stack-index="0"] {
+    --section-stack-index: 0;
+  }
+
+  .stacking-section-card[data-section-stack-index="1"] {
+    --section-stack-index: 1;
+    max-height: calc(100vh - 120px);
+    max-height: calc(100dvh - 120px);
+    overflow-y: auto;
+  }
+
+  .stacking-section-card[data-section-stack-index="2"] {
+    --section-stack-index: 2;
+    min-height: 100dvh;
+    min-height: 100svh;
+  }
+
+  /* Desfase en resoluciones móviles (< 768px) */
+  @media (max-width: 767px) {
+    .conversion-sections-stack {
+      padding: 32px 16px 60px 16px;
+    }
+
+    .stacking-section-card {
+      top: calc(var(--header-height, 60px) + (var(--section-stack-index, 0) * var(--stack-offset-step-mobile, 14px)));
+      margin-bottom: 24px;
+      border-radius: 8px;
+    }
+
+    .stacking-section-card[data-section-stack-index="1"] {
+      max-height: calc(100vh - 100px);
+      max-height: calc(100dvh - 100px);
+    }
+  }
+
+  /* Puesta a Tierra y Desacoplamiento de Animación (:focus-within) (FR-008, CHK027) */
+  .stacking-section-card:focus-within,
+  .is-interaction-grounded,
+  [data-grounding-container="true"]:focus-within {
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+    z-index: var(--z-stack-grounded-focus, 40) !important;
+  }
+
+  /* Anillos de foco visibles sin recortes perimetrales */
+  .stacking-section-card *:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* ==========================================================================
+     Clase de Sincronización Forzada a 0ms (Direct Anchor Landing)
+     ========================================================================== */
+  html.is-instant-scroll-sync *,
+  html.is-instant-scroll-sync *::before,
+  html.is-instant-scroll-sync *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  /* ==========================================================================
+     Prueba Social - Stacking Cards Track (Feature 030 / FR-001, FR-004)
+     ========================================================================== */
+  .social-proof-stack-track {
+    position: relative;
+    width: 100%;
+    height: calc(100vh + 3 * var(--stack-travel-distance, 40vh));
+    view-timeline-name: --social-proof-stack-timeline;
+    view-timeline-axis: block;
+    box-sizing: border-box;
+    padding: 60px 24px;
+  }
+
+  @media (max-width: 767px) {
+    .social-proof-stack-track {
+      padding: 40px 16px;
+    }
+  }
+
+  /* ==========================================================================
+     Prueba Social - Desplazamiento Horizontal (Retrocompatibilidad)
+     ========================================================================== */
+  .social-proof-track {
+    position: relative;
+    width: 100%;
+    height: calc(100vh + var(--scroll-distance, 150vh));
+    view-timeline-name: --social-proof-timeline;
+    view-timeline-axis: block;
+    box-sizing: border-box;
+  }
+
+  .social-proof-sticky-frame {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    contain: paint;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    z-index: var(--z-layer-1-social-proof, 10);
+    background-color: var(--color-canvas-subtle);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .social-proof-stage {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--spacing-xl, 32px);
+    width: max-content;
+    will-change: transform;
+    padding: 0 5vw;
+    box-sizing: border-box;
+    animation: social-proof-horizontal linear both;
+    animation-timeline: --social-proof-timeline;
+    animation-range: contain 0% contain 100%;
+  }
+
+  @keyframes social-proof-horizontal {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(calc(-100% + 100vw), 0, 0);
+    }
+  }
+
+  .proof-slide {
+    flex-shrink: 0;
+    box-sizing: border-box;
+  }
+
+  .proof-intro-slide {
+    width: 440px;
+    max-width: 90vw;
+  }
+
+  .testimonial-card {
+    width: 380px;
+    max-width: 85vw;
+  }
+
+  /* ==========================================================================
+     Adaptación Móvil y Táctil (< 768px): Snap sin Scroll-Jacking (FR-003)
+     ========================================================================== */
+  @media (max-width: 767px), ((hover: none) and (pointer: coarse)) {
+    .social-proof-track {
+      height: auto !important;
+    }
+
+    .social-proof-sticky-frame {
+      position: relative !important;
+      top: auto !important;
+      height: auto !important;
+      overflow: visible !important;
+      contain: none !important;
+      padding: 60px 0;
+    }
+
+    .social-proof-stage {
+      display: flex;
+      flex-direction: row;
+      width: 100%;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      padding: 0 16px 24px 16px;
+      gap: 16px;
+      animation: none !important;
+      transform: none !important;
+    }
+
+    .proof-slide,
+    .testimonial-card {
+      scroll-snap-align: start;
+      flex-shrink: 0;
+    }
+  }
+
+  /* ==========================================================================
+     FAQ - Stacking Cards Track (Feature 030 / FR-001, FR-005)
+     4 Tarjetas Temáticas (2 Preguntas por Tarjeta)
+     ========================================================================== */
+  .faq-stack-track {
+    position: relative;
+    width: 100%;
+    height: calc(100vh + 3 * var(--stack-travel-distance, 40vh));
+    view-timeline-name: --faq-stack-timeline;
+    view-timeline-axis: block;
+    box-sizing: border-box;
+    padding: 60px 24px;
+  }
+
+  .faq-thematic-card {
+    max-height: calc(100vh - 120px);
+    max-height: calc(100dvh - 120px);
+    overflow-y: auto;
+  }
+
+  @media (max-width: 767px) {
+    .faq-stack-track {
+      padding: 40px 16px;
+    }
+
+    .faq-thematic-card {
+      max-height: calc(100vh - 100px);
+      max-height: calc(100dvh - 100px);
+    }
+  }
+
+  /* ==========================================================================
+     FAQ - Revelado Escalonado (Retrocompatibilidad)
+     ========================================================================== */
+  @supports (animation-timeline: view()) {
+    .faq-item {
+      view-timeline-name: --faq-item-timeline;
+      view-timeline-axis: block;
+      animation: faq-reveal linear both;
+      animation-timeline: --faq-item-timeline;
+      animation-range: entry 10% entry 40%;
+    }
+  }
+
+  @keyframes faq-reveal {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 16px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .faq-summary {
+    min-height: var(--min-touch-target, 44px);
+    cursor: pointer;
+  }
+
+  .faq-summary:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ==========================================================================
+     CTA y CTA Final - Secuencia Stacking Cards (Feature 030 / FR-001, FR-006)
+     2 Tarjetas: 1 CTA Primario + 1 CTA Final (Lead Capture VIP)
+     ========================================================================== */
+  .conversion-stack-track {
+    position: relative;
+    width: 100%;
+    height: calc(100vh + 1 * var(--stack-travel-distance, 40vh));
+    view-timeline-name: --conversion-stack-timeline;
+    view-timeline-axis: block;
+    box-sizing: border-box;
+    padding: 60px 24px;
+    min-height: 100dvh;
+    min-height: 100svh;
+  }
+
+  .conversion-stack-track .cta-primary-card {
+    min-height: 360px;
+  }
+
+  .conversion-stack-track .cta-lead-card {
+    min-height: 100dvh;
+    min-height: 100svh;
+  }
+
+  /* Supresión transitoria de clicks accidentales en scroll rápido (Edge Cases) */
+  .is-fast-scrolling .stacking-card,
+  .is-fast-scrolling .stacking-card a,
+  .is-fast-scrolling .stacking-card button {
+    pointer-events: none !important;
+  }
+
+  @media (max-width: 767px) {
+    .conversion-stack-track {
+      padding: 40px 16px;
+    }
+
+    .conversion-stack-track .cta-primary-card {
+      min-height: auto;
+    }
+  }
+
+  /* ==========================================================================
+     CTA - Focalización Magnética y Micro-Impulso de Flecha (Retrocompatibilidad)
+     ========================================================================== */
+  @supports (animation-timeline: view()) {
+    .final-cta-card[data-magnetic-card="true"] {
+      view-timeline-name: --cta-card-timeline;
+      view-timeline-axis: block;
+      animation: cta-card-focus linear both;
+      animation-timeline: --cta-card-timeline;
+      animation-range: cover 25% cover 55%;
+      transform-origin: center center;
+      will-change: transform, opacity;
+    }
+
+    #final-primary-cta .cta-arrow-icon {
+      view-timeline-name: --cta-arrow-timeline;
+      view-timeline-axis: block;
+      animation: cta-arrow-bounce linear both;
+      animation-timeline: --cta-arrow-timeline;
+      animation-range: cover 35% cover 65%;
+      will-change: transform;
+    }
+  }
+
+  @keyframes cta-card-focus {
+    from {
+      opacity: 0.8;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1.0);
+    }
+  }
+
+  @keyframes cta-arrow-bounce {
+    0% {
+      transform: translate3d(0, 0, 0);
+    }
+    50% {
+      transform: translate3d(0, 3px, 0);
+    }
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  /* ==========================================================================
+     CTA Final / Lead Capture - Estabilidad en Foco y Horizonte (FR-007)
+     ========================================================================== */
+  .lead-capture-wrapper {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    will-change: transform, opacity;
+  }
+
+  @supports (animation-timeline: view()) {
+    .lead-capture-wrapper {
+      view-timeline-name: --lead-capture-timeline;
+      view-timeline-axis: block;
+      animation: lead-capture-reveal linear both;
+      animation-timeline: --lead-capture-timeline;
+      animation-range: entry 10% entry 40%;
+    }
+  }
+
+  @keyframes lead-capture-reveal {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 16px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  /* Puesta a tierra instantánea en interacción y foco (FR-007, CHK027) */
+  .final-cta-card:focus-within,
+  .lead-form:focus-within,
+  .lead-capture-wrapper:focus-within,
+  .is-interaction-grounded,
+  [data-grounding-container="true"]:focus-within {
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  /* Aislamiento de teclado virtual mediante unidades dinámicas */
+  .final-cta-section {
+    min-height: 100dvh;
+    min-height: 100svh;
+  }
+
+  /* ==========================================================================
+     Accesibilidad Universal: Neutralización de Movimiento Reducido (FR-010, SC-004)
+     ========================================================================== */
+  @media (prefers-reduced-motion: reduce) {
+    .social-proof-track,
+    .social-proof-sticky-frame,
+    .social-proof-stage,
+    .proof-slide,
+    .testimonial-card,
+    .faq-item,
+    .final-cta-card,
+    #final-primary-cta,
+    #final-primary-cta .cta-arrow-icon,
+    .lead-capture-wrapper,
+    .stacking-track,
+    .stacking-card,
+    .conversion-sections-stack,
+    .stacking-section-card {
+      animation: none !important;
+      transform: none !important;
+      opacity: 1 !important;
+      transition: none !important;
+    }
+
+    .social-proof-track,
+    .stacking-track,
+    .conversion-sections-stack {
+      height: auto !important;
+    }
+
+    .social-proof-sticky-frame {
+      position: relative !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+
+    .stacking-card,
+    .faq-thematic-card,
+    .stacking-section-card {
+      position: relative !important;
+      top: auto !important;
+      margin-bottom: 32px !important;
+      max-height: none !important;
+      overflow-y: visible !important;
+      min-height: auto !important;
+    }
+  }
+
+  /* Anillos de foco visibles sin recortes perimetrales (WCAG 2.1 AA / SC-006) */
+  .social-proof-stage *:focus-visible,
+  .faq-accordion-list *:focus-visible,
+  .final-cta-card *:focus-visible,
+  .stacking-card *:focus-visible,
+  .stacking-section-card *:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}

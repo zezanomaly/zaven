@@ -1,0 +1,508 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Admin Storefront Theme Backgrounds API (6 Modules)
+  version: 1.0.0
+  description: >
+    Contrato administrativo para la configuración, previsualización y actualización
+    de imágenes de fondo diferenciadas por tema (Light y Dark) en los módulos:
+    Tagline Reveal, Beneficios, Cómo Funciona, Prueba Social, FAQ y CTA Final.
+paths:
+  /admin/v1/storefront/sections/{section_key}:
+    parameters:
+      - name: section_key
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [tagline, benefits, how_it_works, social_proof, faq, final_cta]
+        description: Clave identificadora de la sección a gestionar.
+    get:
+      summary: Obtener configuración de la sección (borrador y versión publicada)
+      operationId: getAdminSectionSettings
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Configuración recuperada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorefrontSectionOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Sección no encontrada.
+
+    put:
+      summary: Actualizar borrador de la sección incluyendo fondos Light y Dark
+      operationId: updateAdminSectionDraft
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: If-Match
+          in: header
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: revision_id previo para control de concurrencia optimista.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/TaglineSettingsIn'
+                - $ref: '#/components/schemas/BenefitsSettingsIn'
+                - $ref: '#/components/schemas/HowItWorksSettingsIn'
+                - $ref: '#/components/schemas/SocialProofSettingsIn'
+                - $ref: '#/components/schemas/FaqSettingsIn'
+                - $ref: '#/components/schemas/FinalCtaSettingsIn'
+      responses:
+        '200':
+          description: Borrador de la sección actualizado exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorefrontSectionOut'
+        '400':
+          description: Error de validación de seguridad (ADR-0007, SVG no sanitizado, políglotas o SSRF).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Conflicto de concurrencia optimista (la versión fue alterada por otro operador).
+        '422':
+          description: Error de validación en esquema Pydantic.
+
+  /admin/v1/storefront/publish:
+    post:
+      summary: Publicar borrador de una sección específica o de todas las secciones
+      operationId: publishStorefrontSettings
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                section_key:
+                  type: string
+                  nullable: true
+                  enum: [tagline, benefits, how_it_works, social_proof, faq, final_cta]
+      responses:
+        '200':
+          description: Publicación ejecutada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorefrontSettingsResponse'
+        '422':
+          description: El borrador está incompleto o no supera la validación estructural.
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: zaven_admin_session
+      description: Sesión administrativa segura emitida mediante Google OAuth 2.0 PKCE.
+
+  responses:
+    Unauthorized:
+      description: Sesión administrativa inválida o expirada.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: No autenticado
+
+  schemas:
+    MediaRef:
+      type: object
+      required:
+        - url
+      properties:
+        media_asset_id:
+          type: integer
+          nullable: true
+          description: ID interno del activo en zaven.media_assets.
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: URL pública HTTPS del recurso gráfico.
+        public_url:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2048
+        alt_text:
+          type: string
+          nullable: true
+          maxLength: 150
+          description: Texto descriptivo accesible o decorativo.
+        is_decorative:
+          type: boolean
+          default: true
+
+    TaglineSettingsIn:
+      type: object
+      required:
+        - label
+        - quote
+      properties:
+        label:
+          type: string
+          minLength: 3
+          maxLength: 40
+        quote:
+          type: string
+          minLength: 10
+          maxLength: 180
+        background_image_light:
+          $ref: '#/components/schemas/MediaRef'
+          nullable: true
+        background_image_dark:
+          $ref: '#/components/schemas/MediaRef'
+          nullable: true
+
+    BenefitItemIn:
+      type: object
+      required:
+        - id
+        - title
+        - description
+      properties:
+        id:
+          type: string
+          maxLength: 50
+        title:
+          type: string
+          maxLength: 50
+        description:
+          type: string
+          maxLength: 180
+        icon_svg:
+          type: string
+          nullable: true
+        icon_media_id:
+          type: integer
+          nullable: true
+
+    BenefitsSettingsIn:
+      type: object
+      required:
+        - title
+        - items
+      properties:
+        badge:
+          type: string
+          nullable: true
+          maxLength: 40
+        title:
+          type: string
+          maxLength: 80
+        subtitle:
+          type: string
+          nullable: true
+          maxLength: 200
+        items:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/BenefitItemIn'
+        background_image_light:
+          $ref: '#/components/schemas/MediaRef'
+          nullable: true
+        background_image_dark:
+          $ref: '#/components/schemas/MediaRef'
+          nullable: true
+
+    HowItWorksStepIn:
+      type: object
+      required:
+        - number
+        - title
+        - description
+      properties:
+        number:
+          type: string
+          enum: ["01", "02", "03"]
+        title:
+          type: string
+          maxLength: 50
+        description:
+          type: string
+          maxLength: 180
+        icon_svg:
+          type: string
+          nullable: true
+
+    HowItWorksSettingsIn:
+      type: object
+      required:
+        - title
+        - steps
+      properties:
+        badge:
+          type: string
+          nullable: true
+          maxLength: 40
+        title:
+          type: string
+          maxLength: 80
+        subtitle:
+          type: string
+          nullable: true
+          maxLength: 200
+        steps:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/HowItWorksStepIn'
+        background_image_light:
+          $ref: '#/components/schemas/MediaRef'
+          nullable: true
+        background_image_dark:
+          $ref: '#/components/schemas/MediaRef'
+          nullable: true
+
+    StatItemIn:
+      type: object
+      required:
+        - value
+        - label
+      properties:
+        value:
+          type: string
+          maxLength: 15
+        label:
+          type: string
+          maxLength: 60
+
+    TestimonialItemIn:
+      type: object
+      required:
+        - id
+        - position
+        - quote
+        - author
+      properties:
+        id:
+          type: string
+          maxLength: 50
+        position:
+          type: integer
+          minimum: 1
+          maximum: 100
+        quote:
+          type: string
+          maxLength: 300
+        author:
+          type: string
+          maxLength: 60
+        role:
+          type: string
+          nullable: true
+          maxLength: 60
+        city:
+          type: string
+          nullable: true
+          maxLength: 40
+        item:
+          type: string
+          nullable: true
+          maxLength: 60
+
+    SocialProofSettingsIn:
+      type: object
+      required:
+        - title
+        - stats
+        - testimonials
+      properties:
+        badge:
+          type: string
+          nullable: true
+          maxLength: 40
+        title:
+          type: string
+          maxLength: 80
+        subtitle:
+          type: string
+          nullable: true
+          maxLength: 200
+        stats:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/StatItemIn'
+        testimonials:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TestimonialItemIn'
+        background_image_light:
+          $ref: '#/components/schemas/MediaRef'
+          nullable: true
+        background_image_dark:
+          $ref: '#/components/schemas/MediaRef'
+          nullable: true
+
+    FaqItemIn:
+      type: object
+      required:
+        - id
+        - position
+        - question
+        - answer
+      properties:
+        id:
+          type: string
+          maxLength: 50
+        position:
+          type: integer
+          minimum: 1
+          maximum: 100
+        question:
+          type: string
+          maxLength: 150
+        answer:
+          type: string
+          maxLength: 500
+
+    FaqSettingsIn:
+      type: object
+      required:
+        - title
+        - items
+      properties:
+        badge:
+          type: string
+          nullable: true
+          maxLength: 40
+        title:
+          type: string
+          maxLength: 80
+        subtitle:
+          type: string
+          nullable: true
+          maxLength: 200
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/FaqItemIn'
+        background_image_light:
+          $ref: '#/components/schemas/MediaRef'
+          nullable: true
+        background_image_dark:
+          $ref: '#/components/schemas/MediaRef'
+          nullable: true
+
+    LeadFormIn:
+      type: object
+      required:
+        - title
+        - description
+      properties:
+        title:
+          type: string
+          maxLength: 60
+        description:
+          type: string
+          maxLength: 200
+
+    FinalCtaSettingsIn:
+      type: object
+      required:
+        - title
+        - description
+        - cta_text
+        - lead_form
+      properties:
+        badge:
+          type: string
+          nullable: true
+          maxLength: 40
+        title:
+          type: string
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 250
+        cta_text:
+          type: string
+          maxLength: 35
+        cta_destination:
+          type: string
+          default: "#drop-activo"
+          maxLength: 100
+        divider_text:
+          type: string
+          nullable: true
+          maxLength: 60
+        lead_form:
+          $ref: '#/components/schemas/LeadFormIn'
+        background_image_light:
+          $ref: '#/components/schemas/MediaRef'
+          nullable: true
+        background_image_dark:
+          $ref: '#/components/schemas/MediaRef'
+          nullable: true
+
+    StorefrontSectionOut:
+      type: object
+      required:
+        - section_key
+        - draft_payload
+        - published_payload
+        - has_pending_draft
+        - revision_id
+        - updated_at
+        - updated_by
+      properties:
+        section_key:
+          type: string
+        draft_payload:
+          type: object
+        published_payload:
+          type: object
+        has_pending_draft:
+          type: boolean
+        revision_id:
+          type: string
+          format: uuid
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        published_by:
+          type: string
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+        updated_by:
+          type: string
+
+    StorefrontSettingsResponse:
+      type: object
+      required:
+        - sections
+        - has_any_pending_draft
+      properties:
+        sections:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/StorefrontSectionOut'
+        has_any_pending_draft:
+          type: boolean

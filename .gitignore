@@ -1,0 +1,36 @@
+# =============================================================================
+# ZAVEN · .gitignore
+# =============================================================================
+
+# Entorno local y credenciales sensibles (NUNCA VERSIONAR)
+.env
+docker-compose.override.yml
+secrets/*
+!secrets/README.md
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.hypothesis/
+.venv/
+env/
+venv/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Logs y temporales
+*.log
+.playwright-mcp/
+.DS_Store
+Thumbs.db
+
+# Node.js & Astro Frontend
+node_modules/
+dist/
+.astro/
+coverage/
+*.tsbuildinfo

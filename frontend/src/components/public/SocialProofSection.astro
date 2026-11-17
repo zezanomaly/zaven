@@ -1,0 +1,622 @@
+---
+import type { SocialProofSectionPayload } from '../../types/storefront';
+import '../../styles/components/theme-background-layers.css';
+
+interface Props {
+  socialProofPayload?: SocialProofSectionPayload;
+}
+
+const { socialProofPayload } = Astro.props;
+
+// Fondos diferenciados por tema (Light / Dark) (033)
+const rawBgLight = socialProofPayload?.background_image_light;
+const bgLight = typeof rawBgLight === 'string' && rawBgLight.trim()
+  ? rawBgLight.trim()
+  : (typeof rawBgLight === 'object' && rawBgLight !== null ? (rawBgLight.url || rawBgLight.public_url || null) : null);
+
+const rawBgDark = socialProofPayload?.background_image_dark;
+const bgDark = typeof rawBgDark === 'string' && rawBgDark.trim()
+  ? rawBgDark.trim()
+  : (typeof rawBgDark === 'object' && rawBgDark !== null ? (rawBgDark.url || rawBgDark.public_url || null) : null);
+
+const DEFAULT_STATS = [
+  { value: '100', label: 'Piezas numeradas por drop' },
+  { value: '240g', label: 'Gramaje textil en algodón peinado' },
+  { value: '4.9/5', label: 'Satisfacción en atención asistida' },
+];
+
+const DEFAULT_TESTIMONIALS = [
+  {
+    id: 't-1',
+    position: 1,
+    quote: 'El gramaje de 240 gramos se siente pesado y prémium desde el primer tacto. La ilustración en serigrafía no tiene esa textura plástica incómoda; se funde con el tejido.',
+    author: 'Mateo Cifuentes',
+    role: 'Director Creativo',
+    city: 'Bogotá',
+    item: 'Camiseta Tótem · Talla L',
+  },
+  {
+    id: 't-2',
+    position: 2,
+    quote: 'Compré en preventa asistida por WhatsApp. El equipo resolvió mis dudas de entalle oversize y el certificado con número de serie es un detalle de colección brutal.',
+    author: 'Juliana Vargas',
+    role: 'Diseñadora Gráfica',
+    city: 'Medellín',
+    item: 'Camiseta Metamorfosis · Talla M',
+  },
+  {
+    id: 't-3',
+    position: 3,
+    quote: 'Es difícil encontrar marcas independientes en Colombia con este rigor en patronaje y postura gráfica. No encoge al lavar y el cuello mantiene su forma intacta.',
+    author: 'Daniel Restrepo',
+    role: 'Arquitecto y Coleccionista',
+    city: 'Cali',
+    item: 'Camiseta Vórtice · Talla XL',
+  },
+];
+
+const badge = socialProofPayload?.badge !== undefined ? socialProofPayload.badge : 'Comunidad y respaldo';
+const title = socialProofPayload?.title || 'La voz de quienes visten autor';
+const subtitle = socialProofPayload?.subtitle !== undefined
+  ? socialProofPayload.subtitle
+  : 'Diseñadores, creativos y coleccionistas que apuestan por prendas con postura y confección ética en Colombia.';
+
+const stats = socialProofPayload?.stats && socialProofPayload.stats.length > 0
+  ? socialProofPayload.stats
+  : DEFAULT_STATS;
+
+const testimonials = socialProofPayload?.testimonials && socialProofPayload.testimonials.length > 0
+  ? [...socialProofPayload.testimonials].sort((a, b) => a.position - b.position)
+  : DEFAULT_TESTIMONIALS;
+---
+
+<section 
+  id="social-proof-showcase" 
+  class="stacking-section-card social-proof-section-card" 
+  data-section-stack-index="0"
+  data-glow="#777777" 
+  aria-labelledby="proof-heading"
+>
+  <!-- Capas de fondo adaptativas por tema (033) -->
+  <div
+    class="theme-bg-layer theme-bg-layer--light"
+    style={bgLight ? `background-image: url('${bgLight}');` : undefined}
+    aria-hidden="true"
+  ></div>
+  <div
+    class="theme-bg-layer theme-bg-layer--dark"
+    style={bgDark ? `background-image: url('${bgDark}');` : undefined}
+    aria-hidden="true"
+  ></div>
+  <div class="theme-bg-scrim" aria-hidden="true"></div>
+
+  <div class="section-card-inner">
+    <div class="proof-header">
+      {badge && <span class="proof-badge">{badge}</span>}
+      <h2 id="proof-heading" class="proof-title">
+        {title}
+      </h2>
+      {subtitle && (
+        <p class="proof-subtitle">
+          {subtitle}
+        </p>
+      )}
+    </div>
+
+    <div class="stats-bar">
+      {stats.map((stat) => (
+        <div class="stat-item">
+          <span class="stat-value">{stat.value}</span>
+          <span class="stat-label">{stat.label}</span>
+        </div>
+      ))}
+    </div>
+
+    <!-- Carrusel Horizontal de Testimonios con Controles Accesibles de Flechas -->
+    <div 
+      class="testimonials-carousel" 
+      data-testimonials-carousel 
+      role="region" 
+      aria-roledescription="carrusel" 
+      aria-label="Carrusel de testimonios de la comunidad"
+    >
+      <div class="carousel-main">
+        <button 
+          type="button" 
+          class="carousel-nav-btn prev" 
+          id="proof-carousel-prev" 
+          data-carousel-prev 
+          aria-label="Desplazar al testimonio anterior"
+          title="Testimonio anterior"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+            <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/>
+          </svg>
+        </button>
+
+        <div 
+          class="testimonials-track" 
+          id="testimonials-track" 
+          data-carousel-track 
+          tabindex="0" 
+          role="group" 
+          aria-label="Lista horizontal de testimonios"
+        >
+          {testimonials.map((t, idx) => (
+            <article 
+              class="testimonial-card" 
+              data-carousel-slide={idx} 
+              aria-roledescription="diapositiva" 
+              aria-label={`Testimonio ${idx + 1} de ${testimonials.length}`}
+            >
+              <div class="rating-stars" aria-label="Calificación 5 de 5 estrellas">
+                {[1, 2, 3, 4, 5].map(() => (
+                  <svg class="star-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                    <path d="M234.5,114.38l-45.1,39.36,13.51,58.6a16,16,0,0,1-23.84,17.34l-51.11-31-51,31a16,16,0,0,1-23.84-17.34l13.49-58.54L21.5,114.38a16,16,0,0,1,9.11-28.06l59.46-5.15,23.21-55.36a15.95,15.95,0,0,1,29.44,0h0L166,81.17l59.44,5.15a16,16,0,0,1,9.11,28.06Z"/>
+                  </svg>
+                ))}
+              </div>
+              <p class="testimonial-quote">"{t.quote}"</p>
+              <div class="author-meta">
+                <span class="author-name">{t.author}</span>
+                <span class="author-details">{t.role} · {t.city}</span>
+                <span class="author-item">{t.item}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <button 
+          type="button" 
+          class="carousel-nav-btn next" 
+          id="proof-carousel-next" 
+          data-carousel-next 
+          aria-label="Desplazar al siguiente testimonio"
+          title="Siguiente testimonio"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+            <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Indicadores de paginación de soporte visual -->
+      <div class="carousel-pagination" aria-hidden="true">
+        {testimonials.map((_, idx) => (
+          <span 
+            class={`carousel-dot ${idx === 0 ? 'is-active' : ''}`} 
+            data-carousel-dot={idx}
+          ></span>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .social-proof-section-card {
+    padding: 60px 40px;
+    box-sizing: border-box;
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .section-card-inner {
+    position: relative;
+    z-index: 1;
+    max-width: 1040px;
+    margin: 0 auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .proof-header {
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .proof-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--primitive-graphite);
+    color: var(--color-action);
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    line-height: 16px;
+  }
+
+  .proof-title {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    color: var(--color-text-primary);
+    margin: 0 0 16px 0;
+    text-wrap: balance;
+  }
+
+  .proof-subtitle {
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--color-text-secondary);
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  .stats-bar {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 16px;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--primitive-blackout);
+    border-radius: 8px;
+    padding: 24px 32px;
+    text-align: center;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .stat-value {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 34px;
+    color: var(--color-action);
+  }
+
+  .stat-label {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--primitive-bone-white);
+  }
+
+  /* Carrusel Horizontal de Testimonios */
+  .testimonials-carousel {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .carousel-main {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    position: relative;
+  }
+
+  .testimonials-track {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 4px;
+    box-sizing: border-box;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .testimonials-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .testimonials-track:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+
+  .testimonial-card {
+    flex: 0 0 calc(33.333% - 14px);
+    min-width: 290px;
+    max-width: 360px;
+    scroll-snap-align: start;
+    background-color: var(--color-canvas-base);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 8px;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+    transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .testimonial-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-field-border-focus);
+  }
+
+  .carousel-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 50%;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--color-border-subtle);
+    color: var(--color-action);
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+    box-sizing: border-box;
+    transition: background-color 200ms ease,
+                border-color 200ms ease,
+                color 200ms ease,
+                transform 200ms ease,
+                opacity 200ms ease;
+  }
+
+  .carousel-nav-btn:hover:not(:disabled) {
+    background-color: var(--color-canvas-base);
+    border-color: var(--color-action);
+    transform: scale(1.06);
+  }
+
+  .carousel-nav-btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .carousel-nav-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .carousel-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding-top: 4px;
+  }
+
+  .carousel-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background-color: var(--primitive-graphite);
+    border: 1px solid var(--color-border-subtle);
+    transition: all 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .carousel-dot.is-active {
+    width: 24px;
+    background-color: var(--color-action);
+    border-color: var(--color-action);
+  }
+
+  .rating-stars {
+    display: flex;
+    gap: 4px;
+    background-color: var(--primitive-graphite);
+    color: var(--color-action);
+    padding: 4px 10px;
+    border-radius: 4px;
+    width: fit-content;
+    margin-bottom: 16px;
+  }
+
+  .star-icon {
+    flex-shrink: 0;
+  }
+
+  .testimonial-quote {
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--color-text-secondary);
+    margin: 0 0 20px 0;
+    text-wrap: pretty;
+    font-style: normal;
+  }
+
+  .author-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-top: 1px solid var(--color-border-subtle);
+    padding-top: 14px;
+  }
+
+  .author-name {
+    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+    color: var(--color-text-primary);
+  }
+
+  .author-details {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-text-muted);
+  }
+
+  .author-item {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-action-text, var(--color-text-primary));
+    font-weight: 500;
+  }
+
+  @media (max-width: 1024px) {
+    .testimonial-card {
+      flex: 0 0 calc(50% - 10px);
+      min-width: 280px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .social-proof-section-card {
+      padding: 32px 16px;
+      border-radius: 8px;
+    }
+
+    .proof-title {
+      font-size: 24px;
+      line-height: 32px;
+    }
+
+    .stats-bar {
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .carousel-main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        "track track"
+        "prev next";
+      row-gap: 16px;
+    }
+
+    .testimonials-track {
+      grid-area: track;
+    }
+
+    .carousel-nav-btn.prev {
+      grid-area: prev;
+      justify-self: end;
+      margin-right: 8px;
+    }
+
+    .carousel-nav-btn.next {
+      grid-area: next;
+      justify-self: start;
+      margin-left: 8px;
+    }
+
+    .testimonial-card {
+      flex: 0 0 calc(100% - 8px);
+      min-width: 260px;
+      max-width: 100%;
+      scroll-snap-align: center;
+      padding: 24px 18px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .testimonials-track {
+      scroll-behavior: auto !important;
+    }
+
+    .testimonial-card,
+    .testimonial-card:hover,
+    .carousel-nav-btn,
+    .carousel-nav-btn:hover {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+</style>
+
+<script>
+  function initSocialProofCarousel() {
+    const carousel = document.querySelector<HTMLElement>('[data-testimonials-carousel]');
+    if (!carousel || carousel.dataset.initialized) return;
+    carousel.dataset.initialized = 'true';
+
+    const track = carousel.querySelector<HTMLElement>('[data-carousel-track]');
+    const prevBtn = carousel.querySelector<HTMLButtonElement>('[data-carousel-prev]');
+    const nextBtn = carousel.querySelector<HTMLButtonElement>('[data-carousel-next]');
+    const dots = carousel.querySelectorAll<HTMLElement>('[data-carousel-dot]');
+
+    if (!track || !prevBtn || !nextBtn) return;
+
+    const getStep = () => {
+      const firstCard = track.querySelector<HTMLElement>('.testimonial-card');
+      if (firstCard) {
+        const gap = 20;
+        return firstCard.offsetWidth + gap;
+      }
+      return 320;
+    };
+
+    const isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = isReducedMotion ? 'auto' : 'smooth';
+
+    prevBtn.addEventListener('click', () => {
+      track.scrollBy({ left: -getStep(), behavior });
+    });
+
+    nextBtn.addEventListener('click', () => {
+      track.scrollBy({ left: getStep(), behavior });
+    });
+
+    track.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        track.scrollBy({ left: -getStep(), behavior });
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        track.scrollBy({ left: getStep(), behavior });
+      }
+    });
+
+    const updateState = () => {
+      const currentScroll = track.scrollLeft;
+      const maxScroll = track.scrollWidth - track.clientWidth;
+
+      prevBtn.disabled = currentScroll <= 2;
+      nextBtn.disabled = currentScroll >= maxScroll - 2;
+
+      if (dots.length > 0) {
+        const cards = track.querySelectorAll<HTMLElement>('.testimonial-card');
+        let activeIdx = 0;
+        let minDiff = Infinity;
+        cards.forEach((card, idx) => {
+          const diff = Math.abs(card.offsetLeft - track.offsetLeft - currentScroll);
+          if (diff < minDiff) {
+            minDiff = diff;
+            activeIdx = idx;
+          }
+        });
+        dots.forEach((dot, idx) => {
+          dot.classList.toggle('is-active', idx === activeIdx);
+        });
+      }
+    };
+
+    track.addEventListener('scroll', updateState, { passive: true });
+    updateState();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSocialProofCarousel);
+  } else {
+    initSocialProofCarousel();
+  }
+  document.addEventListener('astro:page-load', initSocialProofCarousel);
+</script>

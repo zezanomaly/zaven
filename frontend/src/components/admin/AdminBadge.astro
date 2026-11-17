@@ -1,0 +1,92 @@
+---
+// frontend/src/components/admin/AdminBadge.astro
+export interface Props {
+  variant?: 'draft' | 'upcoming' | 'published' | 'archived' | 'neutral' | 'accent' | 'critical';
+  status?: string;
+  label?: string;
+  id?: string;
+  class?: string;
+}
+
+const {
+  variant,
+  status,
+  label,
+  id,
+  class: className = ''
+} = Astro.props;
+
+// Normalización de estados
+const resolvedVariant = variant || (status ? (status.toLowerCase() as any) : 'neutral');
+
+const statusLabels: Record<string, string> = {
+  draft: 'Borrador',
+  upcoming: 'Próxima',
+  published: 'Publicada',
+  archived: 'Archivada',
+  critical: 'Crítico',
+  neutral: 'General',
+  accent: 'Activo'
+};
+
+const displayLabel = label || statusLabels[resolvedVariant] || status || 'Estado';
+---
+
+<span class={`admin-badge admin-badge-${resolvedVariant} ${className}`} id={id}>
+  <slot>{displayLabel}</slot>
+</span>
+
+<style>
+  .admin-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0.2rem 0.6rem;
+    border-radius: var(--radius-xs);
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wide);
+    text-transform: uppercase;
+    white-space: nowrap;
+    line-height: 1.2;
+    box-sizing: border-box;
+  }
+
+  .admin-badge-draft {
+    background-color: var(--color-surface-sunken);
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-field-border);
+  }
+
+  .admin-badge-upcoming {
+    background-color: var(--color-warning-bg);
+    color: var(--color-warning);
+    border: 1px solid var(--color-warning);
+  }
+
+  .admin-badge-published {
+    background-color: var(--color-success-bg);
+    color: var(--color-success);
+    border: 1px solid var(--color-success);
+  }
+
+  .admin-badge-archived,
+  .admin-badge-critical {
+    background-color: var(--color-error-bg);
+    color: var(--color-error);
+    border: 1px solid var(--color-error);
+  }
+
+  .admin-badge-accent {
+    background-color: var(--primitive-graphite);
+    color: var(--color-action);
+    border: 1px solid var(--primitive-graphite);
+  }
+
+  .admin-badge-neutral {
+    background-color: var(--color-surface-sunken);
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-border-subtle);
+  }
+</style>

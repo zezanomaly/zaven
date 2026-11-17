@@ -1,0 +1,186 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AdminProductsApiContract",
+  "description": "Contrato OpenAPI para actualización de datos generales y gestión de variantes de pieza",
+  "endpoints": {
+    "patch_product": {
+      "path": "/admin/v1/products/{code}",
+      "method": "PATCH",
+      "summary": "Edita datos generales de una pieza mediante su código canónico inmutable",
+      "parameters": [
+        {
+          "name": "code",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Z0-9_-]{2,30}$"
+          }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "concept_summary": { "type": ["string", "null"], "maxLength": 280 },
+                "description": { "type": ["string", "null"], "maxLength": 5000 },
+                "price_cop": { "type": ["integer", "null"], "minimum": 1000 },
+                "sort_order": { "type": ["integer", "null"] },
+                "collection_slug": { "type": ["string", "null"], "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 80 },
+                "fit_type_code": { "type": ["string", "null"] },
+                "print_technique_code": { "type": ["string", "null"] },
+                "print_placement": { "type": ["string", "null"], "maxLength": 80 },
+                "fabric_composition": { "type": ["string", "null"], "maxLength": 200 },
+                "fabric_weight_gsm": { "type": ["integer", "null"], "minimum": 1, "maximum": 1000 },
+                "care_instructions": { "type": ["string", "null"], "maxLength": 1000 },
+                "size_chart_id": { "type": ["integer", "null"] },
+                "status": { "type": ["string", "null"], "enum": ["draft", "published", "archived"] },
+                "specs_verified": { "type": ["boolean", "null"] }
+              }
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Pieza actualizada satisfactoriamente",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["code", "slug", "name", "collection_slug", "status", "sort_order"],
+                "properties": {
+                  "code": { "type": "string" },
+                  "slug": { "type": "string" },
+                  "name": { "type": "string" },
+                  "collection_slug": { "type": "string" },
+                  "status": { "type": "string" },
+                  "price_cop": { "type": ["integer", "null"] },
+                  "size_chart_id": { "type": ["integer", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "Pieza no encontrada",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "error": { "type": "string", "enum": ["not_found"] },
+                  "message": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Entrada inválida o campos no permitidos (extra_forbidden) o fallo de validación al COMMIT",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "detail": { "type": "array" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "create_variant": {
+      "path": "/admin/v1/products/{code}/variants",
+      "method": "POST",
+      "summary": "Crea una nueva variante de producto (color x talla)",
+      "parameters": [
+        {
+          "name": "code",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string" }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["color_code", "size_code"],
+              "additionalProperties": false,
+              "properties": {
+                "color_code": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+                "size_code": { "type": "string", "pattern": "^[A-Z0-9]+$" }
+              }
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Variante creada exitosamente con SKU derivado",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["sku", "product_code", "color_code", "size_code", "is_active", "on_hand"],
+                "properties": {
+                  "sku": { "type": "string", "pattern": "^ZVN-[A-Z0-9]{2,8}-[A-Z0-9]{2,4}-[A-Z0-9]{1,4}$" },
+                  "product_code": { "type": "string" },
+                  "color_code": { "type": "string" },
+                  "color_name": { "type": "string" },
+                  "size_code": { "type": "string" },
+                  "is_active": { "type": "boolean" },
+                  "on_hand": { "type": "integer" },
+                  "low_stock_threshold": { "type": "integer" }
+                }
+              }
+            }
+          }
+        },
+        "409": {
+          "description": "Variante ya existente para esa combinación de color y talla"
+        }
+      }
+    },
+    "patch_variant": {
+      "path": "/admin/v1/variants/{sku}",
+      "method": "PATCH",
+      "summary": "Modifica atributos operativos de una variante existente",
+      "parameters": [
+        {
+          "name": "sku",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string" }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "is_active": { "type": "boolean" }
+              }
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": { "description": "Variante actualizada" },
+        "404": { "description": "Variante no encontrada" }
+      }
+    }
+  }
+}

@@ -1,0 +1,335 @@
+---
+// frontend/src/pages/admin/products/index.astro
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminPageHeader from '../../../components/admin/AdminPageHeader.astro';
+import AdminCard from '../../../components/admin/AdminCard.astro';
+import AdminButton from '../../../components/admin/AdminButton.astro';
+import AdminAlert from '../../../components/admin/AdminAlert.astro';
+import AdminTable from '../../../components/admin/AdminTable.astro';
+import ModalDialog from '../../../components/ModalDialog.astro';
+import Toast from '../../../components/Toast.astro';
+---
+
+<AdminLayout title="Catálogo de Piezas" activePath="/admin/products">
+  <div class="products-page">
+    <AdminPageHeader
+      title="CATÁLOGO DE PIEZAS"
+      description="Prendas, referencias base, variantes de color/talla y control editorial."
+    >
+      <AdminButton id="btn-open-create-product" variant="primary" data-tooltip="Crear una nueva prenda en el catálogo">
+        + Nueva Prenda
+      </AdminButton>
+    </AdminPageHeader>
+
+    <!-- Barra de Filtros y Búsqueda -->
+    <AdminCard class="filters-card">
+      <section class="filters-bar" aria-label="Filtros de catálogo">
+        <div class="search-box">
+          <label for="filter-search" class="visually-hidden">Buscar prenda:</label>
+          <input
+            type="search"
+            id="filter-search"
+            placeholder="Buscar por código (DRP01-...) o título..."
+            class="form-input"
+            data-tooltip="Buscar por código de prenda o título descriptivo"
+          />
+        </div>
+
+        <div class="filter-controls">
+          <div class="filter-group">
+            <label for="filter-collection" class="filter-label">Colección:</label>
+            <div class="select-wrapper">
+              <select id="filter-collection" class="form-select" data-tooltip="Filtrar por colección o drop editorial">
+                <option value="">Todas las colecciones</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-status" class="filter-label">Estado:</label>
+            <div class="select-wrapper">
+              <select id="filter-status" class="form-select" data-tooltip="Filtrar por estado del producto">
+                <option value="">Todos los estados</option>
+                <option value="draft">Borrador</option>
+                <option value="published">Publicado</option>
+                <option value="archived">Archivado</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+    </AdminCard>
+
+    <!-- Banner de Error -->
+    <AdminAlert id="products-error" type="error" hidden={true}>
+      <span>Error al sincronizar el catálogo de prendas.</span>
+      <AdminButton slot="action" id="btn-retry-products" variant="secondary" size="sm" data-tooltip="Reintentar carga del catálogo">
+        Reintentar
+      </AdminButton>
+    </AdminAlert>
+
+    <!-- Tabla de Productos -->
+    <AdminCard>
+      <AdminTable
+        id="table-products"
+        ariaLabel="Listado de prendas"
+        headers={[
+          'Foto',
+          { label: 'Código', sortKey: 'code' },
+          { label: 'Prenda', sortKey: 'title' },
+          'Colección',
+          'Categoría',
+          { label: 'Precio (COP)', sortKey: 'price' },
+          'Estado',
+          { label: 'Acciones', align: 'right' }
+        ]}
+        tbodyId="products-table-body"
+      >
+        <tr>
+          <td colspan="8" class="text-center py-6">
+            <div class="skeleton-box" style="height: 60px;"></div>
+          </td>
+        </tr>
+      </AdminTable>
+      <div id="products-pagination" class="table-pagination-container"></div>
+    </AdminCard>
+
+    <!-- Modal para Crear Nueva Prenda Rápida -->
+    <ModalDialog id="modal-create-product" title="Registrar Nueva Prenda">
+      <form id="form-create-product" class="product-form">
+        <div class="form-group">
+          <label for="new-product-code" class="form-label">Código de Prenda (ej. DRP01 o JK01) *</label>
+          <input
+            type="text"
+            id="new-product-code"
+            name="code"
+            required
+            class="form-input"
+            placeholder="DRP01"
+            pattern="^[A-Z0-9]{2,8}$"
+            maxlength="8"
+            title="De 2 a 8 caracteres alfanuméricos en mayúsculas (sin guiones)"
+          />
+          <span class="field-hint">Identificador base inmutable de la prenda (2 a 8 caracteres alfanuméricos en mayúsculas). Se usará para componer los SKUs.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="new-product-title" class="form-label">Título Comercial *</label>
+          <input
+            type="text"
+            id="new-product-title"
+            name="title"
+            required
+            class="form-input"
+            placeholder="Ej. Chaqueta Gráfica Impermeable"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="new-product-collection" class="form-label">Colección de Pertenencia *</label>
+          <select id="new-product-collection" name="collection_id" required class="form-select">
+            <option value="">Selecciona una colección...</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="flex: 1;">
+            <label for="new-product-category" class="form-label">Categoría *</label>
+            <select id="new-product-category" name="category" required class="form-select">
+              <option value="Camisetas">Camisetas</option>
+              <option value="Buzos y Hoodies">Buzos y Hoodies</option>
+              <option value="Chaquetas">Chaquetas</option>
+              <option value="Pantalones">Pantalones</option>
+              <option value="Accesorios">Accesorios</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="flex: 1;">
+            <label for="new-product-price" class="form-label">Precio (COP) *</label>
+            <input
+              type="number"
+              id="new-product-price"
+              name="price_cop"
+              required
+              min="1000"
+              step="1000"
+              class="form-input"
+              placeholder="135000"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="new-product-desc" class="form-label">Descripción</label>
+          <textarea
+            id="new-product-desc"
+            name="description"
+            rows="3"
+            class="form-textarea"
+            placeholder="Concepto, gramaje, corte y detalles de confección..."
+          ></textarea>
+        </div>
+
+        <!-- Fotografía de Portada Opcional (§FR-001, FR-002) -->
+        <div class="form-group">
+          <label for="create-prod-image" class="form-label">Fotografía de Portada (Opcional)</label>
+          <input
+            type="file"
+            id="create-prod-image"
+            accept="image/webp,image/avif,image/jpeg,image/png,image/svg+xml"
+            class="form-input"
+          />
+          <span class="field-hint">Formatos: WebP, AVIF, JPEG, PNG, SVG (máx. 10 MB).</span>
+        </div>
+
+        <div class="form-group" id="create-prod-alt-group">
+          <label for="create-prod-alt" class="form-label">Texto Alternativo Descriptivo (Accesibilidad WCAG)</label>
+          <input
+            type="text"
+            id="create-prod-alt"
+            class="form-input"
+            placeholder="Descripción para lectores de pantalla..."
+            maxlength="300"
+          />
+        </div>
+
+        <div class="form-group checkbox-group" style="margin-bottom: 1rem;">
+          <label class="form-checkbox-label" style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--color-text-secondary); cursor: pointer;">
+            <input type="checkbox" id="create-prod-decorative" class="form-checkbox" />
+            <span>Marcar como imagen decorativa (no requiere texto alternativo)</span>
+          </label>
+        </div>
+
+        <div id="modal-product-error" class="form-error-msg hidden" role="alert"></div>
+
+        <div class="modal-form-actions">
+          <AdminButton type="button" id="btn-cancel-create-product" variant="secondary">Cancelar</AdminButton>
+          <AdminButton type="submit" variant="primary">Crear e Ir a Ficha</AdminButton>
+        </div>
+      </form>
+    </ModalDialog>
+
+    <Toast id="toast-products" />
+  </div>
+</AdminLayout>
+
+<script src="../../../scripts/products.ts"></script>
+
+<style>
+  .products-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .filters-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+  }
+
+  .search-box {
+    flex: 2;
+    min-width: 260px;
+  }
+
+  .filter-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    flex: 3;
+  }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1;
+    min-width: 180px;
+  }
+
+  .select-wrapper {
+    flex: 1;
+    min-width: 140px;
+  }
+
+  .filter-label {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+    letter-spacing: var(--letter-spacing-wider);
+    color: var(--color-text-primary);
+    white-space: nowrap;
+  }
+
+  .text-center {
+    text-align: center;
+  }
+
+  .py-6 {
+    padding-top: var(--space-6);
+    padding-bottom: var(--space-6);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+
+  .form-row {
+    display: flex;
+    gap: var(--space-4);
+  }
+
+  .product-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .modal-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+    padding-top: var(--space-4);
+  }
+
+  .skeleton-box {
+    height: 60px;
+    background: linear-gradient(
+      90deg,
+      var(--color-canvas-subtle) 25%,
+      var(--color-border-subtle) 50%,
+      var(--color-canvas-subtle) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+    border-radius: var(--radius-xs);
+  }
+
+  @keyframes skeleton-loading {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .form-row {
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+</style>

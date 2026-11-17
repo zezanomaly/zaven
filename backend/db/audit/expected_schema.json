@@ -1,0 +1,3611 @@
+{
+  "functions": {
+    "audit.tg_log_change()": {
+      "comment": "Trigger AFTER INSERT/UPDATE/DELETE por fila: registra el cambio en audit.change_log (SECURITY DEFINER).",
+      "config": [
+        "search_path=pg_catalog, audit"
+      ],
+      "execute_grantees": [],
+      "security_definer": true,
+      "source_md5": "8da818519ba32880c95e33306c522af5"
+    },
+    "zaven.anonymize_lead(p_lead_id bigint)": {
+      "comment": "Anonimiza un interesado (supresión). true si se aplicó, false si ya estaba anonimizado o no existe.",
+      "config": [
+        "search_path=pg_catalog, zaven"
+      ],
+      "execute_grantees": [
+        "zaven_admin"
+      ],
+      "security_definer": true,
+      "source_md5": "8af1ff16939bbf96edb87395186ee12e"
+    },
+    "zaven.build_sku(p_product_code text, p_color_code text, p_size_code text)": {
+      "comment": "Convención de SKU: ZVN-{producto}-{color}-{talla}.",
+      "config": null,
+      "execute_grantees": [
+        "zaven_admin",
+        "zaven_analyst",
+        "zaven_web"
+      ],
+      "security_definer": false,
+      "source_md5": "d67db69464bc89b67b17cbfc90444e6e"
+    },
+    "zaven.confirm_subscription(p_token_hash bytea)": {
+      "comment": "Confirma una suscripción pendiente a partir del hash SHA-256 del token. true si se activó.",
+      "config": [
+        "search_path=pg_catalog, zaven"
+      ],
+      "execute_grantees": [
+        "zaven_web"
+      ],
+      "security_definer": true,
+      "source_md5": "49c512646f1a0b305359850a2c34d1f8"
+    },
+    "zaven.current_actor()": {
+      "comment": "Identidad del autor de un cambio: setting zaven.actor o, en su defecto, session_user.",
+      "config": null,
+      "execute_grantees": [
+        "zaven_admin",
+        "zaven_analyst",
+        "zaven_web"
+      ],
+      "security_definer": false,
+      "source_md5": "a785a3dd8b8e5b415a64e5527035318f"
+    },
+    "zaven.product_publication_issues(p zaven.products)": {
+      "comment": "Lista de requisitos de publicación incumplidos por una pieza (vacía = publicable). Base de v_admin_product_readiness y de la validación al commit.",
+      "config": null,
+      "execute_grantees": [
+        "zaven_admin",
+        "zaven_analyst",
+        "zaven_web"
+      ],
+      "security_definer": false,
+      "source_md5": "41859c15121ff4abb22119d18cfd211a"
+    },
+    "zaven.register_lead(p_email text, p_full_name text, p_purpose text, p_collection_slug text, p_capture_source text, p_consent_policy_version text, p_confirmation_token_hash bytea, p_confirmation_ttl interval)": {
+      "comment": "Alta de interesado + autorización. Con p_confirmation_token_hash => doble opt-in (pending); sin él => activa. Devuelve active | pending_confirmation | already_active. Errores con prefijo zaven:.",
+      "config": [
+        "search_path=pg_catalog, zaven"
+      ],
+      "execute_grantees": [
+        "zaven_web"
+      ],
+      "security_definer": true,
+      "source_md5": "5e505b4fe063c1e274970ee095938f90"
+    },
+    "zaven.tg_assert_published_product_integrity()": {
+      "comment": "Constraint trigger diferido: valida las reglas de publicación de las piezas publicadas afectadas.",
+      "config": null,
+      "execute_grantees": [],
+      "security_definer": false,
+      "source_md5": "1861e623653ade2fa0c28e31983b25c3"
+    },
+    "zaven.tg_immutable_columns()": {
+      "comment": "Trigger BEFORE UPDATE: rechaza cambios en las columnas listadas como argumentos.",
+      "config": null,
+      "execute_grantees": [],
+      "security_definer": false,
+      "source_md5": "095d75febe86edadc2963c882712811d"
+    },
+    "zaven.tg_inventory_movements_apply()": {
+      "comment": "Trigger AFTER INSERT en inventory_movements: actualiza inventory_levels.on_hand (SECURITY DEFINER).",
+      "config": [
+        "search_path=pg_catalog, zaven"
+      ],
+      "execute_grantees": [],
+      "security_definer": true,
+      "source_md5": "6f8bb61828ef9235ee2353bedbc1c4cc"
+    },
+    "zaven.tg_prevent_mutation()": {
+      "comment": "Trigger BEFORE UPDATE/DELETE/TRUNCATE: bloquea la mutación de tablas append-only.",
+      "config": null,
+      "execute_grantees": [],
+      "security_definer": false,
+      "source_md5": "d63fb2395d244aea662df1f7859b4a9c"
+    },
+    "zaven.tg_product_variants_create_inventory_level()": {
+      "comment": "Trigger AFTER INSERT en product_variants: crea inventory_levels (SECURITY DEFINER para no exponer INSERT directo).",
+      "config": [
+        "search_path=pg_catalog, zaven"
+      ],
+      "execute_grantees": [],
+      "security_definer": true,
+      "source_md5": "afe2d3f82869cdf64ea2a16cc7e43e33"
+    },
+    "zaven.tg_product_variants_derive_sku()": {
+      "comment": "Trigger BEFORE INSERT: deriva/valida el SKU.",
+      "config": null,
+      "execute_grantees": [],
+      "security_definer": false,
+      "source_md5": "104e23c4bed22de00540b294ed473dc5"
+    },
+    "zaven.tg_set_updated_at()": {
+      "comment": "Trigger BEFORE UPDATE: actualiza updated_at.",
+      "config": null,
+      "execute_grantees": [],
+      "security_definer": false,
+      "source_md5": "92b6cd4dc622b0a778614343a208a08b"
+    },
+    "zaven.unsubscribe_lead(p_lead_public_id uuid)": {
+      "comment": "Baja de todas las suscripciones vigentes de un interesado (enlace de baja en un clic). Devuelve cuántas se dieron de baja.",
+      "config": [
+        "search_path=pg_catalog, zaven"
+      ],
+      "execute_grantees": [
+        "zaven_admin",
+        "zaven_web"
+      ],
+      "security_definer": true,
+      "source_md5": "99f44d37a61d978ea41db46e99cf2d6a"
+    }
+  },
+  "tables": {
+    "audit.change_log": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "changed_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Operador (setting zaven.actor) o, en su defecto, el usuario de la sesión.",
+          "default": null,
+          "identity": null,
+          "name": "actor",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Agrupa los cambios de una misma transacción.",
+          "default": "txid_current()",
+          "identity": null,
+          "name": "transaction_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "table_name",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Clave primaria de la fila afectada; las compuestas se unen con coma.",
+          "default": null,
+          "identity": null,
+          "name": "record_id",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "action",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Solo en UPDATE: columnas cuyo valor cambió (excluye updated_at).",
+          "default": null,
+          "identity": null,
+          "name": "changed_columns",
+          "not_null": false,
+          "type": "text[]"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "old_data",
+          "not_null": false,
+          "type": "jsonb"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "new_data",
+          "not_null": false,
+          "type": "jsonb"
+        }
+      ],
+      "comment": "Bitácora de cambios de datos. Solo inserción. Las columnas sensibles se enmascaran como \"[redacted]\".",
+      "constraints": [
+        {
+          "definition": "CHECK ((action = ANY (ARRAY['INSERT'::text, 'UPDATE'::text, 'DELETE'::text])))",
+          "name": "ck_change_log_action_valid",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((((action = 'INSERT'::text) AND (old_data IS NULL) AND (new_data IS NOT NULL) AND (changed_columns IS NULL)) OR ((action = 'UPDATE'::text) AND (old_data IS NOT NULL) AND (new_data IS NOT NULL) AND (cardinality(changed_columns) > 0)) OR ((action = 'DELETE'::text) AND (old_data IS NOT NULL) AND (new_data IS NULL) AND (changed_columns IS NULL))))",
+          "name": "ck_change_log_payload_matches_action",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_change_log",
+          "type": "p"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE INDEX ix_change_log_changed_at ON audit.change_log USING btree (changed_at DESC)",
+          "name": "ix_change_log_changed_at",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE INDEX ix_change_log_table_name_record_id_changed_at ON audit.change_log USING btree (table_name, record_id, changed_at DESC)",
+          "name": "ix_change_log_table_name_record_id_changed_at",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX pk_change_log ON audit.change_log USING btree (id)",
+          "name": "pk_change_log",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_change_log_before_truncate_prevent_mutation BEFORE TRUNCATE ON audit.change_log FOR EACH STATEMENT EXECUTE FUNCTION zaven.tg_prevent_mutation()",
+          "name": "trg_change_log_before_truncate_prevent_mutation"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_change_log_before_update_prevent_mutation BEFORE DELETE OR UPDATE ON audit.change_log FOR EACH ROW EXECUTE FUNCTION zaven.tg_prevent_mutation()",
+          "name": "trg_change_log_before_update_prevent_mutation"
+        }
+      ]
+    },
+    "zaven.collections": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "slug",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "name",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "description",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": "draft = interna; published = visible (anunciada); archived = retirada. La salida a \"vivo\" depende de launch_at, no de un cambio de estado.",
+          "default": "'draft'::text",
+          "identity": null,
+          "name": "status",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Instante de lanzamiento. Con status=published y launch_at futuro la colección es pública como teaser y sus productos permanecen ocultos hasta esa fecha.",
+          "default": null,
+          "identity": null,
+          "name": "launch_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Imagen de campaña (escritorio) del Hero.",
+          "default": null,
+          "identity": null,
+          "name": "cover_media_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": "Recorte móvil de la imagen de campaña (el design language exige recorte móvil propio).",
+          "default": null,
+          "identity": null,
+          "name": "cover_mobile_media_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Drop/colección de lanzamiento.",
+      "constraints": [
+        {
+          "definition": "CHECK (((description IS NULL) OR (char_length(description) <= 5000)))",
+          "name": "ck_collections_description_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 120)))",
+          "name": "ck_collections_name_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((status <> 'published'::text) OR (launch_at IS NOT NULL)))",
+          "name": "ck_collections_published_requires_launch_at",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (char_length(slug) <= 80)))",
+          "name": "ck_collections_slug_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text])))",
+          "name": "ck_collections_status_valid",
+          "type": "c"
+        },
+        {
+          "definition": "FOREIGN KEY (cover_media_id) REFERENCES zaven.media_assets(id) ON DELETE RESTRICT",
+          "name": "fk_collections_cover_media_id",
+          "type": "f"
+        },
+        {
+          "definition": "FOREIGN KEY (cover_mobile_media_id) REFERENCES zaven.media_assets(id) ON DELETE RESTRICT",
+          "name": "fk_collections_cover_mobile_media_id",
+          "type": "f"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_collections",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (name)",
+          "name": "uq_collections_name",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (slug)",
+          "name": "uq_collections_slug",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_collections ON zaven.collections USING btree (id)",
+          "name": "pk_collections",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_collections_name ON zaven.collections USING btree (name)",
+          "name": "uq_collections_name",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_collections_slug ON zaven.collections USING btree (slug)",
+          "name": "uq_collections_slug",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_collections_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.collections FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
+          "name": "trg_collections_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_collections_before_update_set_updated_at BEFORE UPDATE ON zaven.collections FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_collections_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.colors": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": "Código corto en mayúsculas; segmento del SKU. Inmutable.",
+          "default": null,
+          "identity": null,
+          "name": "code",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "name",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Muestra de color para la interfaz, en mayúsculas (#RRGGBB). Referencial: la fotografía real es la fuente de verdad.",
+          "default": null,
+          "identity": null,
+          "name": "hex_code",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "false = no usar en variantes nuevas; las existentes se conservan.",
+          "default": "true",
+          "identity": null,
+          "name": "is_active",
+          "not_null": true,
+          "type": "boolean"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Colores de PRENDA. No son los colores de la paleta de marca (Asfalto, Marfil, Naranja Señal).",
+      "constraints": [
+        {
+          "definition": "CHECK ((code ~ '^[A-Z0-9]{2,4}$'::text))",
+          "name": "ck_colors_code_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((hex_code ~ '^#[0-9A-F]{6}$'::text))",
+          "name": "ck_colors_hex_code_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((btrim(name) <> ''::text))",
+          "name": "ck_colors_name_not_blank",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_colors",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (code)",
+          "name": "uq_colors_code",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (name)",
+          "name": "uq_colors_name",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_colors ON zaven.colors USING btree (id)",
+          "name": "pk_colors",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_colors_code ON zaven.colors USING btree (code)",
+          "name": "uq_colors_code",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_colors_name ON zaven.colors USING btree (name)",
+          "name": "uq_colors_name",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_colors_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.colors FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
+          "name": "trg_colors_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_colors_before_update_immutable_code BEFORE UPDATE ON zaven.colors FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('code')",
+          "name": "trg_colors_before_update_immutable_code"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_colors_before_update_set_updated_at BEFORE UPDATE ON zaven.colors FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_colors_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.fit_types": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "code",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "name",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Tipos de corte/silueta (regular, oversize, u otros que defina el negocio). Sirve de filtro de catálogo.",
+      "constraints": [
+        {
+          "definition": "CHECK ((code ~ '^[a-z][a-z0-9_]*$'::text))",
+          "name": "ck_fit_types_code_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((btrim(name) <> ''::text))",
+          "name": "ck_fit_types_name_not_blank",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_fit_types",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (code)",
+          "name": "uq_fit_types_code",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (name)",
+          "name": "uq_fit_types_name",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_fit_types ON zaven.fit_types USING btree (id)",
+          "name": "pk_fit_types",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_fit_types_code ON zaven.fit_types USING btree (code)",
+          "name": "uq_fit_types_code",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_fit_types_name ON zaven.fit_types USING btree (name)",
+          "name": "uq_fit_types_name",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_fit_types_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.fit_types FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
+          "name": "trg_fit_types_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_fit_types_before_update_set_updated_at BEFORE UPDATE ON zaven.fit_types FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_fit_types_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.inventory_levels": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "variant_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Unidades físicas disponibles. Derivado del libro de movimientos; nunca se escribe directamente.",
+          "default": "0",
+          "identity": null,
+          "name": "on_hand",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": "Umbral real para el mensaje \"Últimas unidades\". 0 = el mensaje está desactivado (sin urgencia artificial).",
+          "default": "0",
+          "identity": null,
+          "name": "low_stock_threshold",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Existencias actuales por variante (1:1). on_hand solo cambia vía inventory_movements.",
+      "constraints": [
+        {
+          "definition": "CHECK ((low_stock_threshold >= 0))",
+          "name": "ck_inventory_levels_low_stock_threshold_non_negative",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((on_hand >= 0))",
+          "name": "ck_inventory_levels_on_hand_non_negative",
+          "type": "c"
+        },
+        {
+          "definition": "FOREIGN KEY (variant_id) REFERENCES zaven.product_variants(id) ON DELETE CASCADE",
+          "name": "fk_inventory_levels_variant_id",
+          "type": "f"
+        },
+        {
+          "definition": "PRIMARY KEY (variant_id)",
+          "name": "pk_inventory_levels",
+          "type": "p"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_inventory_levels ON zaven.inventory_levels USING btree (variant_id)",
+          "name": "pk_inventory_levels",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_inventory_levels_after_threshold_audit AFTER UPDATE OF low_stock_threshold ON zaven.inventory_levels FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('variant_id')",
+          "name": "trg_inventory_levels_after_threshold_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_inventory_levels_before_update_set_updated_at BEFORE UPDATE ON zaven.inventory_levels FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_inventory_levels_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.inventory_movements": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "variant_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Variación con signo: positiva = entra stock, negativa = sale.",
+          "default": null,
+          "identity": null,
+          "name": "quantity_delta",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": "initial_stock | restock | adjustment | write_off (pedidos añadirán sale/return en la fase de comercio).",
+          "default": null,
+          "identity": null,
+          "name": "reason",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Referencia externa (factura de taller, acta de conteo).",
+          "default": null,
+          "identity": null,
+          "name": "reference",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "note",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Operador responsable (setting zaven.actor o usuario de sesión).",
+          "default": "zaven.current_actor()",
+          "identity": null,
+          "name": "created_by",
+          "not_null": true,
+          "type": "text"
+        }
+      ],
+      "comment": "Libro de movimientos de inventario. Solo inserción: una corrección es un movimiento nuevo.",
+      "constraints": [
+        {
+          "definition": "CHECK (((note IS NULL) OR ((char_length(note) >= 1) AND (char_length(note) <= 500))))",
+          "name": "ck_inventory_movements_note_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((quantity_delta <> 0))",
+          "name": "ck_inventory_movements_quantity_delta_non_zero",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((((reason = ANY (ARRAY['initial_stock'::text, 'restock'::text])) AND (quantity_delta > 0)) OR ((reason = 'write_off'::text) AND (quantity_delta < 0)) OR (reason = 'adjustment'::text)))",
+          "name": "ck_inventory_movements_reason_matches_sign",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((reason = ANY (ARRAY['initial_stock'::text, 'restock'::text, 'adjustment'::text, 'write_off'::text])))",
+          "name": "ck_inventory_movements_reason_valid",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((reference IS NULL) OR ((char_length(reference) >= 1) AND (char_length(reference) <= 120))))",
+          "name": "ck_inventory_movements_reference_length",
+          "type": "c"
+        },
+        {
+          "definition": "FOREIGN KEY (variant_id) REFERENCES zaven.product_variants(id) ON DELETE RESTRICT",
+          "name": "fk_inventory_movements_variant_id",
+          "type": "f"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_inventory_movements",
+          "type": "p"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE INDEX ix_inventory_movements_variant_id_created_at ON zaven.inventory_movements USING btree (variant_id, created_at DESC)",
+          "name": "ix_inventory_movements_variant_id_created_at",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX pk_inventory_movements ON zaven.inventory_movements USING btree (id)",
+          "name": "pk_inventory_movements",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_inventory_movements_after_insert_apply AFTER INSERT ON zaven.inventory_movements FOR EACH ROW EXECUTE FUNCTION zaven.tg_inventory_movements_apply()",
+          "name": "trg_inventory_movements_after_insert_apply"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_inventory_movements_before_truncate_prevent_mutation BEFORE TRUNCATE ON zaven.inventory_movements FOR EACH STATEMENT EXECUTE FUNCTION zaven.tg_prevent_mutation()",
+          "name": "trg_inventory_movements_before_truncate_prevent_mutation"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_inventory_movements_before_update_prevent_mutation BEFORE DELETE OR UPDATE ON zaven.inventory_movements FOR EACH ROW EXECUTE FUNCTION zaven.tg_prevent_mutation()",
+          "name": "trg_inventory_movements_before_update_prevent_mutation"
+        }
+      ]
+    },
+    "zaven.leads": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Identificador no enumerable para enlaces públicos (darse de baja). El id interno nunca sale de la API.",
+          "default": "gen_random_uuid()",
+          "identity": null,
+          "name": "public_id",
+          "not_null": true,
+          "type": "uuid"
+        },
+        {
+          "comment": "Correo normalizado en minúsculas. Tras una supresión se reemplaza por un marcador anónimo.",
+          "default": null,
+          "identity": null,
+          "name": "email",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "full_name",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": "Momento de la supresión (anonimización) a solicitud del titular.",
+          "default": null,
+          "identity": null,
+          "name": "erased_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Persona interesada. Dato personal: acceso restringido, excluido de auditoría de valores.",
+      "constraints": [
+        {
+          "definition": "CHECK (((char_length(email) <= 254) AND (email = lower(email)) AND (email ~ '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$'::text)))",
+          "name": "ck_leads_email_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((full_name IS NULL) OR ((char_length(btrim(full_name)) >= 1) AND (char_length(btrim(full_name)) <= 120))))",
+          "name": "ck_leads_full_name_length",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_leads",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (email)",
+          "name": "uq_leads_email",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (public_id)",
+          "name": "uq_leads_public_id",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_leads ON zaven.leads USING btree (id)",
+          "name": "pk_leads",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_leads_email ON zaven.leads USING btree (email)",
+          "name": "uq_leads_email",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_leads_public_id ON zaven.leads USING btree (public_id)",
+          "name": "uq_leads_public_id",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_leads_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.leads FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id', 'email,full_name')",
+          "name": "trg_leads_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_leads_before_update_immutable_public_id BEFORE UPDATE ON zaven.leads FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('public_id')",
+          "name": "trg_leads_before_update_immutable_public_id"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_leads_before_update_set_updated_at BEFORE UPDATE ON zaven.leads FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_leads_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.media_assets": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Ruta/clave del objeto en el bucket, p. ej. zaven_product_distorsion_front_1200x1500_v01.webp. Inmutable.",
+          "default": null,
+          "identity": null,
+          "name": "storage_key",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "mime_type",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "width_px",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "height_px",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "byte_size",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "SHA-256 hexadecimal en minúsculas; detecta duplicados y corrupción.",
+          "default": null,
+          "identity": null,
+          "name": "checksum_sha256",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Texto alternativo. Obligatorio salvo que la imagen sea decorativa.",
+          "default": null,
+          "identity": null,
+          "name": "alt_text",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": "true = imagen decorativa (alt vacío en HTML).",
+          "default": "false",
+          "identity": null,
+          "name": "is_decorative",
+          "not_null": true,
+          "type": "boolean"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Metadatos de imágenes en almacenamiento de objetos. Un cambio de contenido es un asset nuevo (inmutable).",
+      "constraints": [
+        {
+          "definition": "CHECK (((alt_text IS NULL) OR (char_length(alt_text) <= 300)))",
+          "name": "ck_media_assets_alt_text_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((is_decorative OR ((alt_text IS NOT NULL) AND (btrim(alt_text) <> ''::text))))",
+          "name": "ck_media_assets_alt_text_or_decorative",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((byte_size > 0))",
+          "name": "ck_media_assets_byte_size_positive",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((checksum_sha256 ~ '^[0-9a-f]{64}$'::text))",
+          "name": "ck_media_assets_checksum_sha256_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((width_px > 0) AND (height_px > 0)))",
+          "name": "ck_media_assets_dimensions_positive",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((mime_type = ANY (ARRAY['image/webp'::text, 'image/avif'::text, 'image/jpeg'::text, 'image/png'::text, 'image/svg+xml'::text])))",
+          "name": "ck_media_assets_mime_type_allowed",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((char_length(storage_key) >= 1) AND (char_length(storage_key) <= 512)))",
+          "name": "ck_media_assets_storage_key_length",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_media_assets",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (storage_key)",
+          "name": "uq_media_assets_storage_key",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_media_assets ON zaven.media_assets USING btree (id)",
+          "name": "pk_media_assets",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_media_assets_storage_key ON zaven.media_assets USING btree (storage_key)",
+          "name": "uq_media_assets_storage_key",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_media_assets_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.media_assets FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
+          "name": "trg_media_assets_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_media_assets_before_update_immutable_file BEFORE UPDATE ON zaven.media_assets FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('storage_key', 'mime_type', 'width_px', 'height_px', 'byte_size', 'checksum_sha256')",
+          "name": "trg_media_assets_before_update_immutable_file"
+        }
+      ]
+    },
+    "zaven.print_techniques": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "code",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "name",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Técnicas de impresión reales utilizadas (serigrafía, DTF, u otras). Solo se registran técnicas realmente empleadas.",
+      "constraints": [
+        {
+          "definition": "CHECK ((code ~ '^[a-z][a-z0-9_]*$'::text))",
+          "name": "ck_print_techniques_code_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((btrim(name) <> ''::text))",
+          "name": "ck_print_techniques_name_not_blank",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_print_techniques",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (code)",
+          "name": "uq_print_techniques_code",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (name)",
+          "name": "uq_print_techniques_name",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_print_techniques ON zaven.print_techniques USING btree (id)",
+          "name": "pk_print_techniques",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_print_techniques_code ON zaven.print_techniques USING btree (code)",
+          "name": "uq_print_techniques_code",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_print_techniques_name ON zaven.print_techniques USING btree (name)",
+          "name": "uq_print_techniques_name",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_print_techniques_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.print_techniques FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
+          "name": "trg_print_techniques_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_print_techniques_before_update_set_updated_at BEFORE UPDATE ON zaven.print_techniques FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_print_techniques_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.product_media": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "product_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "media_asset_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "NULL = aplica a todos los colores; con valor = fotografía específica de ese color.",
+          "default": null,
+          "identity": null,
+          "name": "color_id",
+          "not_null": false,
+          "type": "smallint"
+        },
+        {
+          "comment": "cover | gallery | fabric_detail | print_detail | fit_reference (alineados con la sección Anatomía de la prenda).",
+          "default": null,
+          "identity": null,
+          "name": "role",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "position",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Relación N:M producto↔imagen, con rol y orden. Un mismo asset puede servir a varias piezas.",
+      "constraints": [
+        {
+          "definition": "CHECK ((\"position\" >= 0))",
+          "name": "ck_product_media_position_non_negative",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((role = ANY (ARRAY['cover'::text, 'gallery'::text, 'fabric_detail'::text, 'print_detail'::text, 'fit_reference'::text])))",
+          "name": "ck_product_media_role_valid",
+          "type": "c"
+        },
+        {
+          "definition": "TRIGGER DEFERRABLE INITIALLY DEFERRED",
+          "name": "ctg_product_media_published_integrity",
+          "type": "t"
+        },
+        {
+          "definition": "FOREIGN KEY (color_id) REFERENCES zaven.colors(id) ON DELETE RESTRICT",
+          "name": "fk_product_media_color_id",
+          "type": "f"
+        },
+        {
+          "definition": "FOREIGN KEY (media_asset_id) REFERENCES zaven.media_assets(id) ON DELETE RESTRICT",
+          "name": "fk_product_media_media_asset_id",
+          "type": "f"
+        },
+        {
+          "definition": "FOREIGN KEY (product_id) REFERENCES zaven.products(id) ON DELETE CASCADE",
+          "name": "fk_product_media_product_id",
+          "type": "f"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_product_media",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE NULLS NOT DISTINCT (product_id, media_asset_id, role, color_id)",
+          "name": "uq_product_media_product_asset_role_color",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_product_media ON zaven.product_media USING btree (id)",
+          "name": "pk_product_media",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_product_media_product_asset_role_color ON zaven.product_media USING btree (product_id, media_asset_id, role, color_id) NULLS NOT DISTINCT",
+          "name": "uq_product_media_product_asset_role_color",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX ux_product_media_cover_per_color ON zaven.product_media USING btree (product_id, COALESCE((color_id)::integer, 0)) WHERE (role = 'cover'::text)",
+          "name": "ux_product_media_cover_per_color",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE CONSTRAINT TRIGGER ctg_product_media_published_integrity AFTER INSERT OR DELETE OR UPDATE ON zaven.product_media DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION zaven.tg_assert_published_product_integrity()",
+          "name": "ctg_product_media_published_integrity"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_product_media_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.product_media FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
+          "name": "trg_product_media_after_change_audit"
+        }
+      ]
+    },
+    "zaven.product_variants": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "product_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "color_id",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "size_id",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": "ZVN-{producto}-{color}-{talla}. Derivado y validado por trigger; inmutable.",
+          "default": null,
+          "identity": null,
+          "name": "sku",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "false = variante retirada (no se ofrece). Nunca se borra si tiene historial de inventario.",
+          "default": "true",
+          "identity": null,
+          "name": "is_active",
+          "not_null": true,
+          "type": "boolean"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Unidad vendible y controlable en inventario: pieza + color + talla.",
+      "constraints": [
+        {
+          "definition": "CHECK ((sku ~ '^ZVN-[A-Z0-9]{2,8}-[A-Z0-9]{2,4}-[A-Z0-9]{1,4}$'::text))",
+          "name": "ck_product_variants_sku_format",
+          "type": "c"
+        },
+        {
+          "definition": "TRIGGER DEFERRABLE INITIALLY DEFERRED",
+          "name": "ctg_product_variants_published_integrity",
+          "type": "t"
+        },
+        {
+          "definition": "FOREIGN KEY (color_id) REFERENCES zaven.colors(id) ON DELETE RESTRICT",
+          "name": "fk_product_variants_color_id",
+          "type": "f"
+        },
+        {
+          "definition": "FOREIGN KEY (product_id) REFERENCES zaven.products(id) ON DELETE CASCADE",
+          "name": "fk_product_variants_product_id",
+          "type": "f"
+        },
+        {
+          "definition": "FOREIGN KEY (size_id) REFERENCES zaven.sizes(id) ON DELETE RESTRICT",
+          "name": "fk_product_variants_size_id",
+          "type": "f"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_product_variants",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (product_id, color_id, size_id)",
+          "name": "uq_product_variants_product_id_color_id_size_id",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (sku)",
+          "name": "uq_product_variants_sku",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_product_variants ON zaven.product_variants USING btree (id)",
+          "name": "pk_product_variants",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_product_variants_product_id_color_id_size_id ON zaven.product_variants USING btree (product_id, color_id, size_id)",
+          "name": "uq_product_variants_product_id_color_id_size_id",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_product_variants_sku ON zaven.product_variants USING btree (sku)",
+          "name": "uq_product_variants_sku",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE CONSTRAINT TRIGGER ctg_product_variants_published_integrity AFTER INSERT OR DELETE OR UPDATE ON zaven.product_variants DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION zaven.tg_assert_published_product_integrity()",
+          "name": "ctg_product_variants_published_integrity"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_product_variants_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.product_variants FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
+          "name": "trg_product_variants_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_product_variants_after_insert_create_inventory_level AFTER INSERT ON zaven.product_variants FOR EACH ROW EXECUTE FUNCTION zaven.tg_product_variants_create_inventory_level()",
+          "name": "trg_product_variants_after_insert_create_inventory_level"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_product_variants_before_insert_derive_sku BEFORE INSERT ON zaven.product_variants FOR EACH ROW EXECUTE FUNCTION zaven.tg_product_variants_derive_sku()",
+          "name": "trg_product_variants_before_insert_derive_sku"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_product_variants_before_update_immutable_identity BEFORE UPDATE ON zaven.product_variants FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('product_id', 'color_id', 'size_id', 'sku')",
+          "name": "trg_product_variants_before_update_immutable_identity"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_product_variants_before_update_set_updated_at BEFORE UPDATE ON zaven.product_variants FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_product_variants_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.products": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "collection_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Código corto en mayúsculas, raíz del SKU. Inmutable.",
+          "default": null,
+          "identity": null,
+          "name": "code",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "slug",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Nombre conceptual de la pieza (p. ej. DISTORSIÓN), no una denominación genérica.",
+          "default": null,
+          "identity": null,
+          "name": "name",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Una línea sobre el concepto de la ilustración (tarjeta de producto).",
+          "default": null,
+          "identity": null,
+          "name": "concept_summary",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "description",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": "Precio de lista en pesos colombianos enteros (COP no circula con decimales). NULL mientras sea borrador.",
+          "default": null,
+          "identity": null,
+          "name": "price_cop",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": "draft | published | archived. Disponibilidad NO se guarda aquí: se deriva del inventario.",
+          "default": "'draft'::text",
+          "identity": null,
+          "name": "status",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Orden manual dentro de la colección.",
+          "default": "0",
+          "identity": null,
+          "name": "sort_order",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "fit_type_id",
+          "not_null": false,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "print_technique_id",
+          "not_null": false,
+          "type": "smallint"
+        },
+        {
+          "comment": "Ubicación del gráfico (frontal, posterior, etc.), texto libre corto.",
+          "default": null,
+          "identity": null,
+          "name": "print_placement",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "fabric_composition",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": "Gramaje del tejido en g/m². Solo si está confirmado por el proveedor.",
+          "default": null,
+          "identity": null,
+          "name": "fabric_weight_gsm",
+          "not_null": false,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "care_instructions",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "size_chart_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": "Momento en que alguien confirmó que la ficha técnica es real. Requisito para publicar.",
+          "default": null,
+          "identity": null,
+          "name": "specs_verified_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Pieza (camiseta) con nombre conceptual. Pertenece a una colección. No contiene color/talla: eso son variantes.",
+      "constraints": [
+        {
+          "definition": "CHECK (((care_instructions IS NULL) OR ((char_length(btrim(care_instructions)) >= 1) AND (char_length(btrim(care_instructions)) <= 1000))))",
+          "name": "ck_products_care_instructions_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((code ~ '^[A-Z0-9]{2,8}$'::text))",
+          "name": "ck_products_code_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((concept_summary IS NULL) OR (char_length(concept_summary) <= 280)))",
+          "name": "ck_products_concept_summary_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((description IS NULL) OR (char_length(description) <= 5000)))",
+          "name": "ck_products_description_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((fabric_composition IS NULL) OR ((char_length(btrim(fabric_composition)) >= 1) AND (char_length(btrim(fabric_composition)) <= 200))))",
+          "name": "ck_products_fabric_composition_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((fabric_weight_gsm IS NULL) OR ((fabric_weight_gsm >= 1) AND (fabric_weight_gsm <= 1000))))",
+          "name": "ck_products_fabric_weight_gsm_range",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 120)))",
+          "name": "ck_products_name_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((price_cop IS NULL) OR (price_cop > 0)))",
+          "name": "ck_products_price_cop_positive",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((print_placement IS NULL) OR ((char_length(btrim(print_placement)) >= 1) AND (char_length(btrim(print_placement)) <= 80))))",
+          "name": "ck_products_print_placement_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((status <> 'published'::text) OR ((price_cop IS NOT NULL) AND (size_chart_id IS NOT NULL) AND (fit_type_id IS NOT NULL) AND (print_technique_id IS NOT NULL) AND (fabric_composition IS NOT NULL) AND (care_instructions IS NOT NULL) AND (specs_verified_at IS NOT NULL))))",
+          "name": "ck_products_published_requires_datasheet",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (char_length(slug) <= 80)))",
+          "name": "ck_products_slug_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text])))",
+          "name": "ck_products_status_valid",
+          "type": "c"
+        },
+        {
+          "definition": "TRIGGER DEFERRABLE INITIALLY DEFERRED",
+          "name": "ctg_products_published_integrity",
+          "type": "t"
+        },
+        {
+          "definition": "FOREIGN KEY (collection_id) REFERENCES zaven.collections(id) ON DELETE RESTRICT",
+          "name": "fk_products_collection_id",
+          "type": "f"
+        },
+        {
+          "definition": "FOREIGN KEY (fit_type_id) REFERENCES zaven.fit_types(id) ON DELETE RESTRICT",
+          "name": "fk_products_fit_type_id",
+          "type": "f"
+        },
+        {
+          "definition": "FOREIGN KEY (print_technique_id) REFERENCES zaven.print_techniques(id) ON DELETE RESTRICT",
+          "name": "fk_products_print_technique_id",
+          "type": "f"
+        },
+        {
+          "definition": "FOREIGN KEY (size_chart_id) REFERENCES zaven.size_charts(id) ON DELETE RESTRICT",
+          "name": "fk_products_size_chart_id",
+          "type": "f"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_products",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (code)",
+          "name": "uq_products_code",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (collection_id, name)",
+          "name": "uq_products_collection_id_name",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (slug)",
+          "name": "uq_products_slug",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_products ON zaven.products USING btree (id)",
+          "name": "pk_products",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_products_code ON zaven.products USING btree (code)",
+          "name": "uq_products_code",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_products_collection_id_name ON zaven.products USING btree (collection_id, name)",
+          "name": "uq_products_collection_id_name",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_products_slug ON zaven.products USING btree (slug)",
+          "name": "uq_products_slug",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE CONSTRAINT TRIGGER ctg_products_published_integrity AFTER INSERT OR UPDATE ON zaven.products DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION zaven.tg_assert_published_product_integrity()",
+          "name": "ctg_products_published_integrity"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_products_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.products FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
+          "name": "trg_products_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_products_before_update_immutable_code BEFORE UPDATE ON zaven.products FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('code')",
+          "name": "trg_products_before_update_immutable_code"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_products_before_update_set_updated_at BEFORE UPDATE ON zaven.products FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_products_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.size_chart_measurements": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "size_chart_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "size_id",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": "Ancho de la prenda en cm.",
+          "default": null,
+          "identity": null,
+          "name": "width_cm",
+          "not_null": true,
+          "type": "numeric(5,1)"
+        },
+        {
+          "comment": "Largo de la prenda en cm.",
+          "default": null,
+          "identity": null,
+          "name": "length_cm",
+          "not_null": true,
+          "type": "numeric(5,1)"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Medidas reales de la prenda por talla (ancho y largo), medidas sobre la prenda, no sobre el cuerpo.",
+      "constraints": [
+        {
+          "definition": "CHECK (((length_cm > (0)::numeric) AND (length_cm <= (200)::numeric)))",
+          "name": "ck_size_chart_measurements_length_range",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((width_cm > (0)::numeric) AND (width_cm <= (200)::numeric)))",
+          "name": "ck_size_chart_measurements_width_range",
+          "type": "c"
+        },
+        {
+          "definition": "TRIGGER DEFERRABLE INITIALLY DEFERRED",
+          "name": "ctg_size_chart_measurements_published_integrity",
+          "type": "t"
+        },
+        {
+          "definition": "FOREIGN KEY (size_chart_id) REFERENCES zaven.size_charts(id) ON DELETE CASCADE",
+          "name": "fk_size_chart_measurements_size_chart_id",
+          "type": "f"
+        },
+        {
+          "definition": "FOREIGN KEY (size_id) REFERENCES zaven.sizes(id) ON DELETE RESTRICT",
+          "name": "fk_size_chart_measurements_size_id",
+          "type": "f"
+        },
+        {
+          "definition": "PRIMARY KEY (size_chart_id, size_id)",
+          "name": "pk_size_chart_measurements",
+          "type": "p"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_size_chart_measurements ON zaven.size_chart_measurements USING btree (size_chart_id, size_id)",
+          "name": "pk_size_chart_measurements",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE CONSTRAINT TRIGGER ctg_size_chart_measurements_published_integrity AFTER INSERT OR DELETE OR UPDATE ON zaven.size_chart_measurements DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION zaven.tg_assert_published_product_integrity()",
+          "name": "ctg_size_chart_measurements_published_integrity"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_size_chart_measurements_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.size_chart_measurements FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('size_chart_id,size_id')",
+          "name": "trg_size_chart_measurements_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_size_chart_measurements_before_update_set_updated_at BEFORE UPDATE ON zaven.size_chart_measurements FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_size_chart_measurements_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.size_charts": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "name",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Tolerancia de medición (± cm) si el taller la confirma.",
+          "default": null,
+          "identity": null,
+          "name": "tolerance_cm",
+          "not_null": false,
+          "type": "numeric(3,1)"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "notes",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Guía de tallas de un patrón/molde, compartida por las piezas que lo usan.",
+      "constraints": [
+        {
+          "definition": "CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 120)))",
+          "name": "ck_size_charts_name_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((notes IS NULL) OR (char_length(notes) <= 1000)))",
+          "name": "ck_size_charts_notes_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((tolerance_cm IS NULL) OR (tolerance_cm >= (0)::numeric)))",
+          "name": "ck_size_charts_tolerance_non_negative",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_size_charts",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (name)",
+          "name": "uq_size_charts_name",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_size_charts ON zaven.size_charts USING btree (id)",
+          "name": "pk_size_charts",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_size_charts_name ON zaven.size_charts USING btree (name)",
+          "name": "uq_size_charts_name",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_size_charts_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.size_charts FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
+          "name": "trg_size_charts_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_size_charts_before_update_set_updated_at BEFORE UPDATE ON zaven.size_charts FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_size_charts_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.sizes": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": "Código corto en mayúsculas; segmento del SKU. Inmutable.",
+          "default": null,
+          "identity": null,
+          "name": "code",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Texto mostrado al cliente.",
+          "default": null,
+          "identity": null,
+          "name": "label",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Orden de presentación (XS antes que XXL). Se admiten empates.",
+          "default": null,
+          "identity": null,
+          "name": "sort_order",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Tallas posibles. Que una talla exista aquí no implica que ZAVEN la ofrezca: eso lo define product_variants.",
+      "constraints": [
+        {
+          "definition": "CHECK ((code ~ '^[A-Z0-9]{1,4}$'::text))",
+          "name": "ck_sizes_code_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((btrim(label) <> ''::text))",
+          "name": "ck_sizes_label_not_blank",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((sort_order >= 0))",
+          "name": "ck_sizes_sort_order_non_negative",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_sizes",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (code)",
+          "name": "uq_sizes_code",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_sizes ON zaven.sizes USING btree (id)",
+          "name": "pk_sizes",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_sizes_code ON zaven.sizes USING btree (code)",
+          "name": "uq_sizes_code",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_sizes_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.sizes FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
+          "name": "trg_sizes_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_sizes_before_update_immutable_code BEFORE UPDATE ON zaven.sizes FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('code')",
+          "name": "trg_sizes_before_update_immutable_code"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_sizes_before_update_set_updated_at BEFORE UPDATE ON zaven.sizes FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_sizes_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.subscriptions": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "lead_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "launch_notification (avisar del lanzamiento de una colección) | brand_news (novedades generales de la marca).",
+          "default": null,
+          "identity": null,
+          "name": "purpose",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Obligatoria para launch_notification; NULL para brand_news.",
+          "default": null,
+          "identity": null,
+          "name": "collection_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": "pending (esperando confirmación de correo) | active | unsubscribed | bounced (rebote duro o queja de spam, informado por el proveedor de correo).",
+          "default": null,
+          "identity": null,
+          "name": "status",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Punto de captura en minúsculas (hero_form, footer_form...). Alimenta las estadísticas del panel.",
+          "default": null,
+          "identity": null,
+          "name": "capture_source",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Momento en que el titular otorgó la autorización (evidencia).",
+          "default": null,
+          "identity": null,
+          "name": "consent_given_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Versión del texto de autorización/política de tratamiento de datos aceptada (evidencia). El texto se versiona en el repositorio.",
+          "default": null,
+          "identity": null,
+          "name": "consent_policy_version",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Momento en que la suscripción quedó activa (doble opt-in o consentimiento directo).",
+          "default": null,
+          "identity": null,
+          "name": "confirmed_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "unsubscribed_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "SHA-256 (32 bytes) del token de confirmación. El token en claro nunca se almacena.",
+          "default": null,
+          "identity": null,
+          "name": "confirmation_token_hash",
+          "not_null": false,
+          "type": "bytea"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "confirmation_expires_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Autorización de un interesado para una finalidad concreta, con evidencia de consentimiento.",
+      "constraints": [
+        {
+          "definition": "CHECK (((status <> 'active'::text) OR (confirmed_at IS NOT NULL)))",
+          "name": "ck_subscriptions_active_requires_confirmed_at",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((capture_source ~ '^[a-z0-9_]{1,60}$'::text))",
+          "name": "ck_subscriptions_capture_source_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((char_length(btrim(consent_policy_version)) >= 1) AND (char_length(btrim(consent_policy_version)) <= 64)))",
+          "name": "ck_subscriptions_consent_policy_version_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((status <> 'pending'::text) OR ((confirmation_token_hash IS NOT NULL) AND (confirmation_expires_at IS NOT NULL))))",
+          "name": "ck_subscriptions_pending_requires_token",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((((purpose = 'launch_notification'::text) AND (collection_id IS NOT NULL)) OR ((purpose = 'brand_news'::text) AND (collection_id IS NULL))))",
+          "name": "ck_subscriptions_purpose_matches_collection",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((purpose = ANY (ARRAY['launch_notification'::text, 'brand_news'::text])))",
+          "name": "ck_subscriptions_purpose_valid",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'active'::text, 'unsubscribed'::text, 'bounced'::text])))",
+          "name": "ck_subscriptions_status_valid",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((confirmation_token_hash IS NULL) OR (octet_length(confirmation_token_hash) = 32)))",
+          "name": "ck_subscriptions_token_hash_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((status = 'pending'::text) OR ((confirmation_token_hash IS NULL) AND (confirmation_expires_at IS NULL))))",
+          "name": "ck_subscriptions_token_only_when_pending",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((status <> 'unsubscribed'::text) OR (unsubscribed_at IS NOT NULL)))",
+          "name": "ck_subscriptions_unsubscribed_requires_unsubscribed_at",
+          "type": "c"
+        },
+        {
+          "definition": "FOREIGN KEY (collection_id) REFERENCES zaven.collections(id) ON DELETE RESTRICT",
+          "name": "fk_subscriptions_collection_id",
+          "type": "f"
+        },
+        {
+          "definition": "FOREIGN KEY (lead_id) REFERENCES zaven.leads(id) ON DELETE RESTRICT",
+          "name": "fk_subscriptions_lead_id",
+          "type": "f"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_subscriptions",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE NULLS NOT DISTINCT (lead_id, purpose, collection_id)",
+          "name": "uq_subscriptions_lead_purpose_collection",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE INDEX ix_subscriptions_collection_id_active ON zaven.subscriptions USING btree (collection_id) WHERE (status = 'active'::text)",
+          "name": "ix_subscriptions_collection_id_active",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX pk_subscriptions ON zaven.subscriptions USING btree (id)",
+          "name": "pk_subscriptions",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_subscriptions_lead_purpose_collection ON zaven.subscriptions USING btree (lead_id, purpose, collection_id) NULLS NOT DISTINCT",
+          "name": "uq_subscriptions_lead_purpose_collection",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX ux_subscriptions_confirmation_token_hash ON zaven.subscriptions USING btree (confirmation_token_hash) WHERE (confirmation_token_hash IS NOT NULL)",
+          "name": "ux_subscriptions_confirmation_token_hash",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_subscriptions_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.subscriptions FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id', 'confirmation_token_hash')",
+          "name": "trg_subscriptions_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_subscriptions_before_update_immutable_identity BEFORE UPDATE ON zaven.subscriptions FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('lead_id', 'purpose', 'collection_id')",
+          "name": "trg_subscriptions_before_update_immutable_identity"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_subscriptions_before_update_set_updated_at BEFORE UPDATE ON zaven.subscriptions FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_subscriptions_before_update_set_updated_at"
+        }
+      ]
+    }
+  },
+  "views": {
+    "zaven.v_admin_integrity_issues": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "issue_type",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "subject_id",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "detail",
+          "not_null": false,
+          "type": "text"
+        }
+      ],
+      "comment": "Invariantes que los CHECK no pueden garantizar de forma continua. Debe estar vacía; se consulta en la auditoría periódica.",
+      "definition": " SELECT 'published_product_violates_rules'::text AS issue_type, (p.id)::text AS subject_id, array_to_string(i.issues, ', '::text) AS detail FROM (zaven.products p CROSS JOIN LATERAL ( SELECT zaven.product_publication_issues(p.*) AS issues) i) WHERE ((p.status = 'published'::text) AND (cardinality(i.issues) > 0)) UNION ALL SELECT 'inventory_ledger_mismatch'::text AS issue_type, (l.variant_id)::text AS subject_id, format('on_hand=%s ledger_sum=%s'::text, l.on_hand, COALESCE(m.total, (0)::bigint)) AS detail FROM (zaven.inventory_levels l LEFT JOIN ( SELECT inventory_movements.variant_id, sum(inventory_movements.quantity_delta) AS total FROM zaven.inventory_movements GROUP BY inventory_movements.variant_id) m ON ((m.variant_id = l.variant_id))) WHERE (l.on_hand <> COALESCE(m.total, (0)::bigint)) UNION ALL SELECT 'variant_without_inventory_level'::text AS issue_type, (v.id)::text AS subject_id, v.sku AS detail FROM (zaven.product_variants v LEFT JOIN zaven.inventory_levels l ON ((l.variant_id = v.id))) WHERE (l.variant_id IS NULL);",
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        }
+      ]
+    },
+    "zaven.v_admin_inventory": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "variant_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "sku",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "product_code",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "product_name",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "collection_slug",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "size_code",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "color_code",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "is_active",
+          "not_null": false,
+          "type": "boolean"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "on_hand",
+          "not_null": false,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "low_stock_threshold",
+          "not_null": false,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "availability_status",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "last_movement_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Existencias exactas por variante (uso interno; no expone datos personales).",
+      "definition": " SELECT s.variant_id, s.sku, p.code AS product_code, p.name AS product_name, c.slug AS collection_slug, sz.code AS size_code, k.code AS color_code, s.is_active, s.on_hand, s.low_stock_threshold, s.availability_status, ( SELECT max(m.created_at) AS max FROM zaven.inventory_movements m WHERE (m.variant_id = s.variant_id)) AS last_movement_at FROM ((((zaven.v_variant_stock s JOIN zaven.products p ON ((p.id = s.product_id))) JOIN zaven.collections c ON ((c.id = p.collection_id))) JOIN zaven.sizes sz ON ((sz.id = s.size_id))) JOIN zaven.colors k ON ((k.id = s.color_id)));",
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_analyst",
+          "privilege": "SELECT"
+        }
+      ]
+    },
+    "zaven.v_admin_product_readiness": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "product_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "code",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "name",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "status",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "collection_slug",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "issues",
+          "not_null": false,
+          "type": "text[]"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "is_publishable",
+          "not_null": false,
+          "type": "boolean"
+        }
+      ],
+      "comment": "Qué le falta a cada pieza para poder publicarse (issues vacío = publicable).",
+      "definition": " SELECT p.id AS product_id, p.code, p.name, p.status, c.slug AS collection_slug, i.issues, (cardinality(i.issues) = 0) AS is_publishable FROM ((zaven.products p JOIN zaven.collections c ON ((c.id = p.collection_id))) CROSS JOIN LATERAL ( SELECT zaven.product_publication_issues(p.*) AS issues) i);",
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        }
+      ]
+    },
+    "zaven.v_analytics_subscriptions_daily": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "day",
+          "not_null": false,
+          "type": "date"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "purpose",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "capture_source",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "subscriptions_created",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "currently_active",
+          "not_null": false,
+          "type": "bigint"
+        }
+      ],
+      "comment": "Altas de suscripción por día, finalidad y punto de captura (sin datos personales).",
+      "definition": " SELECT ((created_at AT TIME ZONE 'America/Bogota'::text))::date AS day, purpose, capture_source, count(*) AS subscriptions_created, count(*) FILTER (WHERE (status = 'active'::text)) AS currently_active FROM zaven.subscriptions s GROUP BY (((created_at AT TIME ZONE 'America/Bogota'::text))::date), purpose, capture_source;",
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_analyst",
+          "privilege": "SELECT"
+        }
+      ]
+    },
+    "zaven.v_live_products": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "product_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "collection_id",
+          "not_null": false,
+          "type": "bigint"
+        }
+      ],
+      "comment": "Interna. Regla única de visibilidad pública de piezas.",
+      "definition": " SELECT p.id AS product_id, p.collection_id FROM (zaven.products p JOIN zaven.collections c ON ((c.id = p.collection_id))) WHERE ((p.status = 'published'::text) AND (c.status = 'published'::text) AND (c.launch_at <= now()));",
+      "privileges": []
+    },
+    "zaven.v_public_collections": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "collection_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "slug",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "name",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "description",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "launch_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "launch_phase",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "cover_storage_key",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "cover_alt_text",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "cover_mobile_storage_key",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "cover_mobile_alt_text",
+          "not_null": false,
+          "type": "text"
+        }
+      ],
+      "comment": "Colecciones publicadas. launch_phase=upcoming => solo teaser (sus piezas no aparecen en v_public_products).",
+      "definition": " SELECT c.id AS collection_id, c.slug, c.name, c.description, c.launch_at, CASE WHEN (c.launch_at <= now()) THEN 'live'::text ELSE 'upcoming'::text END AS launch_phase, cm.storage_key AS cover_storage_key, cm.alt_text AS cover_alt_text, mm.storage_key AS cover_mobile_storage_key, mm.alt_text AS cover_mobile_alt_text FROM ((zaven.collections c LEFT JOIN zaven.media_assets cm ON ((cm.id = c.cover_media_id))) LEFT JOIN zaven.media_assets mm ON ((mm.id = c.cover_mobile_media_id))) WHERE (c.status = 'published'::text);",
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_analyst",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_web",
+          "privilege": "SELECT"
+        }
+      ]
+    },
+    "zaven.v_public_product_media": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "product_slug",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "role",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "position",
+          "not_null": false,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "color_code",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "storage_key",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "mime_type",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "width_px",
+          "not_null": false,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "height_px",
+          "not_null": false,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "alt_text",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "is_decorative",
+          "not_null": false,
+          "type": "boolean"
+        }
+      ],
+      "comment": "Imágenes de piezas visibles. color_code NULL = aplica a todos los colores.",
+      "definition": " SELECT p.slug AS product_slug, pm.role, pm.\"position\", k.code AS color_code, ma.storage_key, ma.mime_type, ma.width_px, ma.height_px, ma.alt_text, ma.is_decorative FROM ((((zaven.v_live_products lp JOIN zaven.products p ON ((p.id = lp.product_id))) JOIN zaven.product_media pm ON ((pm.product_id = p.id))) JOIN zaven.media_assets ma ON ((ma.id = pm.media_asset_id))) LEFT JOIN zaven.colors k ON ((k.id = pm.color_id)));",
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_web",
+          "privilege": "SELECT"
+        }
+      ]
+    },
+    "zaven.v_public_products": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "product_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "slug",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "code",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "name",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "concept_summary",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "description",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "price_cop",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "sort_order",
+          "not_null": false,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "collection_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "collection_slug",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "collection_name",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "fit_type_code",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "fit_type_name",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "print_technique_code",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "print_technique_name",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "print_placement",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "fabric_composition",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "fabric_weight_gsm",
+          "not_null": false,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "care_instructions",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "cover_storage_key",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "cover_alt_text",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "availability_status",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "available_sizes",
+          "not_null": false,
+          "type": "text[]"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "colors",
+          "not_null": false,
+          "type": "jsonb"
+        }
+      ],
+      "comment": "Piezas visibles al público con disponibilidad agregada, tallas disponibles y colores. No expone cantidades.",
+      "definition": " SELECT p.id AS product_id, p.slug, p.code, p.name, p.concept_summary, p.description, p.price_cop, p.sort_order, c.id AS collection_id, c.slug AS collection_slug, c.name AS collection_name, ft.code AS fit_type_code, ft.name AS fit_type_name, pt.code AS print_technique_code, pt.name AS print_technique_name, p.print_placement, p.fabric_composition, p.fabric_weight_gsm, p.care_instructions, cover.storage_key AS cover_storage_key, cover.alt_text AS cover_alt_text, av.availability_status, sz.available_sizes, col.colors FROM ((((((((zaven.v_live_products lp JOIN zaven.products p ON ((p.id = lp.product_id))) JOIN zaven.collections c ON ((c.id = p.collection_id))) LEFT JOIN zaven.fit_types ft ON ((ft.id = p.fit_type_id))) LEFT JOIN zaven.print_techniques pt ON ((pt.id = p.print_technique_id))) LEFT JOIN LATERAL ( SELECT ma.storage_key, ma.alt_text FROM (zaven.product_media pm JOIN zaven.media_assets ma ON ((ma.id = pm.media_asset_id))) WHERE ((pm.product_id = p.id) AND (pm.role = 'cover'::text)) ORDER BY pm.color_id NULLS FIRST, pm.\"position\", pm.id LIMIT 1) cover ON (true)) CROSS JOIN LATERAL ( SELECT CASE WHEN (count(*) FILTER (WHERE (s.availability_status <> 'sold_out'::text)) = 0) THEN 'sold_out'::text WHEN (count(*) FILTER (WHERE (s.availability_status = 'available'::text)) > 0) THEN 'available'::text ELSE 'low_stock'::text END AS availability_status FROM zaven.v_variant_stock s WHERE ((s.product_id = p.id) AND s.is_active)) av) CROSS JOIN LATERAL ( SELECT COALESCE(array_agg(x.code ORDER BY x.sort_order, x.code), ARRAY[]::text[]) AS available_sizes FROM ( SELECT DISTINCT z.code, z.sort_order FROM (zaven.v_variant_stock s JOIN zaven.sizes z ON ((z.id = s.size_id))) WHERE ((s.product_id = p.id) AND s.is_active AND (s.availability_status <> 'sold_out'::text))) x) sz) CROSS JOIN LATERAL ( SELECT COALESCE(jsonb_agg(jsonb_build_object('code', x.code, 'name', x.name, 'hex_code', x.hex_code) ORDER BY x.name), '[]'::jsonb) AS colors FROM ( SELECT DISTINCT k.code, k.name, k.hex_code FROM (zaven.v_variant_stock s JOIN zaven.colors k ON ((k.id = s.color_id))) WHERE ((s.product_id = p.id) AND s.is_active)) x) col);",
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_analyst",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_web",
+          "privilege": "SELECT"
+        }
+      ]
+    },
+    "zaven.v_public_size_chart": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "product_slug",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "size_chart_name",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "tolerance_cm",
+          "not_null": false,
+          "type": "numeric(3,1)"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "size_code",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "size_label",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "size_sort_order",
+          "not_null": false,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "width_cm",
+          "not_null": false,
+          "type": "numeric(5,1)"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "length_cm",
+          "not_null": false,
+          "type": "numeric(5,1)"
+        }
+      ],
+      "comment": "Guía de tallas por pieza, limitada a las tallas que la pieza realmente ofrece.",
+      "definition": " SELECT p.slug AS product_slug, sc.name AS size_chart_name, sc.tolerance_cm, sz.code AS size_code, sz.label AS size_label, sz.sort_order AS size_sort_order, m.width_cm, m.length_cm FROM ((((zaven.v_live_products lp JOIN zaven.products p ON ((p.id = lp.product_id))) JOIN zaven.size_charts sc ON ((sc.id = p.size_chart_id))) JOIN zaven.size_chart_measurements m ON ((m.size_chart_id = sc.id))) JOIN zaven.sizes sz ON ((sz.id = m.size_id))) WHERE (EXISTS ( SELECT 1 FROM zaven.product_variants v WHERE ((v.product_id = p.id) AND (v.size_id = m.size_id) AND v.is_active)));",
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_web",
+          "privilege": "SELECT"
+        }
+      ]
+    },
+    "zaven.v_public_variants": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "variant_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "product_slug",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "sku",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "size_code",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "size_label",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "size_sort_order",
+          "not_null": false,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "color_code",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "color_name",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "hex_code",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "availability_status",
+          "not_null": false,
+          "type": "text"
+        }
+      ],
+      "comment": "Variantes activas de piezas visibles, con estado de disponibilidad (available | low_stock | sold_out) sin cantidades.",
+      "definition": " SELECT s.variant_id, p.slug AS product_slug, s.sku, sz.code AS size_code, sz.label AS size_label, sz.sort_order AS size_sort_order, k.code AS color_code, k.name AS color_name, k.hex_code, s.availability_status FROM ((((zaven.v_variant_stock s JOIN zaven.v_live_products lp ON ((lp.product_id = s.product_id))) JOIN zaven.products p ON ((p.id = s.product_id))) JOIN zaven.sizes sz ON ((sz.id = s.size_id))) JOIN zaven.colors k ON ((k.id = s.color_id))) WHERE s.is_active;",
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_web",
+          "privilege": "SELECT"
+        }
+      ]
+    },
+    "zaven.v_variant_stock": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "variant_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "product_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "sku",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "is_active",
+          "not_null": false,
+          "type": "boolean"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "size_id",
+          "not_null": false,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "color_id",
+          "not_null": false,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "on_hand",
+          "not_null": false,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "low_stock_threshold",
+          "not_null": false,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "availability_status",
+          "not_null": false,
+          "type": "text"
+        }
+      ],
+      "comment": "Interna. Existencias y estado de disponibilidad por variante.",
+      "definition": " SELECT v.id AS variant_id, v.product_id, v.sku, v.is_active, v.size_id, v.color_id, l.on_hand, l.low_stock_threshold, CASE WHEN (l.on_hand <= 0) THEN 'sold_out'::text WHEN (l.on_hand <= l.low_stock_threshold) THEN 'low_stock'::text ELSE 'available'::text END AS availability_status FROM (zaven.product_variants v JOIN zaven.inventory_levels l ON ((l.variant_id = v.id)));",
+      "privileges": []
+    }
+  }
+}

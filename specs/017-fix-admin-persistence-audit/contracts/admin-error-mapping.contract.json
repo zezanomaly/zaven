@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AdminErrorMappingContract",
+  "description": "Especificación formal de la matriz de mapeo entre códigos PostgreSQL SQLSTATE y respuestas HTTP tipadas ApiError",
+  "error_response_schema": {
+    "type": "object",
+    "properties": {
+      "error": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "details": { "type": "object", "nullable": true }
+        },
+        "required": ["code", "message"]
+      },
+      "request_id": { "type": "string" }
+    },
+    "required": ["error", "request_id"]
+  },
+  "sqlstate_matrix": [
+    {
+      "sqlstate": "23505",
+      "postgres_error": "unique_violation",
+      "http_status": 409,
+      "default_code": "duplicate",
+      "specialized_mappings": {
+        "uq_collections_slug": { "code": "slug_taken", "message": "El slug ya está en uso." },
+        "uq_collections_name": { "code": "name_taken", "message": "Ya existe una colección con ese nombre." },
+        "uq_products_code": { "code": "code_taken", "message": "El código ya está en uso." },
+        "uq_products_slug": { "code": "slug_taken", "message": "El slug ya está en uso." },
+        "uq_product_variants_sku": { "code": "sku_taken", "message": "El SKU ya existe." },
+        "uq_colors_code": { "code": "color_already_exists", "message": "Ya existe un color registrado con el código especificado." }
+      }
+    },
+    {
+      "sqlstate": "23514",
+      "postgres_error": "check_violation",
+      "http_status": 422,
+      "default_code": "constraint_violation",
+      "specialized_mappings": {
+        "ck_collections_published_requires_launch_at": { "code": "launch_at_required", "message": "Una colección publicada requiere fecha de lanzamiento." },
+        "ck_inventory_levels_on_hand_non_negative": { "code": "insufficient_stock", "http_status": 409, "message": "El movimiento dejaría el stock en negativo." },
+        "ck_inventory_movements_reason_matches_sign": { "code": "invalid_movement", "message": "El signo de la cantidad no corresponde al motivo." }
+      }
+    },
+    {
+      "sqlstate": "23502",
+      "postgres_error": "not_null_violation",
+      "http_status": 422,
+      "default_code": "missing_value",
+      "default_message": "Falta un valor obligatorio."
+    },
+    {
+      "sqlstate": "23503",
+      "postgres_error": "foreign_key_violation",
+      "http_status": 422,
+      "default_code": "unknown_reference",
+      "default_message": "Referencia a un registro inexistente."
+    },
+    {
+      "sqlstate": "42703",
+      "postgres_error": "undefined_column",
+      "http_status": 422,
+      "default_code": "undefined_column",
+      "default_message": "La solicitud incluye referencias a columnas no reconocidas por el esquema de datos."
+    },
+    {
+      "sqlstate": "08006, 08001, 57P01, PoolTimeout",
+      "postgres_error": "operational_connection_error",
+      "http_status": 503,
+      "headers": { "Retry-After": "2" },
+      "default_code": "busy",
+      "default_message": "El servicio está ocupado; reintente."
+    }
+  ]
+}

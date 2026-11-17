@@ -1,0 +1,21 @@
+/**
+ * ZAVEN Design Language - Design Tokens Orchestrator
+ * Fuente: data_zaven/identidad/ZAVEN_design_language.md
+ * Especificación: specs/006-modular-tokens-css/spec.md
+ * Contrato: specs/006-modular-tokens-css/contracts/token-layers.md
+ */
+
+/* 1. Declaración de la capa nativa de tokens */
+@layer tokens;
+
+/* 2. Capa 1: Primitivas Invariables, Tipografía, Espaciado y Dimensiones */
+@import './tokens/_primitives.css' layer(tokens);
+
+/* 3. Capa 2: Tokens Semánticos Dinámicos - Dark Mode (Por defecto) */
+@import './tokens/_semantic-dark.css' layer(tokens);
+
+/* 4. Capa 2: Tokens Semánticos Dinámicos - Light Mode */
+@import './tokens/_semantic-light.css' layer(tokens);
+
+/* 5. Capa 3: Aliases de Retrocompatibilidad Obligatorios */
+@import './tokens/_aliases.css' layer(tokens);

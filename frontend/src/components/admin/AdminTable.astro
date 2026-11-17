@@ -1,0 +1,148 @@
+---
+// frontend/src/components/admin/AdminTable.astro
+export interface TableHeader {
+  label: string;
+  align?: 'left' | 'center' | 'right';
+  width?: string;
+  scope?: string;
+  sortKey?: string;
+}
+
+export interface Props {
+  headers: Array<string | TableHeader>;
+  ariaLabel: string;
+  id?: string;
+  class?: string;
+  tbodyId?: string;
+}
+
+const {
+  headers,
+  ariaLabel,
+  id,
+  class: className = '',
+  tbodyId
+} = Astro.props;
+
+const normalizedHeaders: TableHeader[] = headers.map(h => {
+  if (typeof h === 'string') {
+    return { label: h, align: 'left', scope: 'col' };
+  }
+  return { align: 'left', scope: 'col', ...h };
+});
+---
+
+<div
+  class={`table-responsive-wrapper table-scroll-container ${className}`}
+  id={id}
+  tabindex="0"
+  role="region"
+  aria-label={ariaLabel}
+>
+  <table class="admin-data-table" aria-label={ariaLabel}>
+    <thead>
+      <tr>
+        {normalizedHeaders.map((header) => (
+          <th
+            scope={header.scope || 'col'}
+            class={`text-${header.align || 'left'}`}
+            style={header.width ? `width: ${header.width};` : undefined}
+            data-sort-key={header.sortKey}
+            role={header.sortKey ? 'button' : undefined}
+            tabindex={header.sortKey ? 0 : undefined}
+            aria-sort={header.sortKey ? 'none' : undefined}
+          >
+            {header.label}
+            {header.sortKey && <span class="sort-icon" aria-hidden="true">▲▼</span>}
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody id={tbodyId}>
+      <slot />
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .table-responsive-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-card);
+  }
+
+  .table-scroll-container {
+    max-height: 65vh;
+    overflow-y: auto;
+  }
+
+  .admin-data-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: var(--font-size-sm);
+  }
+
+  .admin-data-table th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: var(--color-surface-overlay, #222220);
+    box-shadow: 0 1px 0 var(--color-border-divider);
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-headings);
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+    letter-spacing: var(--letter-spacing-wider);
+    font-size: var(--font-size-xs);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border-divider);
+    white-space: nowrap;
+  }
+
+  .admin-data-table th[data-sort-key] {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .admin-data-table th[data-sort-key]:hover {
+    color: var(--color-text-primary);
+  }
+
+  .sort-icon {
+    margin-left: 0.35rem;
+    font-size: 0.7rem;
+    opacity: 0.5;
+    display: inline-block;
+  }
+
+  .admin-data-table th[aria-sort="ascending"] .sort-icon,
+  .admin-data-table th[aria-sort="descending"] .sort-icon {
+    opacity: 1;
+    color: var(--color-action-text, var(--color-action));
+  }
+
+  .admin-data-table :global(td) {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border-divider);
+    vertical-align: middle;
+    color: var(--color-text-primary);
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-sm);
+  }
+
+  .admin-data-table :global(tr:last-child td) {
+    border-bottom: none;
+  }
+
+  .admin-data-table :global(tr:hover td) {
+    background-color: var(--color-action-secondary-hover);
+  }
+
+  .text-left { text-align: left; }
+  .text-center { text-align: center; }
+  .text-right { text-align: right; }
+</style>

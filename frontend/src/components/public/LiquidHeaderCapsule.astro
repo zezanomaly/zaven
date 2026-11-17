@@ -1,0 +1,293 @@
+---
+/**
+ * Componente: Cápsula de Cristal Líquido Interactivo
+ * Feature: 028-interactive-liquid-header
+ * Especificación: specs/028-interactive-liquid-header/spec.md
+ */
+import ThemeToggle from './ThemeToggle.astro';
+import type { BrandingSectionPayload } from '../../types/storefront';
+
+interface Props {
+  currentPath?: string;
+  branding?: BrandingSectionPayload;
+}
+
+const { currentPath = '/', branding } = Astro.props;
+
+const floatingLogoDark = branding?.floating_logo_dark?.public_url || '/assets/isologo-negativo.svg';
+const floatingLogoDarkAlt = branding?.floating_logo_dark?.alt_text || 'ZAVEN';
+const floatingLogoLight = branding?.floating_logo_light?.public_url || '/assets/isologo-positivo.svg';
+const floatingLogoLightAlt = branding?.floating_logo_light?.alt_text || 'ZAVEN';
+
+const navItems = [
+  { label: 'Inicio', href: '/' },
+  { label: 'Colecciones', href: '/colecciones' },
+  { label: 'Nosotros', href: '/nosotros' },
+  { label: 'Contacto', href: '/contacto' },
+];
+---
+
+<!-- SVG de Lente Squircle y Refracción Óptica para Chrome/Chromium -->
+<svg class="glass-lens" aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none">
+  <defs>
+    <filter id="liquid" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feImage id="lgMap" href="" result="map" preserveAspectRatio="none"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="26" xChannelSelector="R" yChannelSelector="G" result="d1"/>
+      <feColorMatrix in="d1" type="matrix" values="
+        1 0 0 0 0
+        0 0 0 0 0
+        0 0 0 0 0
+        0 0 0 1 0" result="cR"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="22" xChannelSelector="R" yChannelSelector="G" result="d2"/>
+      <feColorMatrix in="d2" type="matrix" values="
+        0 0 0 0 0
+        0 1 0 0 0
+        0 0 0 0 0
+        0 0 0 1 0" result="cG"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="18" xChannelSelector="R" yChannelSelector="G" result="d3"/>
+      <feColorMatrix in="d3" type="matrix" values="
+        0 0 0 0 0
+        0 0 0 0 0
+        0 0 1 0 0
+        0 0 0 1 0" result="cB"/>
+      <feBlend in="cR" in2="cG" mode="screen" result="rg"/>
+      <feBlend in="rg" in2="cB" mode="screen"/>
+    </filter>
+  </defs>
+</svg>
+
+<div
+  id="liquid-capsule-container"
+  class="liquid-capsule-container glass-bar"
+  data-theme="dark"
+  data-orb-state="resting"
+  role="region"
+  aria-label="Cápsula de navegación flotante"
+>
+  <!-- Textura de grano sutil (SVG fractal noise) -->
+  <span class="glass-noise" aria-hidden="true"></span>
+
+  <!-- Borde cromático iris rotatorio con gradiente cónico -->
+  <span class="glass-iris" aria-hidden="true"></span>
+
+  <!-- Sub-estrato 1: Slot para montaje progresivo del Canvas de Fluido Viscoso -->
+  <div class="liquid-capsule-canvas-slot glass-liquid-slot" data-liquid-canvas-slot="capsule" aria-hidden="true"></div>
+
+  <!-- Canvas de Especular de Bisel Squircle SDF (reflejo de contorno sensible al cursor) -->
+  <canvas class="glass-spec" id="capsule-spec" aria-hidden="true"></canvas>
+
+  <!-- Reflejo especular que sigue al cursor (sheen) -->
+  <span class="glass-sheen" aria-hidden="true"></span>
+
+  <!-- Barra de progreso de lectura en borde inferior -->
+  <span class="glass-progress" aria-hidden="true"></span>
+
+  <!-- Sub-estrato 2: Sustrato de Refracción Óptica y Filtro Vítreo -->
+  <div class="liquid-capsule-refraction" aria-hidden="true"></div>
+
+  <!-- Sub-estrato 3: Primer Plano Interactivo (0ms latencia comercial) -->
+  <div class="liquid-capsule-interactive-layer">
+    <a
+      href="/"
+      class="brand-link"
+      id="capsule-brand-link"
+      aria-label="ZAVEN - Ir a inicio"
+      data-orb-trigger="true"
+    >
+      <img
+        src={floatingLogoDark}
+        alt={floatingLogoDarkAlt}
+        class="brand-isologo isologo-negativo"
+        width="24"
+        height="24"
+        aria-hidden="true"
+      />
+      <img
+        src={floatingLogoLight}
+        alt={floatingLogoLightAlt}
+        class="brand-isologo isologo-positivo"
+        width="24"
+        height="24"
+        aria-hidden="true"
+      />
+      <span class="brand-wordmark">ZAVEN</span>
+      <svg
+        class="orb-brand-mark"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 136 36"
+        width="46"
+        height="13"
+        aria-hidden="true"
+      >
+        <text
+          x="2"
+          y="26"
+          fill="currentColor"
+          font-family="'Montserrat', sans-serif"
+          font-weight="900"
+          font-size="23"
+          letter-spacing="0.09em"
+        >ZAVEN</text>
+        <polygon class="orb-brand-slash" points="122,8 132,8 119,28 109,28" fill="#DFFF00" />
+      </svg>
+    </a>
+
+    <nav id="capsule-navigation" class="capsule-nav" aria-label="Navegación en cápsula">
+      <ul class="nav-list">
+        {navItems.map((item, index) => {
+          const isActive = currentPath === item.href || (item.href !== '/' && currentPath.startsWith(item.href));
+          return (
+            <li class="nav-item" style={`--nav-idx: ${index}`}>
+              <a
+                href={item.href}
+                class:list={['nav-link', { active: isActive }]}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+
+    <div class="capsule-actions">
+      <div class="capsule-toggle-wrapper">
+        <ThemeToggle id="capsule-theme-toggle" class="header-toggle" />
+      </div>
+
+      <button
+        type="button"
+        id="capsule-menu-toggle"
+        class="capsule-menu-btn"
+        aria-expanded="false"
+        aria-controls="capsule-navigation"
+        aria-label="Abrir menú de navegación"
+      >
+        <span class="capsule-menu-bar" aria-hidden="true"></span>
+        <span class="capsule-menu-bar" aria-hidden="true"></span>
+        <span class="capsule-menu-bar" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  @import '../../styles/components/liquid-header.css';
+
+  .brand-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    color: var(--hink, #F0EDE4);
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.05em;
+    transition: none;
+  }
+
+  .brand-wordmark {
+    color: inherit;
+    transition: none;
+  }
+
+  .brand-isologo {
+    display: inline-block;
+    transition: opacity 300ms ease;
+  }
+
+  /* Selector de isologo adaptativo según tema de la cápsula (sección activa) */
+  :global(.liquid-capsule-container[data-theme='light']) .isologo-negativo {
+    display: none;
+  }
+  :global(.liquid-capsule-container[data-theme='light']) .isologo-positivo {
+    display: inline-block;
+  }
+  :global(.liquid-capsule-container[data-theme='dark']) .isologo-negativo,
+  :global(.liquid-capsule-container:not([data-theme='light'])) .isologo-negativo {
+    display: inline-block;
+  }
+  :global(.liquid-capsule-container[data-theme='dark']) .isologo-positivo,
+  :global(.liquid-capsule-container:not([data-theme='light'])) .isologo-positivo {
+    display: none;
+  }
+
+  .capsule-nav .nav-list {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .capsule-nav .nav-link {
+    position: relative;
+    text-decoration: none;
+    color: var(--hsoft, rgba(240, 237, 228, 0.88));
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: none;
+  }
+
+  .capsule-nav .nav-link:hover,
+  .capsule-nav .nav-link.active {
+    color: var(--hink, #F0EDE4);
+  }
+
+  /* Contraste explícito garantizado en zonas oscuras y claras sobre sustrato vítreo y fluido */
+  :global(.liquid-capsule-container[data-theme='dark']) .brand-link,
+  :global(.liquid-capsule-container[data-theme='dark']) .brand-wordmark,
+  :global(.liquid-capsule-container:not([data-theme='light'])) .brand-link,
+  :global(.liquid-capsule-container:not([data-theme='light'])) .brand-wordmark,
+  :global(.liquid-capsule-container[data-theme='dark']) .capsule-nav .nav-link:hover,
+  :global(.liquid-capsule-container[data-theme='dark']) .capsule-nav .nav-link.active,
+  :global(.liquid-capsule-container:not([data-theme='light'])) .capsule-nav .nav-link:hover,
+  :global(.liquid-capsule-container:not([data-theme='light'])) .capsule-nav .nav-link.active {
+    color: #F0EDE4;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  }
+
+  :global(.liquid-capsule-container[data-theme='dark']) .capsule-nav .nav-link,
+  :global(.liquid-capsule-container:not([data-theme='light'])) .capsule-nav .nav-link {
+    color: rgba(240, 237, 228, 0.88);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+
+  :global(.liquid-capsule-container[data-theme='light']) .brand-link,
+  :global(.liquid-capsule-container[data-theme='light']) .brand-wordmark,
+  :global(.liquid-capsule-container[data-theme='light']) .capsule-nav .nav-link:hover,
+  :global(.liquid-capsule-container[data-theme='light']) .capsule-nav .nav-link.active {
+    color: #111111;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.65);
+  }
+
+  :global(.liquid-capsule-container[data-theme='light']) .capsule-nav .nav-link {
+    color: rgba(17, 17, 17, 0.84);
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.55);
+  }
+
+  .capsule-nav .nav-link.active::after {
+    content: "";
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--glow, var(--ac));
+    box-shadow: 0 0 8px var(--glow, var(--ac));
+    transition: background-color 300ms ease, box-shadow 300ms ease;
+  }
+
+  .capsule-toggle-wrapper {
+    display: flex;
+    align-items: center;
+  }
+</style>
+
+<script>
+  import '../../scripts/liquid-header/index';
+</script>

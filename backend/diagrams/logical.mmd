@@ -1,0 +1,158 @@
+erDiagram
+    media_assets |o--o{ collections : "portada"
+    media_assets |o--o{ collections : "portada móvil"
+    product_variants ||--o| inventory_levels : "tiene existencias"
+    product_variants ||--o{ inventory_movements : "registra movimientos"
+    colors |o--o{ product_media : "específica de color"
+    media_assets ||--o{ product_media : "usa imagen"
+    products ||--o{ product_media : "se ilustra con"
+    colors ||--o{ product_variants : "en color"
+    products ||--o{ product_variants : "se ofrece en"
+    sizes ||--o{ product_variants : "en talla"
+    collections ||--o{ products : "agrupa"
+    fit_types |o--o{ products : "tiene corte"
+    print_techniques |o--o{ products : "se imprime con"
+    size_charts |o--o{ products : "se mide con"
+    size_charts ||--o{ size_chart_measurements : "define medidas"
+    sizes ||--o{ size_chart_measurements : "para talla"
+    collections |o--o{ subscriptions : "avisa de"
+    leads ||--o{ subscriptions : "autoriza"
+    change_log {
+        entero id PK
+        fecha_hora changed_at
+        texto actor
+        entero transaction_id
+        texto table_name
+        texto record_id
+        texto action
+        lista_texto changed_columns "opcional"
+        json old_data "opcional"
+        json new_data "opcional"
+    }
+    collections {
+        entero id PK
+        texto slug UK
+        texto name UK
+        texto description "opcional"
+        texto status
+        fecha_hora launch_at "opcional"
+        entero cover_media_id FK "opcional"
+        entero cover_mobile_media_id FK "opcional"
+    }
+    colors {
+        entero id PK
+        texto code UK
+        texto name UK
+        texto hex_code
+        booleano is_active
+    }
+    fit_types {
+        entero id PK
+        texto code UK
+        texto name UK
+    }
+    inventory_levels {
+        entero variant_id PK,FK
+        entero on_hand
+        entero low_stock_threshold
+    }
+    inventory_movements {
+        entero id PK
+        entero variant_id FK
+        entero quantity_delta
+        texto reason
+        texto reference "opcional"
+        texto note "opcional"
+        texto created_by
+    }
+    leads {
+        entero id PK
+        uuid public_id UK
+        texto email UK
+        texto full_name "opcional"
+        fecha_hora erased_at "opcional"
+    }
+    media_assets {
+        entero id PK
+        texto storage_key UK
+        texto mime_type
+        entero width_px
+        entero height_px
+        entero byte_size
+        texto checksum_sha256
+        texto alt_text "opcional"
+        booleano is_decorative
+    }
+    print_techniques {
+        entero id PK
+        texto code UK
+        texto name UK
+    }
+    product_media {
+        entero id PK
+        entero product_id FK
+        entero media_asset_id FK
+        entero color_id FK "opcional"
+        texto role
+        entero position
+    }
+    product_variants {
+        entero id PK
+        entero product_id FK
+        entero color_id FK
+        entero size_id FK
+        texto sku UK
+        booleano is_active
+    }
+    products {
+        entero id PK
+        entero collection_id FK
+        texto code UK
+        texto slug UK
+        texto name
+        texto concept_summary "opcional"
+        texto description "opcional"
+        entero price_cop "opcional"
+        texto status
+        entero sort_order
+        entero fit_type_id FK "opcional"
+        entero print_technique_id FK "opcional"
+        texto print_placement "opcional"
+        texto fabric_composition "opcional"
+        entero fabric_weight_gsm "opcional"
+        texto care_instructions "opcional"
+        entero size_chart_id FK "opcional"
+        fecha_hora specs_verified_at "opcional"
+    }
+    size_chart_measurements {
+        entero size_chart_id PK,FK
+        entero size_id PK,FK
+        decimal width_cm
+        decimal length_cm
+    }
+    size_charts {
+        entero id PK
+        texto name UK
+        decimal tolerance_cm "opcional"
+        texto notes "opcional"
+    }
+    sizes {
+        entero id PK
+        texto code UK
+        texto label
+        entero sort_order
+    }
+    subscriptions {
+        entero id PK
+        entero lead_id FK
+        texto purpose
+        entero collection_id FK "opcional"
+        texto status
+        texto capture_source
+        fecha_hora consent_given_at
+        texto consent_policy_version
+        fecha_hora confirmed_at "opcional"
+        fecha_hora unsubscribed_at "opcional"
+        binario confirmation_token_hash "opcional"
+        fecha_hora confirmation_expires_at "opcional"
+    }

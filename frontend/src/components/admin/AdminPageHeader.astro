@@ -1,0 +1,97 @@
+---
+// frontend/src/components/admin/AdminPageHeader.astro
+export interface Props {
+  title: string;
+  description?: string;
+  backHref?: string;
+  backLabel?: string;
+  id?: string;
+  class?: string;
+}
+
+const {
+  title,
+  description,
+  backHref,
+  backLabel = '← Volver',
+  id,
+  class: className = ''
+} = Astro.props;
+---
+
+<header class={`admin-page-header ${className}`} id={id}>
+  <div class="header-main">
+    {backHref && (
+      <a href={backHref} class="back-link">
+        {backLabel}
+      </a>
+    )}
+    <h1 class="page-title">{title}</h1>
+    {description && <p class="page-description">{description}</p>}
+  </div>
+  <div class="header-actions">
+    <slot />
+  </div>
+</header>
+
+<style>
+  .admin-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+    flex-wrap: wrap;
+  }
+
+  .header-main {
+    flex: 1;
+    min-width: 260px;
+  }
+
+  .back-link {
+    display: inline-block;
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+    text-decoration-color: var(--color-action);
+    text-decoration-thickness: 2px;
+    letter-spacing: var(--letter-spacing-wide);
+    margin-bottom: var(--space-2);
+    transition: color var(--transition-fast);
+  }
+
+  .back-link:hover {
+    color: var(--color-action-text, var(--color-action));
+    text-decoration: underline;
+  }
+
+  .page-title {
+    font-family: var(--font-family-headings);
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-wide);
+    text-transform: uppercase;
+    color: var(--color-text-primary);
+    margin: 0 0 var(--space-1) 0;
+    line-height: var(--line-height-snug);
+  }
+
+  .page-description {
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-light);
+    color: var(--color-text-secondary);
+    margin: 0;
+    line-height: var(--line-height-normal);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+</style>

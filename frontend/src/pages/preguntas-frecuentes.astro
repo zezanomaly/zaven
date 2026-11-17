@@ -1,0 +1,322 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import { buildGeneralWhatsAppLink } from '../lib/whatsapp';
+
+const whatsappUrl = buildGeneralWhatsAppLink('Hola equipo ZAVEN, tengo una duda que no encontré en las preguntas frecuentes.');
+
+const faqs = [
+  {
+    category: "Envíos y Entregas",
+    items: [
+      {
+        q: "¿A qué lugares de Colombia realizan envíos?",
+        a: "Realizamos envíos a todo el territorio nacional colombiano a través de empresas de mensajería certificadas (Coordinadora, Envía o Servientrega). Llegamos a ciudades principales, intermedias y municipios con cobertura terrestre."
+      },
+      {
+        q: "¿Cuáles son los tiempos estimados de entrega?",
+        a: "En ciudades principales (Bogotá, Medellín, Cali, Barranquilla, Bucaramanga) el tiempo de entrega habitual es de 2 a 4 días hábiles una vez confirmado el despacho. Para otros municipios y trayectos especiales, el tiempo oscila entre 4 y 7 días hábiles."
+      },
+      {
+        q: "¿Cómo recibo el número de guía para rastrear mi paquete?",
+        a: "Una vez tu pedido sea entregado a la transportadora, te compartiremos directamente por WhatsApp el número de guía y el enlace de rastreo en tiempo real."
+      }
+    ]
+  },
+  {
+    category: "Compra Asistida por WhatsApp",
+    items: [
+      {
+        q: "¿Cómo funciona la compra asistida?",
+        a: "En ZAVEN la compra es asistida y personalizada. Al seleccionar tu talla y color en el catálogo, haces clic en 'Pedir por WhatsApp'. Se abrirá una conversación con un mensaje precargado con la referencia exacta. Un asesor de nuestro equipo confirmará el inventario en tiempo real, tomará tus datos de envío y te facilitará el medio de pago que prefieras."
+      },
+      {
+        q: "¿Qué medios de pago aceptan?",
+        a: "Aceptamos transferencias directas a través de Bancolombia, Nequi, Daviplata, pasarela PSE y tarjetas de crédito o débito a solicitud."
+      },
+      {
+        q: "¿Es seguro comprar a través de WhatsApp?",
+        a: "Totalmente. Nuestro canal de WhatsApp es verificado y oficial (+57 300 987 6543). Todas las transacciones se realizan mediante canales bancarios colombianos certificados y te expedimos tu comprobante de compra inmediatamente."
+      }
+    ]
+  },
+  {
+    category: "Tallas, Calce y Anatomía",
+    items: [
+      {
+        q: "¿Cuál es la diferencia entre el corte Oversize y el Regular?",
+        a: "El corte Regular ofrece una silueta clásica y entallada al hombro con un largo estándar. El corte Oversize presenta hombros caídos deliberados, mangas más amplias y un torso de mayor amplitud para un estilo urbano y relajado. Ambas opciones están confeccionadas en nuestro tejido pesado de 240 gramos."
+      },
+      {
+        q: "¿Cómo elijo mi talla correcta?",
+        a: "En cada ficha de producto encuentras el botón 'Guía de Medidas'. Te recomendamos medir una camiseta que uses frecuentemente extendida sobre una superficie plana (ancho de pecho de sisa a sisa y largo total) y comparar con nuestra tabla en centímetros."
+      }
+    ]
+  },
+  {
+    category: "Cuidados de la Prenda",
+    items: [
+      {
+        q: "¿Cómo debo lavar mi camiseta ZAVEN para que conserve su color y textura?",
+        a: "Recomendamos lavar la prenda siempre al revés, con agua fría y detergente suave. Evita el uso de blanqueadores o productos abrasivos. No retorcer con fuerza."
+      },
+      {
+        q: "¿Se puede usar secadora o plancha?",
+        a: "Sugerimos secar la prenda a la sombra colgada en gancho para mantener la estructura del cuello de 3 cm. No utilices secadora con calor alto, ya que el algodón puro puede encoger levemente. Para planchar, hazlo siempre al revés y jamás apliques calor directo sobre la ilustración."
+      }
+    ]
+  },
+  {
+    category: "Garantías y Cambios",
+    items: [
+      {
+        q: "¿Qué hago si necesito cambiar mi camiseta por otra talla?",
+        a: "Dispones de hasta 30 días calendario tras recibir tu pedido para solicitar cambio por talla, sujeto a disponibilidad en inventario. La prenda debe encontrarse sin uso, sin lavar y con sus etiquetas y empaques originales intactos."
+      },
+      {
+        q: "¿Cómo opera el Derecho de Retracto?",
+        a: "Conforme al Artículo 47 de la Ley 1480 de 2011 (Estatuto del Consumidor), tienes derecho a retractarte de tu compra dentro de los 5 días hábiles siguientes a la entrega de la prenda, devolviéndola en el mismo estado en que la recibiste. Coordinamos la devolución a través de nuestro WhatsApp."
+      }
+    ]
+  }
+];
+---
+
+<PublicLayout
+  title="Preguntas Frecuentes | ZAVEN"
+  description="Resuelve tus dudas sobre compras asistidas por WhatsApp, envíos nacionales en Colombia, guía de tallas, cuidados y garantías de ZAVEN."
+>
+  <main id="main-content" class="faq-page">
+    <div class="container">
+      <header class="faq-header">
+        <span class="hero-tag">Centro de Ayuda</span>
+        <h1 class="page-title">Preguntas Frecuentes</h1>
+        <p class="page-lead">
+          Encuentra respuestas claras y detalladas sobre cómo operamos, el cuidado de nuestras camisetas pesadas y la compra asistida.
+        </p>
+      </header>
+
+      <div class="faq-sections">
+        {faqs.map((cat) => (
+          <section class="faq-category">
+            <h2 class="category-title">{cat.category}</h2>
+            <div class="faq-accordion">
+              {cat.items.map((item) => (
+                <details class="faq-item">
+                  <summary class="faq-question">
+                    <span>{item.q}</span>
+                    <span class="faq-toggle-icon" aria-hidden="true">+</span>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>{item.a}</p>
+                  </div>
+                </details>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <div class="faq-cta">
+        <h3 class="faq-cta-title">¿No encontraste lo que buscabas?</h3>
+        <p class="faq-cta-text">Escríbenos directamente y te asesoramos de inmediato.</p>
+        <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
+          Hablar con un Asesor
+        </a>
+      </div>
+    </div>
+  </main>
+</PublicLayout>
+
+<style>
+  .faq-page {
+    background-color: var(--color-canvas-base);
+    color: var(--color-text-primary);
+    padding: var(--space-12, 48px) 0 var(--space-16, 64px);
+    font-family: var(--font-family-base, 'Montserrat', sans-serif);
+    transition: background-color var(--transition-fast, 150ms ease), color var(--transition-fast, 150ms ease);
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 var(--space-4, 16px);
+  }
+
+  .faq-header {
+    text-align: center;
+    max-width: 700px;
+    margin: 0 auto var(--space-12, 48px);
+  }
+
+  .hero-tag {
+    display: inline-block;
+    background-color: var(--primitive-graphite);
+    color: var(--color-action);
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: var(--font-size-xs, 0.75rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: var(--space-3, 12px);
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    margin: 0 0 var(--space-4, 16px) 0;
+    color: var(--color-text-primary);
+  }
+
+  .page-lead {
+    font-size: var(--font-size-base, 1rem);
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  .faq-sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10, 40px);
+    margin-bottom: var(--space-16, 64px);
+  }
+
+  .faq-category {
+    border-bottom: 1px solid var(--color-border-subtle);
+    padding-bottom: var(--space-8, 32px);
+  }
+
+  .category-title {
+    font-size: var(--font-size-xl, 1.25rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-action-text, var(--color-action));
+    margin: 0 0 var(--space-6, 24px) 0;
+  }
+
+  .faq-accordion {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 12px);
+  }
+
+  .faq-item {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md, 8px);
+    overflow: hidden;
+    transition: border-color var(--transition-fast, 150ms ease), background-color var(--transition-fast, 150ms ease);
+  }
+
+  .faq-item:hover {
+    border-color: var(--color-field-border-focus);
+  }
+
+  .faq-item[open] {
+    border-color: var(--color-field-border-focus);
+  }
+
+  .faq-question {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-4, 16px) var(--space-6, 24px);
+    min-height: var(--min-touch-target, 44px);
+    font-weight: 700;
+    font-size: var(--font-size-base, 1rem);
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+    color: var(--color-text-primary);
+    transition: color var(--transition-fast, 150ms ease);
+  }
+
+  .faq-question:hover {
+    color: var(--color-action-text, var(--color-action));
+  }
+
+  .faq-question:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  .faq-question::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-toggle-icon {
+    font-size: 1.5rem;
+    font-weight: 400;
+    color: var(--color-action-text, var(--color-action));
+    line-height: 1;
+    transition: transform var(--transition-fast, 150ms ease);
+    margin-left: var(--space-4, 16px);
+  }
+
+  .faq-item[open] .faq-toggle-icon {
+    transform: rotate(45deg);
+  }
+
+  .faq-answer {
+    padding: 0 var(--space-6, 24px) var(--space-6, 24px);
+    font-size: var(--font-size-sm, 0.875rem);
+    line-height: 1.7;
+    color: var(--color-text-secondary);
+  }
+
+  .faq-answer p {
+    margin: 0;
+  }
+
+  .faq-cta {
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg, 12px);
+    padding: var(--space-8, 32px);
+    text-align: center;
+  }
+
+  .faq-cta-title {
+    font-size: var(--font-size-xl, 1.25rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    margin: 0 0 var(--space-2, 8px) 0;
+    color: var(--color-text-primary);
+  }
+
+  .faq-cta-text {
+    font-size: var(--font-size-sm, 0.875rem);
+    color: var(--color-text-secondary);
+    margin: 0 0 var(--space-6, 24px) 0;
+  }
+
+  .btn-whatsapp {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--min-touch-target, 44px);
+    padding: 0 var(--space-8, 32px);
+    background-color: #25D366;
+    color: #111110;
+    font-weight: 800;
+    font-size: var(--font-size-sm, 0.875rem);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: var(--radius-md, 6px);
+    text-decoration: none;
+    transition: background-color var(--transition-fast, 150ms ease);
+  }
+
+  .btn-whatsapp:hover {
+    background-color: #1EBE5D;
+  }
+
+  .btn-whatsapp:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+</style>
