@@ -9,7 +9,7 @@ from psycopg2.extras import RealDictCursor
 LOCAL_DSN = "postgresql://api_admin:zaven_dev_admin@localhost:5432/zaven"
 RAILWAY_DSN = "REDACTED_RAILWAY_DSN"
 
-PROD_MEDIA_BASE = "https://backend-production-95f26333.up.railway.app"
+PROD_MEDIA_BASE = "https://api.zez-anomaly.com"
 
 TABLES_TO_SYNC = [
     # (schema, table, id_column_for_seq_if_any, [cols_to_skip_or_special])

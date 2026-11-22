@@ -6,27 +6,27 @@
   "rewrites": [
     {
       "source": "/v1/:path*",
-      "destination": "https://backend-production-95f26333.up.railway.app/v1/:path*"
+      "destination": "https://api.zez-anomaly.com/v1/:path*"
     },
     {
       "source": "/admin/v1/:path*",
-      "destination": "https://backend-production-95f26333.up.railway.app/admin/v1/:path*"
+      "destination": "https://api.zez-anomaly.com/admin/v1/:path*"
     },
     {
       "source": "/auth/:path*",
-      "destination": "https://backend-production-95f26333.up.railway.app/auth/:path*"
+      "destination": "https://api.zez-anomaly.com/auth/:path*"
     },
     {
       "source": "/media/:path*",
-      "destination": "https://backend-production-95f26333.up.railway.app/media/:path*"
+      "destination": "https://api.zez-anomaly.com/media/:path*"
     },
     {
       "source": "/healthz",
-      "destination": "https://backend-production-95f26333.up.railway.app/healthz"
+      "destination": "https://api.zez-anomaly.com/healthz"
     },
     {
       "source": "/readyz",
-      "destination": "https://backend-production-95f26333.up.railway.app/readyz"
+      "destination": "https://api.zez-anomaly.com/readyz"
     }
   ]
 }

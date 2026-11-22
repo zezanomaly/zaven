@@ -17,7 +17,7 @@ export interface SeoProps {
 
 const DEFAULT_IMAGE = '/assets/isologo-negativo.svg';
 const SITE_NAME = 'ZAVEN';
-const DOMAIN = 'https://zaven.co';
+const DOMAIN = 'https://zez-anomaly.com';
 
 export function getFullUrl(path = ''): string {
   if (path.startsWith('http://') || path.startsWith('https://')) {

@@ -280,7 +280,7 @@ describe('Storefront CMS & Branding Unit Tests', () => {
     function generateFaqSchema(items: Array<{ question: string; answer: string }>) {
       return {
         '@type': 'FAQPage',
-        '@id': 'https://zaven.co/#faq',
+        '@id': 'https://zez-anomaly.com/#faq',
         mainEntity: items.map(item => ({
           '@type': 'Question',
           name: item.question,
@@ -309,7 +309,7 @@ describe('Storefront CMS & Branding Unit Tests', () => {
       ];
       const schema = generateFaqSchema(dynamicFaq);
       expect(schema['@type']).toBe('FAQPage');
-      expect(schema['@id']).toBe('https://zaven.co/#faq');
+      expect(schema['@id']).toBe('https://zez-anomaly.com/#faq');
       expect(schema.mainEntity).toHaveLength(2);
       expect(schema.mainEntity[0].name).toBe('¿Cómo comprar?');
       expect(schema.mainEntity[0].acceptedAnswer.text).toBe('Vía WhatsApp con un clic.');

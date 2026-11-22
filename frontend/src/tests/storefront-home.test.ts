@@ -21,8 +21,8 @@ describe('Storefront Home - Lógica y Utilidades (US1)', () => {
   });
 
   it('construye URLs absolutas canónicas correctamente', () => {
-    expect(getFullUrl('/')).toBe('https://zaven.co/');
-    expect(getFullUrl('/colecciones')).toBe('https://zaven.co/colecciones');
+    expect(getFullUrl('/')).toBe('https://zez-anomaly.com/');
+    expect(getFullUrl('/colecciones')).toBe('https://zez-anomaly.com/colecciones');
     expect(getFullUrl('https://otro.com/foto.jpg')).toBe('https://otro.com/foto.jpg');
   });
 
