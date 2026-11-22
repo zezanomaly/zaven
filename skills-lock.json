@@ -31,6 +31,12 @@
       "skillPath": "skills/media-use/SKILL.md",
       "computedHash": "302179546036582dd47164b697c3ee83f5c9f7ca231272757438bb83527e191b"
     },
+    "modern-web-guidance": {
+      "source": "GoogleChrome/modern-web-guidance",
+      "sourceType": "github",
+      "skillPath": "skills/modern-web-guidance/SKILL.md",
+      "computedHash": "b8fca1e3fd5cae1a8fb3bf04b6c0a8149aa74aa8350b9956786dcd7cdf855b2c"
+    },
     "remotion-to-hyperframes": {
       "source": "heygen-com/hyperframes",
       "sourceType": "github",
