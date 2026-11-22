@@ -76,7 +76,9 @@ const normalizedHeaders: TableHeader[] = headers.map(h => {
 
   .table-scroll-container {
     max-height: 65vh;
+    max-height: 65dvh;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .admin-data-table {

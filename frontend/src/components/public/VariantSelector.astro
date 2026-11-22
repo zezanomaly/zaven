@@ -163,7 +163,14 @@ const initialWhatsAppUrl = initialVariant
             name="email"
             placeholder="tu@correo.com"
             required
+            autocomplete="email"
+            inputmode="email"
+            enterkeyhint="send"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
             class="restock-email-input"
+            aria-label="Correo electrónico para aviso de reposición"
           />
           <button type="submit" class="btn-restock-submit">Avisarme</button>
         </div>
@@ -460,7 +467,11 @@ const initialWhatsAppUrl = initialVariant
     border: 1px solid var(--color-field-border);
     border-radius: var(--radius-sm, 4px);
     color: var(--color-text-primary);
-    font-size: 0.875rem;
+    font-size: max(16px, 1rem); /* 16px mínimo: previene zoom involuntario en iOS (MWG: forms) */
+  }
+
+  .restock-email-input:user-invalid {
+    border-color: var(--color-error);
   }
 
   .restock-email-input:focus,

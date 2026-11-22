@@ -5,7 +5,29 @@
  * Equivalencia funcional completa con perchero-luxury.html.
  */
 
-import * as THREE from 'three';
+import {
+  AmbientLight,
+  CircleGeometry,
+  Clock,
+  Color,
+  DirectionalLight,
+  DoubleSide,
+  Fog,
+  HemisphereLight,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  NoToneMapping,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Raycaster,
+  RingGeometry,
+  Scene,
+  SRGBColorSpace,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
 import {
   ACCENT,
   STAGE_CONFIG,
@@ -83,10 +105,10 @@ export function checkPrefersReducedMotion(): boolean {
 }
 
 export class WebGLRendererSingleton {
-  private static instance: THREE.WebGLRenderer | null = null;
+  private static instance: WebGLRenderer | null = null;
   private static currentContainer: HTMLElement | null = null;
 
-  public static getInstance(container?: HTMLElement, canvas?: HTMLCanvasElement): THREE.WebGLRenderer {
+  public static getInstance(container?: HTMLElement, canvas?: HTMLCanvasElement): WebGLRenderer {
     const existingCanvas =
       canvas ||
       (container && typeof container.querySelector === 'function'
@@ -95,15 +117,15 @@ export class WebGLRendererSingleton {
       undefined;
 
     if (!this.instance) {
-      this.instance = new THREE.WebGLRenderer({
+      this.instance = new WebGLRenderer({
         canvas: existingCanvas,
         antialias: true,
         powerPreference: 'high-performance',
       });
       const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2.0) : 1;
       this.instance.setPixelRatio(dpr);
-      this.instance.outputColorSpace = THREE.SRGBColorSpace;
-      this.instance.toneMapping = THREE.NoToneMapping;
+      this.instance.outputColorSpace = SRGBColorSpace;
+      this.instance.toneMapping = NoToneMapping;
     }
 
     if (container && this.currentContainer !== container) {
@@ -155,9 +177,9 @@ export interface EngineOptions {
 }
 
 export class DropGalleryEngine {
-  public scene: THREE.Scene;
-  public camera: THREE.PerspectiveCamera;
-  public renderer: THREE.WebGLRenderer;
+  public scene: Scene;
+  public camera: PerspectiveCamera;
+  public renderer: WebGLRenderer;
 
   public readonly container: HTMLElement;
   public readonly stageElement: HTMLElement;
@@ -166,7 +188,7 @@ export class DropGalleryEngine {
 
   public roomStructure: RoomStructure | null = null;
   public items: CollectionItem3D[] = [];
-  public hitMeshes: THREE.Mesh[] = [];
+  public hitMeshes: Mesh[] = [];
 
   // Configuración de vista y enfoque responsivo
   public view: ViewLayout = {
@@ -201,15 +223,15 @@ export class DropGalleryEngine {
   public ready: boolean = false;
 
   // Puntero y paralaje
-  public pointer: THREE.Vector2 = new THREE.Vector2(0, 0);
+  public pointer: Vector2 = new Vector2(0, 0);
   public pointerInside: boolean = false;
   public parX: number = 0;
   public parY: number = 0;
   public isPointerDown: boolean = false;
 
-  private clock: THREE.Clock = new THREE.Clock();
-  private raycaster: THREE.Raycaster = new THREE.Raycaster();
-  private tmpV: THREE.Vector3 = new THREE.Vector3();
+  private clock: Clock = new Clock();
+  private raycaster: Raycaster = new Raycaster();
+  private tmpV: Vector3 = new Vector3();
   private rafId: number | null = null;
   private isRunning: boolean = false;
   private options: EngineOptions;
@@ -227,7 +249,7 @@ export class DropGalleryEngine {
     hangers: [],
     clothingMeshes: [],
     rails: [],
-    floor: new THREE.Mesh(),
+    floor: new Mesh(),
     lights: [],
     cleanup: () => {},
   };
@@ -253,12 +275,12 @@ export class DropGalleryEngine {
       this.collections = [];
     }
 
-    this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(PAPER);
-    this.scene.fog = new THREE.Fog(PAPER, 5, 24);
+    this.scene = new Scene();
+    this.scene.background = new Color(PAPER);
+    this.scene.fog = new Fog(PAPER, 5, 24);
 
     const aspect = container.clientWidth / (container.clientHeight || 1);
-    this.camera = new THREE.PerspectiveCamera(54, aspect, 0.1, 80);
+    this.camera = new PerspectiveCamera(54, aspect, 0.1, 80);
     this.camera.rotation.order = 'YXZ';
     this.camera.position.set(0, CAM_Y, CAM_Z0);
 
@@ -268,13 +290,13 @@ export class DropGalleryEngine {
   }
 
   private setupLights(): void {
-    const ambient = new THREE.AmbientLight(0xFFF6E8, 1.0);
+    const ambient = new AmbientLight(0xFFF6E8, 1.0);
     this.scene.add(ambient);
 
-    const hemi = new THREE.HemisphereLight(0xFFFAF0, 0xCDBFA6, 1.1);
+    const hemi = new HemisphereLight(0xFFFAF0, 0xCDBFA6, 1.1);
     this.scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xFFF1DC, 2.1);
+    const keyLight = new DirectionalLight(0xFFF1DC, 2.1);
     keyLight.position.set(2, 6, 6);
     this.scene.add(keyLight);
 
@@ -307,12 +329,12 @@ export class DropGalleryEngine {
 
     // Recursos compartidos para perchas
     const hangerGeo = makeHangerHookGeometry();
-    const hangerMat = new THREE.MeshStandardMaterial({ color: ACCENT, metalness: 0.4, roughness: 0.35 });
+    const hangerMat = new MeshStandardMaterial({ color: ACCENT, metalness: 0.4, roughness: 0.35 });
     const garmentGeo = makeGarmentGeometry();
-    const hitGeo = new THREE.PlaneGeometry(1.25, 1.5);
-    const hitMat = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
-    const ringGeo = new THREE.RingGeometry(0.62, 0.665, 72);
-    const discGeo = new THREE.CircleGeometry(0.62, 48);
+    const hitGeo = new PlaneGeometry(1.25, 1.5);
+    const hitMat = new MeshBasicMaterial({ visible: false, side: DoubleSide });
+    const ringGeo = new RingGeometry(0.62, 0.665, 72);
+    const discGeo = new CircleGeometry(0.62, 48);
 
     // Cargar texturas de cada colección en paralelo
     const textures = await Promise.all(
@@ -399,8 +421,8 @@ export class DropGalleryEngine {
       rs.floor.scale.x = ah * 2;
       rs.ceiling.scale.x = ah * 2;
       rs.endWall.scale.x = ah * 2;
-      if (rs.floor.material && (rs.floor.material as THREE.MeshStandardMaterial).map) {
-        (rs.floor.material as THREE.MeshStandardMaterial).map!.repeat.set((ah * 2) / 1.4, rs.roomL / 5);
+      if (rs.floor.material && (rs.floor.material as MeshStandardMaterial).map) {
+        (rs.floor.material as MeshStandardMaterial).map!.repeat.set((ah * 2) / 1.4, rs.roomL / 5);
       }
       rs.railL.position.x = -this.view.railX;
       rs.railR.position.x = this.view.railX;
@@ -652,7 +674,7 @@ export class DropGalleryEngine {
 
       // Sombra de silueta acoplada a la prenda y sombras de suelo/pared sincronizadas
       if (s.silhouetteShadow) {
-        const silMat = s.silhouetteShadow.material as THREE.MeshBasicMaterial;
+        const silMat = s.silhouetteShadow.material as MeshBasicMaterial;
         const targetSilOp = (isSel ? 0.44 : 0.34) * dimT;
         silMat.opacity = damp(silMat.opacity ?? 0, targetSilOp, 6, dt);
         s.silhouetteShadow.renderOrder = isSel ? 4 : -1;
@@ -663,14 +685,14 @@ export class DropGalleryEngine {
         s.floorBlob.position.z = g.position.z;
         const floorScale = g.scale.x / Math.max(0.1, this.view.baseScale);
         s.floorBlob.scale.setScalar(floorScale);
-        const fMat = s.floorBlob.material as THREE.MeshBasicMaterial;
+        const fMat = s.floorBlob.material as MeshBasicMaterial;
         if (fMat) {
           fMat.opacity = damp(fMat.opacity ?? 0.5, (isSel ? 0.58 : 0.46) * dimT, 6, dt);
         }
       }
 
       if (s.wallBlob) {
-        const wMat = s.wallBlob.material as THREE.MeshBasicMaterial;
+        const wMat = s.wallBlob.material as MeshBasicMaterial;
         if (wMat) {
           const railDistRatio = clamp(Math.abs(g.position.x) / Math.max(0.1, this.view.railX), 0, 1);
           wMat.opacity = 0.44 * railDistRatio * dimT;
@@ -680,8 +702,8 @@ export class DropGalleryEngine {
       // Anillo e iluminación circular en el suelo
       const ringT = isSel ? 0.4 : isHov || near ? 1 : 0;
       s.ringV = damp(s.ringV, ringT, 8, dt);
-      (s.ring.material as THREE.MeshBasicMaterial).opacity = 0.85 * s.ringV;
-      (s.disc.material as THREE.MeshBasicMaterial).opacity = 0.1 * s.ringV;
+      (s.ring.material as MeshBasicMaterial).opacity = 0.85 * s.ringV;
+      (s.disc.material as MeshBasicMaterial).opacity = 0.1 * s.ringV;
     }
 
     this.positionTag();

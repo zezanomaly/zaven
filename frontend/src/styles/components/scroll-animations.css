@@ -4,12 +4,12 @@
  * Conforme a specs/029-scroll-driven-animations/contracts/css-tokens.contract.md
  */
 
-@layer components {
-  /* ==========================================================================
-     Variables y Configuración Base de Scroll Animations & Stacking Cards (Feature 030)
-     ========================================================================== */
-  :root {
+/* ==========================================================================
+   Variables y Configuración Base de Scroll Animations & Stacking Cards (Feature 030)
+   ========================================================================== */
+:root {
     --scroll-distance: 150vh;
+    --scroll-distance: 150svh;
 
     /* Desfase vertical acumulativo de cabecera expuesta (fanned offset) */
     --stack-offset-step: 24px;
@@ -17,6 +17,7 @@
 
     /* Distancia de recorrido de scroll requerida por tarjeta */
     --stack-travel-distance: 40vh;
+    --stack-travel-distance: 40svh;
 
     /* Factores de escala */
     --stack-scale-active: 1.0;
@@ -43,7 +44,8 @@
     position: relative;
     width: 100%;
     max-width: 1200px;
-    margin: 0 auto;
+    margin-inline: auto;
+    margin-block: 0;
     padding: 60px 24px 100px 24px;
     box-sizing: border-box;
   }
@@ -56,7 +58,11 @@
     background-color: var(--color-surface-card);
     border: 1px solid var(--color-border-subtle);
     border-radius: 12px;
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
     margin-bottom: 48px;
+    box-sizing: border-box;
     transform-origin: center top;
     will-change: transform, opacity;
     box-shadow: 0 4px var(--stack-shadow-blur, 16px) var(--stack-shadow-color, rgba(0, 0, 0, 0.35));
@@ -135,6 +141,7 @@
     position: relative;
     width: 100%;
     height: calc(100vh + 3 * var(--stack-travel-distance, 40vh));
+    height: calc(100svh + 3 * var(--stack-travel-distance, 40svh));
     view-timeline-name: --social-proof-stack-timeline;
     view-timeline-axis: block;
     box-sizing: border-box;
@@ -154,6 +161,7 @@
     position: relative;
     width: 100%;
     height: calc(100vh + var(--scroll-distance, 150vh));
+    height: calc(100svh + var(--scroll-distance, 150svh));
     view-timeline-name: --social-proof-timeline;
     view-timeline-axis: block;
     box-sizing: border-box;
@@ -258,6 +266,7 @@
     position: relative;
     width: 100%;
     height: calc(100vh + 3 * var(--stack-travel-distance, 40vh));
+    height: calc(100svh + 3 * var(--stack-travel-distance, 40svh));
     view-timeline-name: --faq-stack-timeline;
     view-timeline-axis: block;
     box-sizing: border-box;
@@ -324,6 +333,7 @@
     position: relative;
     width: 100%;
     height: calc(100vh + 1 * var(--stack-travel-distance, 40vh));
+    height: calc(100svh + 1 * var(--stack-travel-distance, 40svh));
     view-timeline-name: --conversion-stack-timeline;
     view-timeline-axis: block;
     box-sizing: border-box;
@@ -510,4 +520,3 @@
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
-}

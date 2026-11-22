@@ -162,7 +162,11 @@ export function clearAllToasts(): void {
   if (typeof document !== 'undefined') {
     const container = document.getElementById('toast-container');
     if (container) {
-      container.innerHTML = '';
+      if (typeof container.replaceChildren === 'function') {
+        container.replaceChildren();
+      } else {
+        container.innerHTML = '';
+      }
     }
   }
 }

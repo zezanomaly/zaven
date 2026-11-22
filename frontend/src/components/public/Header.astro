@@ -97,6 +97,7 @@ const navItems = [
     position: sticky;
     top: 0;
     z-index: var(--z-layer-2-header-floating, 40);
+    padding-top: env(safe-area-inset-top, 0px);
     background-color: var(--color-canvas-base);
     border-bottom: 1px solid var(--color-border-subtle);
     backdrop-filter: blur(8px);
@@ -187,7 +188,7 @@ const navItems = [
   .header-container {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 0 1.25rem;
+    padding: 0 max(1.25rem, env(safe-area-inset-right, 0px)) 0 max(1.25rem, env(safe-area-inset-left, 0px));
     height: var(--header-height, 64px);
     display: flex;
     align-items: center;
@@ -355,7 +356,7 @@ const navItems = [
       z-index: var(--z-layer-6-drawer, 60);
       background-color: var(--color-surface-sunken);
       border-bottom: 1px solid var(--color-border-subtle);
-      padding: 1rem 1.25rem 1.5rem;
+      padding: 1rem max(1.25rem, env(safe-area-inset-right, 0px)) max(1.5rem, calc(1rem + env(safe-area-inset-bottom, 0px))) max(1.25rem, env(safe-area-inset-left, 0px));
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
       overscroll-behavior: contain;
     }

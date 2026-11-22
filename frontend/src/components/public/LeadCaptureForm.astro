@@ -44,6 +44,9 @@ const {
           name="email"
           class="lead-input"
           placeholder="tu@email.com"
+          autocomplete="email"
+          inputmode="email"
+          enterkeyhint="send"
           required
         />
       </div>
@@ -246,6 +249,10 @@ const {
     outline: 2px solid var(--color-focus);
     outline-offset: 1px;
     border-color: var(--color-field-border-focus);
+  }
+
+  .lead-input:user-invalid {
+    border-color: var(--color-error);
   }
 
   .lead-submit-btn {

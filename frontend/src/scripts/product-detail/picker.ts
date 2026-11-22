@@ -110,8 +110,8 @@ export function populateMediaColorOptions(
       .filter(Boolean)
   );
 
-  // Priorizar colores que tienen variante activa en la prenda
-  const sortedColors = [...colors].sort((a, b) => {
+  // Priorizar colores que tienen variante activa en la prenda (MWG: js/copying-array-methods)
+  const sortedColors = colors.toSorted((a, b) => {
     const aHasVar = activeVarColors.has(a.code.toUpperCase()) ? 0 : 1;
     const bHasVar = activeVarColors.has(b.code.toUpperCase()) ? 0 : 1;
     if (aHasVar !== bHasVar) return aHasVar - bHasVar;

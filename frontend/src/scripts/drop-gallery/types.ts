@@ -4,7 +4,7 @@
  * Requerimientos: FR-001 a FR-020, SC-001 a SC-008
  */
 
-import type * as THREE from 'three';
+import type { Texture, Group, Mesh, MeshStandardMaterial } from 'three';
 
 export type LaunchPhase = 'live' | 'upcoming';
 
@@ -101,8 +101,8 @@ export interface FocusLayout {
 }
 
 export interface ProcessedGarmentAsset {
-  texture: THREE.Texture;
-  shadowTexture: THREE.Texture;
+  texture: Texture;
+  shadowTexture: Texture;
   width: number;
   height: number;
   aspectRatio: number;
@@ -120,15 +120,15 @@ export interface CollectionItem3D {
   description: string;
   side: number;
   z: number;
-  group: THREE.Group;
-  pivot: THREE.Group;
-  mesh: THREE.Mesh;
-  mat: THREE.MeshStandardMaterial;
-  wallBlob: THREE.Mesh;
-  floorBlob: THREE.Mesh;
-  silhouetteShadow?: THREE.Mesh;
-  ring: THREE.Mesh;
-  disc: THREE.Mesh;
+  group: Group;
+  pivot: Group;
+  mesh: Mesh;
+  mat: MeshStandardMaterial;
+  wallBlob: Mesh;
+  floorBlob: Mesh;
+  silhouetteShadow?: Mesh;
+  ring: Mesh;
+  disc: Mesh;
   emph: number;
   ringV: number;
   garmentWidth?: number;

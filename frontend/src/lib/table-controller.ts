@@ -425,7 +425,11 @@ export class TableController<T> {
 
     const total = this.getProcessedData().length;
     if (total === 0 || this.uiState !== 'success') {
-      this.options.paginationContainer.innerHTML = '';
+      if (typeof this.options.paginationContainer.replaceChildren === 'function') {
+        this.options.paginationContainer.replaceChildren();
+      } else {
+        this.options.paginationContainer.innerHTML = '';
+      }
       return;
     }
 

@@ -57,6 +57,23 @@ export function initDropGallery(): void {
     return;
   }
 
+  // Restauración defensiva de estilos escénicos en caso de fallback previo o transiciones
+  if (canvasWrap.style.display === 'none') {
+    canvasWrap.style.display = '';
+  }
+  const fallbackEl = document.getElementById('drop-gallery-fallback');
+  if (fallbackEl && !fallbackEl.classList.contains('hidden')) {
+    fallbackEl.classList.add('hidden');
+    fallbackEl.style.position = '';
+  }
+  if (stage.style.position === 'relative') {
+    stage.style.position = '';
+    stage.style.height = '';
+  }
+  if (track.style.height === 'auto') {
+    track.style.height = '';
+  }
+
   // Sincronizar altura del encabezado real (FR-009)
   const getHeaderH = () => syncHeaderHeight();
   getHeaderH();

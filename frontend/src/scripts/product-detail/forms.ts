@@ -127,7 +127,9 @@ export function initQuickColorModal(): void {
 
   ['var-color-code-quick-code', 'var-color-code-quick-name', 'var-color-code-quick-hex'].forEach(inputId => {
     document.getElementById(inputId)?.addEventListener('keydown', (e) => {
-      if ((e as KeyboardEvent).key === 'Enter') {
+      const ke = e as KeyboardEvent;
+      if (ke.isComposing || (ke as any).keyCode === 229) return;
+      if (ke.key === 'Enter') {
         e.preventDefault();
         handleQuickColorSubmit();
       }

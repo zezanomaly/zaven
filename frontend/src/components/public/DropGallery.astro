@@ -360,55 +360,89 @@ const totalCountFormatted = String(totalCollections).padStart(2, '0');
   <script type="application/json" id="drop-gallery-data" set:html={collectionsPayload} />
 </section>
 
-<!-- Inicialización modular del script cliente de Drop Gallery -->
+<!-- Inicialización progresiva y modular de Drop Gallery (MWG: code-splitting & performance) -->
 <script>
-  import { initDropGallery } from '../../scripts/drop-gallery';
+  let isGalleryLoading = false;
+  let galleryLoadTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  async function triggerGalleryLoad() {
+    if (isGalleryLoading) return;
+    const galleryEl = document.getElementById('drop-activo');
+    if (!galleryEl) return;
+    isGalleryLoading = true;
+
+    // Timeout de seguridad exclusivo al iniciar la carga activa (máximo 6000ms)
+    galleryLoadTimeout = setTimeout(async () => {
+      if (!galleryEl.hasAttribute('data-drop-gallery-ready')) {
+        console.warn('[DropGallery] Carga activa excedió tiempo límite, activando 2D fallback.');
+        const { activate2DFallback } = await import('../../scripts/drop-gallery/fallback');
+        activate2DFallback();
+      }
+    }, 6000);
+
+    try {
+      const { initDropGallery } = await import('../../scripts/drop-gallery');
+      if (galleryLoadTimeout) clearTimeout(galleryLoadTimeout);
+      initDropGallery();
+    } catch (err) {
+      console.error('[DropGallery] Error importando módulo Drop Gallery:', err);
+      if (galleryLoadTimeout) clearTimeout(galleryLoadTimeout);
+      const { activate2DFallback } = await import('../../scripts/drop-gallery/fallback');
+      activate2DFallback();
+    }
+  }
+
+  function setupGalleryObserver() {
+    const galleryEl = document.getElementById('drop-activo');
+    if (!galleryEl) return;
+
+    // 1. Si la URL ya contiene el ancla directa #drop-activo, inicializar de inmediato
+    if (typeof window !== 'undefined' && window.location.hash === '#drop-activo') {
+      triggerGalleryLoad();
+      return;
+    }
+
+    // 2. Intersección anticipada con margen generoso (800px)
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          triggerGalleryLoad();
+        }
+      }, { rootMargin: '800px 0px' });
+      observer.observe(galleryEl);
+    } else {
+      triggerGalleryLoad();
+    }
+
+    // 3. Precalentamiento opcional en tiempo ocioso del navegador (requestIdleCallback)
+    if ('requestIdleCallback' in window) {
+      (window as any).requestIdleCallback(() => {
+        // Precargar el módulo en idle tras 2s sin bloquear el Hero
+        setTimeout(() => {
+          if (!isGalleryLoading) triggerGalleryLoad();
+        }, 2000);
+      }, { timeout: 4000 });
+    }
+
+    // 4. Interacción anticipada con el botón primario del Hero o skip-link
+    const ctaBtn = document.getElementById('hero-cta-btn');
+    if (ctaBtn) {
+      const preloadOnInteraction = () => triggerGalleryLoad();
+      ctaBtn.addEventListener('pointerenter', preloadOnInteraction, { once: true, passive: true });
+      ctaBtn.addEventListener('touchstart', preloadOnInteraction, { once: true, passive: true });
+      ctaBtn.addEventListener('click', preloadOnInteraction, { once: true });
+    }
+  }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => initDropGallery());
+    document.addEventListener('DOMContentLoaded', setupGalleryObserver);
   } else {
-    initDropGallery();
+    setupGalleryObserver();
   }
 
   // Soporte para transiciones de navegación Astro SPA
-  document.addEventListener('astro:page-load', () => initDropGallery());
-</script>
-
-<!-- Watchdog autónomo inline: evita bloqueo indefinido en #aisleLoader ante fallos de red/módulos -->
-<script is:inline>
-  (function () {
-    setTimeout(function () {
-      var loader = document.getElementById('aisleLoader');
-      var root = document.getElementById('drop-activo');
-      if (loader && !loader.classList.contains('is-hidden')) {
-        loader.classList.add('is-hidden');
-        loader.style.display = 'none';
-        if (!root || !root.hasAttribute('data-drop-gallery-ready')) {
-          var fallback = document.getElementById('drop-gallery-fallback');
-          var track = document.getElementById('drop-gallery-track');
-          var stage = document.getElementById('drop-gallery-stage');
-          var canvasWrap = document.getElementById('drop-gallery-canvas-wrap');
-          var ticks = document.getElementById('ticks');
-          if (canvasWrap) canvasWrap.style.display = 'none';
-          if (ticks) ticks.style.display = 'none';
-          if (track) {
-            track.style.height = 'auto';
-            track.style.minHeight = 'auto';
-          }
-          if (stage) {
-            stage.style.height = 'auto';
-            stage.style.position = 'relative';
-            stage.style.top = '0';
-            stage.style.overflow = 'visible';
-          }
-          if (fallback) {
-            fallback.classList.remove('hidden');
-            fallback.style.position = 'relative';
-          }
-        }
-      }
-    }, 2400);
-  })();
+  document.addEventListener('astro:page-load', setupGalleryObserver);
 </script>
 
 <style>

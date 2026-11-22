@@ -128,7 +128,11 @@ export function initLiquidHeader(): LiquidHeaderRuntime | null {
     // Fallback inmediato (< 50ms) si no está disponible (FR-012)
     telemetry.recordFallback();
     capsuleContainer.classList.add('mode-fallback');
-    canvasSlot.innerHTML = '';
+    if (typeof canvasSlot.replaceChildren === 'function') {
+      canvasSlot.replaceChildren();
+    } else {
+      canvasSlot.innerHTML = '';
+    }
     sectionGlowController.sampleActiveSection(true);
     return {
       fluidEngine: null,

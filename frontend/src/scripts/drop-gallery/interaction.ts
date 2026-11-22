@@ -5,7 +5,12 @@
  * Equivalencia funcional completa con perchero-luxury.html.
  */
 
-import * as THREE from 'three';
+import {
+  Vector2,
+  Raycaster,
+  type Camera,
+  type Mesh,
+} from 'three';
 import { STAGE_CONFIG, SHIRT_Z0, SHIRT_GAP, CAM_Z0 } from './aisle';
 
 /**
@@ -102,7 +107,7 @@ export function unlockBodyScroll(): void {
  * un píxel visible de la silueta de la prenda (Alpha >= threshold), ignorando espacios transparentes.
  */
 export function isUvHitOnAlphaMask(
-  uv?: THREE.Vector2,
+  uv?: Vector2,
   alphaMask?: Uint8Array,
   maskSize: number = 64,
   threshold: number = 20
@@ -125,17 +130,17 @@ export function detectRaycastHit(
   clientX: number,
   clientY: number,
   canvasRect: DOMRect,
-  camera: THREE.Camera,
-  meshes: THREE.Mesh[]
+  camera: Camera,
+  meshes: Mesh[]
 ): number | null {
   if (meshes.length === 0) return null;
 
-  const mouse = new THREE.Vector2(
+  const mouse = new Vector2(
     ((clientX - canvasRect.left) / canvasRect.width) * 2 - 1,
     -((clientY - canvasRect.top) / canvasRect.height) * 2 + 1
   );
 
-  const raycaster = new THREE.Raycaster();
+  const raycaster = new Raycaster();
   raycaster.setFromCamera(mouse, camera);
 
   const intersects = raycaster.intersectObjects(meshes, false);

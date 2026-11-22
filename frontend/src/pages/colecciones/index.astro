@@ -221,8 +221,9 @@ const upcomingCollections = collections.filter((c) => c.launch_phase === 'upcomi
 
   .catalog-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
     gap: 2rem;
+    min-inline-size: 0;
   }
 
   /* Estado Vacío */

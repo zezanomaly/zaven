@@ -853,7 +853,7 @@ export class DemoStorage {
     if (options?.is_active !== undefined) {
       colors = colors.filter(c => c.is_active === options.is_active);
     }
-    return [...colors].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    return colors.toSorted((a, b) => a.name.localeCompare(b.name, 'es'));
   }
 
   public static createColor(input: ColorCreateInput): Color {
@@ -1289,7 +1289,7 @@ export class DemoStorage {
       if (sec) {
         settings.sections[sectionKey] = {
           ...sec,
-          published_payload: JSON.parse(JSON.stringify(sec.draft_payload)),
+          published_payload: structuredClone(sec.draft_payload),
           has_pending_draft: false,
           revision_id: newRevisionId,
           published_at: now,
@@ -1303,7 +1303,7 @@ export class DemoStorage {
         if (sec.has_pending_draft) {
           settings.sections[k as StorefrontSectionKey] = {
             ...sec,
-            published_payload: JSON.parse(JSON.stringify(sec.draft_payload)),
+            published_payload: structuredClone(sec.draft_payload),
             has_pending_draft: false,
             revision_id: newRevisionId,
             published_at: now,
@@ -1331,7 +1331,7 @@ export class DemoStorage {
       if (sec) {
         settings.sections[sectionKey] = {
           ...sec,
-          draft_payload: JSON.parse(JSON.stringify(sec.published_payload)),
+          draft_payload: structuredClone(sec.published_payload),
           has_pending_draft: false,
           revision_id: newRevisionId,
           updated_at: now,
@@ -1343,7 +1343,7 @@ export class DemoStorage {
         if (sec.has_pending_draft) {
           settings.sections[k as StorefrontSectionKey] = {
             ...sec,
-            draft_payload: JSON.parse(JSON.stringify(sec.published_payload)),
+            draft_payload: structuredClone(sec.published_payload),
             has_pending_draft: false,
             revision_id: newRevisionId,
             updated_at: now,

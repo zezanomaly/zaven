@@ -43,7 +43,7 @@ export function setStorefrontSettings(response: StorefrontSettingsResponse): voi
 
   for (const [key, section] of Object.entries(response.sections)) {
     const k = key as StorefrontSectionKey;
-    workingDrafts[k] = JSON.parse(JSON.stringify(section.draft_payload));
+    workingDrafts[k] = structuredClone(section.draft_payload);
     isDirty[k] = false;
   }
 
@@ -69,7 +69,7 @@ export function getWorkingDraft<T = any>(key: StorefrontSectionKey): T | null {
 export function updateWorkingDraft<T = any>(key: StorefrontSectionKey, updater: (prev: T) => T): void {
   const state = storefrontStore.getState();
   const current = (state.workingDrafts[key] || {}) as T;
-  const updated = updater(JSON.parse(JSON.stringify(current)));
+  const updated = updater(structuredClone(current));
 
   const newWorkingDrafts = {
     ...state.workingDrafts,

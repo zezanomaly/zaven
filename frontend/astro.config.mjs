@@ -16,6 +16,9 @@ export default defineConfig({
     optimizeDeps: {
       include: ['three'],
     },
+    build: {
+      chunkSizeWarningLimit: 600,
+    },
   },
   server: {
     port: 4321,

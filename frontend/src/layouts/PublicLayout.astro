@@ -40,10 +40,14 @@ const twitterCard = resolveTwitterCardType(pathname);
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- Content Security Policy (FR-003: Autorización de entrega CDN Cloudinary y backend local / producción) -->
     <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: https://res.cloudinary.com https://*.railway.app https://*.up.railway.app http://localhost:8000 http://127.0.0.1:8000;" />
     <link rel="icon" type="image/svg+xml" href="/assets/isologo-negativo.svg" />
+
+    <!-- Metadatos de Plataforma Moderna (MWG: dark-mode-toggle, respect-os-text-scale) -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="text-scale" content="scale" />
 
     <!-- Anti-FOUC: Inicialización síncrona temprana de tema antes de renderizar el DOM (FR-006, SC-002) -->
     <script is:inline>
@@ -56,6 +60,8 @@ const twitterCard = resolveTwitterCardType(pathname);
           }
           document.documentElement.setAttribute('data-theme', theme);
           document.documentElement.style.colorScheme = theme;
+          var metaColor = document.querySelector('meta[name="color-scheme"]');
+          if (metaColor) metaColor.content = theme;
         } catch (e) {
           document.documentElement.setAttribute('data-theme', 'dark');
           document.documentElement.style.colorScheme = 'dark';
@@ -186,14 +192,22 @@ const twitterCard = resolveTwitterCardType(pathname);
 </html>
 
 <style is:global>
+  html {
+    scroll-padding-top: calc(var(--header-height, 68px) + env(safe-area-inset-top, 0px));
+    scroll-padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
   /* Resets y reglas globales para el Storefront Público */
   .storefront-body {
     margin: 0;
     padding: 0;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
     background-color: var(--color-canvas-base);
     color: var(--color-text-primary);
     font-family: var(--font-family-body, 'Montserrat', sans-serif);
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     text-rendering: optimizeLegibility;

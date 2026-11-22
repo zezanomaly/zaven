@@ -156,7 +156,7 @@ const printDetailUrl = (printDetailMedia && printDetailMedia.public_url) ? print
 
 <PublicLayout
   title={`${product.name} · Ficha Técnica`}
-  description={product.concept_summary}
+  description={product.concept_summary || ''}
   image={coverImageUrl}
   ogType="product"
   schemaData={schemaData}
@@ -334,6 +334,7 @@ const printDetailUrl = (printDetailMedia && printDetailMedia.public_url) ? print
     grid-template-columns: 1.15fr 0.85fr;
     gap: 4rem;
     align-items: start;
+    min-inline-size: 0;
   }
 
   /* Galería */
@@ -341,6 +342,8 @@ const printDetailUrl = (printDetailMedia && printDetailMedia.public_url) ? print
     display: flex;
     flex-direction: column;
     gap: 2rem;
+    min-inline-size: 0;
+    max-width: 100%;
   }
 
   .main-image-container {
@@ -350,6 +353,8 @@ const printDetailUrl = (printDetailMedia && printDetailMedia.public_url) ? print
     overflow: hidden;
     aspect-ratio: 4 / 5;
     box-shadow: 0 16px 32px rgba(0, 0, 0, 0.12);
+    max-width: 100%;
+    width: 100%;
   }
 
   .main-product-img {
@@ -380,6 +385,8 @@ const printDetailUrl = (printDetailMedia && printDetailMedia.public_url) ? print
   .product-details-col {
     display: flex;
     flex-direction: column;
+    min-inline-size: 0;
+    max-width: 100%;
   }
 
   .product-collection-badge {

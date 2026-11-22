@@ -2,7 +2,7 @@
 // frontend/src/components/ReauthModal.astro
 ---
 
-<dialog id="modal-reauth" class="modal-dialog reauth-modal" aria-labelledby="reauth-modal-title" aria-modal="true">
+<dialog id="modal-reauth" class="modal-dialog reauth-modal" closedby="any" aria-labelledby="reauth-modal-title" aria-modal="true">
   <div class="modal-card">
     <header class="modal-header">
       <h2 id="reauth-modal-title" class="modal-title">Sesión Expirada (HTTP 401)</h2>
@@ -19,12 +19,30 @@
       <form id="form-reauth" class="reauth-form">
         <div class="form-group">
           <label for="reauth-token" class="form-label">Nuevo Bearer / ID Token:</label>
-          <input type="password" id="reauth-token" name="token" required class="form-input" placeholder="eyJhbGciOi..." />
+          <input
+            type="password"
+            id="reauth-token"
+            name="token"
+            required
+            class="form-input"
+            placeholder="eyJhbGciOi..."
+            autocomplete="current-password"
+            enterkeyhint="next"
+          />
         </div>
 
         <div class="form-group">
           <label for="reauth-email" class="form-label">Correo de Operador:</label>
-          <input type="email" id="reauth-email" name="email" value="operador@zaven.co" class="form-input" />
+          <input
+            type="email"
+            id="reauth-email"
+            name="email"
+            value="operador@zaven.co"
+            class="form-input"
+            autocomplete="email"
+            inputmode="email"
+            enterkeyhint="go"
+          />
         </div>
 
         <div id="reauth-error" class="form-error hidden" role="alert"></div>
@@ -45,17 +63,20 @@
 <script src="../scripts/reauth.ts"></script>
 
 <style>
-  .reauth-modal {
+  .reauth-modal:modal,
+  dialog.reauth-modal {
     background: transparent;
     border: none;
     padding: 0;
     max-width: 480px;
     width: 90%;
+    overscroll-behavior: contain;
   }
 
   .reauth-modal::backdrop {
     background: rgba(17, 17, 17, 0.85);
     backdrop-filter: blur(4px);
+    overscroll-behavior: contain;
   }
 
   .modal-card {

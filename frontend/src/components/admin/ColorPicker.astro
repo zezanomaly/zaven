@@ -79,7 +79,7 @@ const {
 
   <!-- Modal Rápido In Situ (Sin atributo required HTML para no interferir con la validación de formularios padre) -->
   {allowQuickCreate && (
-    <dialog id={`${id}-quick-modal`} class="color-picker-dialog" aria-labelledby={`${id}-dialog-title`}>
+    <dialog id={`${id}-quick-modal`} class="color-picker-dialog" closedby="any" aria-labelledby={`${id}-dialog-title`}>
       <div class="dialog-content">
         <div class="dialog-header">
           <h4 id={`${id}-dialog-title`}>Nuevo Color</h4>
@@ -271,7 +271,8 @@ const {
   }
 
   /* Modal Rápido */
-  .color-picker-dialog {
+  .color-picker-dialog:modal,
+  dialog.color-picker-dialog {
     background-color: var(--color-surface-overlay, #1E1E1E);
     border: 1px solid var(--color-border-subtle, #333333);
     border-radius: var(--radius-md, 6px);
@@ -279,6 +280,15 @@ const {
     padding: 1.25rem;
     max-width: 420px;
     width: 90vw;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .color-picker-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    overscroll-behavior: contain;
   }
 
   .dialog-header {
@@ -302,8 +312,11 @@ const {
     font-size: 1.5rem;
     line-height: 1;
     cursor: pointer;
-    min-width: 32px;
-    min-height: 32px;
+    min-width: var(--min-touch-target, 44px);
+    min-height: var(--min-touch-target, 44px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .dialog-form {
@@ -330,7 +343,13 @@ const {
     border-radius: var(--radius-sm);
     color: var(--color-text-primary);
     padding: 0.45rem 0.6rem;
-    font-size: 0.9rem;
+    min-height: var(--min-touch-target, 44px);
+    font-size: max(16px, 1rem);
+  }
+
+  .form-field input[type="text"]:user-invalid,
+  .color-picker-select:user-invalid {
+    border-color: var(--color-error);
   }
 
   .dialog-actions {
@@ -358,7 +377,8 @@ const {
   .color-picker-select {
     width: 100%;
     padding: 0.45rem 0.6rem;
-    font-size: 0.9rem;
+    min-height: var(--min-touch-target, 44px);
+    font-size: max(16px, 1rem);
     background: var(--color-surface-sunken);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-sm);
@@ -374,6 +394,19 @@ const {
           document.body.appendChild(d);
         }
       });
+
+      if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+        document.querySelectorAll('dialog.color-picker-dialog').forEach(function(d) {
+          if (!d.hasAttribute('data-has-backdrop-listener')) {
+            d.setAttribute('data-has-backdrop-listener', 'true');
+            d.addEventListener('click', function(event) {
+              if (event.target === d) {
+                d.close();
+              }
+            });
+          }
+        });
+      }
     }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', hoistColorPickerDialogs);

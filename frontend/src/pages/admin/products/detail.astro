@@ -396,7 +396,7 @@ import Toast from '../../../components/Toast.astro';
         </div>
 
         <!-- Modal para Crear / Editar Plantilla de Guía de Tallas -->
-        <dialog id="modal-size-chart" class="color-picker-dialog" aria-labelledby="modal-size-chart-title" style="max-width: 650px; width: 90vw;">
+        <dialog id="modal-size-chart" class="color-picker-dialog" closedby="any" aria-labelledby="modal-size-chart-title" style="max-width: 650px; width: 90vw; max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain;">
           <div class="dialog-content">
             <div class="dialog-header">
               <h4 id="modal-size-chart-title">Nueva Plantilla de Guía de Tallas</h4>
@@ -450,7 +450,7 @@ import Toast from '../../../components/Toast.astro';
     </div>
 
     <!-- Modal de Administración de Catálogos de Atributos Técnicos (US3) -->
-    <dialog id="modal-reference-catalog" class="color-picker-dialog" aria-labelledby="modal-ref-catalog-title" style="max-width: 720px; width: 92vw;">
+    <dialog id="modal-reference-catalog" class="color-picker-dialog" closedby="any" aria-labelledby="modal-ref-catalog-title" style="max-width: 720px; width: 92vw; max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain;">
       <div class="dialog-content">
         <div class="dialog-header">
           <h4 id="modal-ref-catalog-title">Administrar Catálogo Técnico</h4>

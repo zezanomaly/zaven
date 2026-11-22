@@ -133,7 +133,11 @@ export function syncCollectionSelectOptions(
   );
   const liveSlugs = new Set<string>(liveCollections.map((c) => c.slug));
 
-  selectEl.innerHTML = '';
+  if (typeof selectEl.replaceChildren === 'function') {
+    selectEl.replaceChildren();
+  } else {
+    selectEl.innerHTML = '';
+  }
 
   const defaultOpt = document.createElement('option');
   defaultOpt.value = '';

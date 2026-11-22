@@ -5,7 +5,19 @@
  * Requerimientos: FR-006, FR-007, FR-008, FR-020
  */
 
-import * as THREE from 'three';
+import {
+  CanvasTexture,
+  Texture,
+  TextureLoader,
+  MeshStandardMaterial,
+  DoubleSide,
+  SRGBColorSpace,
+  LinearMipmapLinearFilter,
+  LinearFilter,
+  RepeatWrapping,
+  type WebGLRenderer,
+  type Mesh,
+} from 'three';
 import { STAGE_CONFIG } from './aisle';
 import type { ProcessedGarmentAsset } from './types';
 
@@ -72,12 +84,12 @@ export function calculateAspectFitDimensions(
 /**
  * Genera el material neutro institucional (#14120F) ante timeout o falla definitiva (FR-007).
  */
-export function createNeutralBackupMaterial(): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
+export function createNeutralBackupMaterial(): MeshStandardMaterial {
+  return new MeshStandardMaterial({
     color: 0x14120F,
     roughness: 0.85,
     metalness: 0.15,
-    side: THREE.DoubleSide,
+    side: DoubleSide,
     transparent: true,
     alphaTest: 0.02,
   });
@@ -584,10 +596,10 @@ export function buildAlphaMaskFromRgba(
  */
 export function createSilhouetteShadowTexture(
   sourceCanvas?: HTMLCanvasElement,
-  renderer?: THREE.WebGLRenderer
-): THREE.CanvasTexture {
+  renderer?: WebGLRenderer
+): CanvasTexture {
   if (typeof document === 'undefined') {
-    return new THREE.CanvasTexture({} as HTMLCanvasElement);
+    return new CanvasTexture({} as HTMLCanvasElement);
   }
 
   const shW = 256;
@@ -602,7 +614,7 @@ export function createSilhouetteShadowTexture(
   shadowCanvas.height = shH;
   const ctx = shadowCanvas.getContext('2d');
   if (!ctx) {
-    return new THREE.CanvasTexture(shadowCanvas);
+    return new CanvasTexture(shadowCanvas);
   }
 
   ctx.clearRect(0, 0, shW, shH);
@@ -652,7 +664,7 @@ export function createSilhouetteShadowTexture(
   }
   ctx.restore();
 
-  const tex = new THREE.CanvasTexture(shadowCanvas);
+  const tex = new CanvasTexture(shadowCanvas);
   if (renderer && renderer.capabilities) {
     tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   }
@@ -666,9 +678,9 @@ export function createSilhouetteShadowTexture(
 export function createProceduralGarmentTexture(
   title: string = 'ZAVEN',
   accentHex: string = '#C4A672'
-): THREE.Texture {
+): Texture {
   if (typeof document === 'undefined') {
-    return new THREE.Texture();
+    return new Texture();
   }
 
   const w = 440;
@@ -678,11 +690,11 @@ export function createProceduralGarmentTexture(
   canvas.height = h;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    const fallbackTex = new THREE.Texture(canvas);
+    const fallbackTex = new Texture(canvas);
     fallbackTex.userData = {
       garmentAsset: {
         texture: fallbackTex,
-        shadowTexture: new THREE.Texture(),
+        shadowTexture: new Texture(),
         width: STAGE_CONFIG.planeDimension * (w / h),
         height: STAGE_CONFIG.planeDimension,
         aspectRatio: w / h,
@@ -777,11 +789,11 @@ export function createProceduralGarmentTexture(
     alphaMask = buildAlphaMaskFromRgba(imgData.data, w, h, DEFAULT_MASK_SIZE);
   } catch {}
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
   texture.premultiplyAlpha = false;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.magFilter = LinearFilter;
   texture.generateMipmaps = true;
 
   const dims = calculateAspectFitDimensions(w, h, STAGE_CONFIG.planeDimension);
@@ -809,13 +821,13 @@ export function createProceduralGarmentTexture(
 /**
  * Crea un material editorial para prendas con textura procedural de silueta sin fondo.
  */
-export function createLuxuryGarmentMaterial(title?: string): THREE.MeshStandardMaterial {
+export function createLuxuryGarmentMaterial(title?: string): MeshStandardMaterial {
   const texture = createProceduralGarmentTexture(title);
-  return new THREE.MeshStandardMaterial({
+  return new MeshStandardMaterial({
     map: texture,
     roughness: 0.88,
     metalness: 0,
-    side: THREE.DoubleSide,
+    side: DoubleSide,
     transparent: true,
     alphaTest: 0.02,
     depthWrite: true,
@@ -829,11 +841,11 @@ export function canvasTex(
   w: number,
   h: number,
   draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
-  renderer?: THREE.WebGLRenderer,
+  renderer?: WebGLRenderer,
   srgb: boolean = true
-): THREE.CanvasTexture {
+): CanvasTexture {
   if (typeof document === 'undefined') {
-    return new THREE.CanvasTexture({} as HTMLCanvasElement);
+    return new CanvasTexture({} as HTMLCanvasElement);
   }
   const c = document.createElement('canvas');
   c.width = w;
@@ -842,8 +854,8 @@ export function canvasTex(
   if (ctx) {
     draw(ctx, w, h);
   }
-  const t = new THREE.CanvasTexture(c);
-  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  const t = new CanvasTexture(c);
+  if (srgb) t.colorSpace = SRGBColorSpace;
   if (renderer && renderer.capabilities) {
     t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   }
@@ -853,7 +865,7 @@ export function canvasTex(
 /**
  * Genera la textura del parquet oscuro de lujo (equivalente al prototipo original).
  */
-export function createFloorTexture(renderer?: THREE.WebGLRenderer): THREE.CanvasTexture {
+export function createFloorTexture(renderer?: WebGLRenderer): CanvasTexture {
   const tex = canvasTex(512, 512, (x, w, h) => {
     x.fillStyle = '#1C1713';
     x.fillRect(0, 0, w, h);
@@ -879,14 +891,14 @@ export function createFloorTexture(renderer?: THREE.WebGLRenderer): THREE.Canvas
     }
   }, renderer);
 
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.wrapS = tex.wrapT = RepeatWrapping;
   return tex;
 }
 
 /**
  * Genera la textura de pared Luxury con degradados de oclusión y molduras de latón.
  */
-export function createWallTexture(roomL: number = 30, roomH: number = 3.6, renderer?: THREE.WebGLRenderer): THREE.CanvasTexture {
+export function createWallTexture(roomL: number = 30, roomH: number = 3.6, renderer?: WebGLRenderer): CanvasTexture {
   const tex = canvasTex(512, 512, (x, w, h) => {
     x.fillStyle = '#1A1714';
     x.fillRect(0, 0, w, h);
@@ -915,7 +927,7 @@ export function createWallTexture(roomL: number = 30, roomH: number = 3.6, rende
     x.fillRect(w / 2, 0, 1.5, h - 42);
   }, renderer);
 
-  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapS = RepeatWrapping;
   tex.repeat.set(roomL / roomH, 1);
   return tex;
 }
@@ -923,7 +935,7 @@ export function createWallTexture(roomL: number = 30, roomH: number = 3.6, rende
 /**
  * Genera textura de oclusión de contacto radial (blobs suaves para suelo).
  */
-export function createBlobTexture(renderer?: THREE.WebGLRenderer): THREE.CanvasTexture {
+export function createBlobTexture(renderer?: WebGLRenderer): CanvasTexture {
   return canvasTex(256, 256, (x, w, h) => {
     const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
     g.addColorStop(0, 'rgba(0,0,0,.55)');
@@ -937,7 +949,7 @@ export function createBlobTexture(renderer?: THREE.WebGLRenderer): THREE.CanvasT
 /**
  * Genera el letrero final del pasillo Luxury ("FIN DEL PASILLO").
  */
-export async function buildSignTexture(renderer?: THREE.WebGLRenderer): Promise<THREE.CanvasTexture> {
+export async function buildSignTexture(renderer?: WebGLRenderer): Promise<CanvasTexture> {
   if (typeof document !== 'undefined' && document.fonts) {
     try {
       await Promise.race([
@@ -975,7 +987,7 @@ export async function buildSignTexture(renderer?: THREE.WebGLRenderer): Promise<
 export async function processCollectionGarment(
   imageUrl: string,
   title: string = 'ZAVEN',
-  renderer?: THREE.WebGLRenderer,
+  renderer?: WebGLRenderer,
   maxDimension: number = 1024
 ): Promise<ProcessedGarmentAsset> {
   const buildFallbackAsset = (): ProcessedGarmentAsset => {
@@ -1097,11 +1109,11 @@ export async function processCollectionGarment(
     const alphaMask = buildAlphaMaskFromRgba(outImgData.data, outW, outH, DEFAULT_MASK_SIZE);
     const dims = calculateAspectFitDimensions(outW, outH, STAGE_CONFIG.planeDimension);
 
-    const tex = new THREE.CanvasTexture(outCanvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
+    const tex = new CanvasTexture(outCanvas);
+    tex.colorSpace = SRGBColorSpace;
     tex.premultiplyAlpha = false;
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
-    tex.magFilter = THREE.LinearFilter;
+    tex.minFilter = LinearMipmapLinearFilter;
+    tex.magFilter = LinearFilter;
     tex.generateMipmaps = true;
     if (renderer && renderer.capabilities) {
       tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -1148,9 +1160,9 @@ export async function processCollectionGarment(
 export async function makeCollectionTexture(
   imageUrl: string,
   title: string = 'ZAVEN',
-  renderer?: THREE.WebGLRenderer,
+  renderer?: WebGLRenderer,
   size: number = 1024
-): Promise<THREE.Texture> {
+): Promise<Texture> {
   const asset = await processCollectionGarment(imageUrl, title, renderer, size);
   return asset.texture;
 }
@@ -1161,7 +1173,7 @@ export async function makeCollectionTexture(
 export function loadTextureWithTimeout(
   url: string,
   timeoutMs: number = 4000
-): Promise<THREE.Texture> {
+): Promise<Texture> {
   return new Promise((resolve, reject) => {
     let hasTimedOut = false;
     const timer = setTimeout(() => {
@@ -1169,7 +1181,7 @@ export function loadTextureWithTimeout(
       reject(new Error(`[TextureLoader] Timeout excedido de ${timeoutMs}ms para: ${url}`));
     }, timeoutMs);
 
-    const loader = new THREE.TextureLoader();
+    const loader = new TextureLoader();
     loader.load(
       url,
       (texture) => {
@@ -1178,7 +1190,7 @@ export function loadTextureWithTimeout(
           return;
         }
         clearTimeout(timer);
-        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.colorSpace = SRGBColorSpace;
         const isMobile = typeof window !== 'undefined' && window.innerWidth < 820;
         texture.anisotropy = isMobile ? STAGE_CONFIG.maxAnisotropyMobile : STAGE_CONFIG.maxAnisotropyDesktop;
         resolve(texture);
@@ -1194,13 +1206,13 @@ export function loadTextureWithTimeout(
 }
 
 export class SpatialTextureManager {
-  private loadedTextures: Map<number, THREE.Texture> = new Map();
+  private loadedTextures: Map<number, Texture> = new Map();
   private pendingDownloads: Set<number> = new Set();
-  private meshes: THREE.Mesh[];
+  private meshes: Mesh[];
   private urls: string[];
   private titles: string[];
 
-  constructor(meshes: THREE.Mesh[], urls: string[], titles: string[] = []) {
+  constructor(meshes: Mesh[], urls: string[], titles: string[] = []) {
     this.meshes = meshes;
     this.urls = urls;
     this.titles = titles;
@@ -1240,11 +1252,11 @@ export class SpatialTextureManager {
 
       const mesh = this.meshes[index];
       if (mesh) {
-        const mat = new THREE.MeshStandardMaterial({
+        const mat = new MeshStandardMaterial({
           map: asset.texture,
           roughness: 0.88,
           metalness: 0,
-          side: THREE.DoubleSide,
+          side: DoubleSide,
           transparent: true,
           alphaTest: 0.02,
           depthWrite: true,

@@ -106,7 +106,7 @@ const fetchPriorityAttr = priority ? 'high' : 'auto';
 const errorHandler = `this.onerror=null; this.src='${FALLBACK_IMAGE}'; console.warn('[CloudinaryImage] Fallback a imagen institucional para:', this.dataset.originalSrc || 'recurso no disponible');`;
 ---
 
-<div class={`relative overflow-hidden ${aspectClass} ${className}`}>
+<div class={`cloudinary-image-box relative overflow-hidden ${aspectClass} ${className}`}>
   <img
     src={finalSrc}
     srcset={srcsetString}
@@ -122,3 +122,36 @@ const errorHandler = `this.onerror=null; this.src='${FALLBACK_IMAGE}'; console.w
     class="w-full h-full object-cover object-center transition-opacity duration-300"
   />
 </div>
+
+<style>
+  .cloudinary-image-box {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .cloudinary-image-box img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: opacity var(--transition-fast, 150ms ease);
+  }
+
+  /* Clases de relación de aspecto nativas para fallback seguro */
+  .aspect-\[4\/5\] {
+    aspect-ratio: 4 / 5;
+  }
+  .aspect-square {
+    aspect-ratio: 1 / 1;
+  }
+  .aspect-\[3\/4\] {
+    aspect-ratio: 3 / 4;
+  }
+  .aspect-video {
+    aspect-ratio: 16 / 9;
+  }
+</style>

@@ -5,7 +5,31 @@
  * Equivalencia funcional completa con perchero-luxury.html adaptada a colecciones.
  */
 
-import * as THREE from 'three';
+import {
+  AmbientLight,
+  BoxGeometry,
+  BufferGeometry,
+  CatmullRomCurve3,
+  Color,
+  CylinderGeometry,
+  DirectionalLight,
+  DoubleSide,
+  Fog,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  Scene,
+  SphereGeometry,
+  Texture,
+  TubeGeometry,
+  Vector3,
+  type Light,
+  type Material,
+  type MeshBasicMaterialParameters,
+} from 'three';
 import type { StageConfigContract, Vector3D, CollectionItem3D, ProcessedGarmentAsset } from './types';
 import {
   createLuxuryGarmentMaterial,
@@ -59,14 +83,14 @@ export function calculateHangerPosition(index: number): Vector3D {
   };
 }
 
-export function makeHangerHookGeometry(): THREE.BufferGeometry {
+export function makeHangerHookGeometry(): BufferGeometry {
   const pts = [
     [0, -0.44], [0, -0.28], [0, -0.12],
     [-0.02, -0.04], [-0.05, 0.03], [-0.03, 0.09],
     [0.03, 0.10], [0.06, 0.05], [0.05, -0.01], [0.02, -0.04]
-  ].map(([x, y]) => new THREE.Vector3(x, y, 0));
+  ].map(([x, y]) => new Vector3(x, y, 0));
 
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.0095, 6, false);
+  return new TubeGeometry(new CatmullRomCurve3(pts), 64, 0.0095, 6, false);
 }
 
 /**
@@ -76,10 +100,10 @@ export function makeHangerHookGeometry(): THREE.BufferGeometry {
 export function makeGarmentGeometry(
   width: number = SHIRT_W,
   height: number = SHIRT_H
-): THREE.BufferGeometry {
+): BufferGeometry {
   const safeW = Math.max(0.1, width);
   const safeH = Math.max(0.1, height);
-  const geo = new THREE.PlaneGeometry(safeW, safeH, 24, 32);
+  const geo = new PlaneGeometry(safeW, safeH, 24, 32);
   const pos = geo.attributes.position;
   const halfW = safeW / 2;
   const halfH = safeH / 2;
@@ -99,19 +123,19 @@ export function makeGarmentGeometry(
 }
 
 export interface RoomStructure {
-  floor: THREE.Mesh;
-  ceiling: THREE.Mesh;
-  wallL: THREE.Mesh;
-  wallR: THREE.Mesh;
-  endWall: THREE.Mesh;
-  runner: THREE.Mesh;
-  goldLines: THREE.Mesh[];
-  railL: THREE.Mesh;
-  railR: THREE.Mesh;
-  finials: THREE.Mesh[];
-  brackets: Array<{ mesh: THREE.Mesh; side: number }>;
-  lamps: THREE.Mesh[];
-  sign?: THREE.Mesh;
+  floor: Mesh;
+  ceiling: Mesh;
+  wallL: Mesh;
+  wallR: Mesh;
+  endWall: Mesh;
+  runner: Mesh;
+  goldLines: Mesh[];
+  railL: Mesh;
+  railR: Mesh;
+  finials: Mesh[];
+  brackets: Array<{ mesh: Mesh; side: number }>;
+  lamps: Mesh[];
+  sign?: Mesh;
   roomL: number;
   roomZC: number;
   endZ: number;
@@ -121,11 +145,11 @@ export interface RoomStructure {
 }
 
 export function buildRoomStructure(
-  scene: THREE.Scene,
+  scene: Scene,
   count: number,
-  floorTex: THREE.Texture,
-  wallTex: THREE.Texture,
-  signTex?: THREE.Texture
+  floorTex: Texture,
+  wallTex: Texture,
+  signTex?: Texture
 ): RoomStructure {
   const n = Math.max(1, count);
   const lastZ = SHIRT_Z0 - (n - 1) * SHIRT_GAP;
@@ -139,46 +163,46 @@ export function buildRoomStructure(
   const railLen = ROOM_FRONT - railEndZ;
   const railZC = (ROOM_FRONT + railEndZ) / 2;
 
-  const basic = (opts: THREE.MeshBasicMaterialParameters) => new THREE.MeshBasicMaterial(opts);
+  const basic = (opts: MeshBasicMaterialParameters) => new MeshBasicMaterial(opts);
 
   // Suelo
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, roomL), basic({ map: floorTex }));
+  const floor = new Mesh(new PlaneGeometry(1, roomL), basic({ map: floorTex }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0, roomZC);
   scene.add(floor);
 
   // Techo
-  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(1, roomL), basic({ color: 0x090807 }));
+  const ceiling = new Mesh(new PlaneGeometry(1, roomL), basic({ color: 0x090807 }));
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.set(0, ROOM_H, roomZC);
   scene.add(ceiling);
 
   // Paredes
   const wallMat = basic({ map: wallTex });
-  const wallL = new THREE.Mesh(new THREE.PlaneGeometry(roomL, ROOM_H), wallMat);
+  const wallL = new Mesh(new PlaneGeometry(roomL, ROOM_H), wallMat);
   wallL.rotation.y = Math.PI / 2;
   wallL.position.set(-2.6, ROOM_H / 2, roomZC);
   scene.add(wallL);
 
-  const wallR = new THREE.Mesh(new THREE.PlaneGeometry(roomL, ROOM_H), wallMat);
+  const wallR = new Mesh(new PlaneGeometry(roomL, ROOM_H), wallMat);
   wallR.rotation.y = -Math.PI / 2;
   wallR.position.set(2.6, ROOM_H / 2, roomZC);
   scene.add(wallR);
 
   // Pared de fondo
-  const endWall = new THREE.Mesh(new THREE.PlaneGeometry(1, ROOM_H), basic({ color: 0x12100E }));
+  const endWall = new Mesh(new PlaneGeometry(1, ROOM_H), basic({ color: 0x12100E }));
   endWall.position.set(0, ROOM_H / 2, endZ);
   scene.add(endWall);
 
   // Alfombra central y líneas guía
-  const runner = new THREE.Mesh(new THREE.PlaneGeometry(1.15, roomL), basic({ color: 0x3A2C1E, transparent: true, opacity: 0.9 }));
+  const runner = new Mesh(new PlaneGeometry(1.15, roomL), basic({ color: 0x3A2C1E, transparent: true, opacity: 0.9 }));
   runner.rotation.x = -Math.PI / 2;
   runner.position.set(0, 0.003, roomZC);
   scene.add(runner);
 
-  const goldLines: THREE.Mesh[] = [];
+  const goldLines: Mesh[] = [];
   [-0.575, 0.575].forEach((x) => {
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(0.022, roomL), basic({ color: ACCENT, transparent: true, opacity: 0.55 }));
+    const line = new Mesh(new PlaneGeometry(0.022, roomL), basic({ color: ACCENT, transparent: true, opacity: 0.55 }));
     line.rotation.x = -Math.PI / 2;
     line.position.set(x, 0.005, roomZC);
     scene.add(line);
@@ -186,21 +210,21 @@ export function buildRoomStructure(
   });
 
   // Lámparas cenitales
-  const lamps: THREE.Mesh[] = [];
+  const lamps: Mesh[] = [];
   const lampMat = basic({ color: 0xF6E6C4 });
-  const lampGeo = new THREE.BoxGeometry(0.34, 0.03, 2.2);
+  const lampGeo = new BoxGeometry(0.34, 0.03, 2.2);
   for (let z = 7; z > endZ + 1; z -= 4.2) {
-    const lamp = new THREE.Mesh(lampGeo, lampMat);
+    const lamp = new Mesh(lampGeo, lampMat);
     lamp.position.set(0, ROOM_H - 0.02, z);
     scene.add(lamp);
     lamps.push(lamp);
   }
 
   // Rieles de latón acotados hasta después de la última camiseta
-  const railMat = new THREE.MeshStandardMaterial({ color: 0xA68B58, metalness: 0.35, roughness: 0.35 });
-  const railGeo = new THREE.CylinderGeometry(0.04, 0.04, railLen, 24);
-  const railL = new THREE.Mesh(railGeo, railMat);
-  const railR = new THREE.Mesh(railGeo, railMat);
+  const railMat = new MeshStandardMaterial({ color: 0xA68B58, metalness: 0.35, roughness: 0.35 });
+  const railGeo = new CylinderGeometry(0.04, 0.04, railLen, 24);
+  const railL = new Mesh(railGeo, railMat);
+  const railR = new Mesh(railGeo, railMat);
   railL.rotation.x = Math.PI / 2;
   railL.position.set(-1.72, RAIL_Y, railZC);
   scene.add(railL);
@@ -209,22 +233,22 @@ export function buildRoomStructure(
   scene.add(railR);
 
   // Remates esféricos dorados tipo joyería en la punta de cada barra
-  const finialMat = new THREE.MeshStandardMaterial({ color: ACCENT, metalness: 0.45, roughness: 0.28 });
-  const finialGeo = new THREE.SphereGeometry(0.072, 24, 18);
-  const finials: THREE.Mesh[] = [];
+  const finialMat = new MeshStandardMaterial({ color: ACCENT, metalness: 0.45, roughness: 0.28 });
+  const finialGeo = new SphereGeometry(0.072, 24, 18);
+  const finials: Mesh[] = [];
   [-1, 1].forEach((side) => {
-    const finial = new THREE.Mesh(finialGeo, finialMat);
+    const finial = new Mesh(finialGeo, finialMat);
     finial.position.set(side * 1.72, RAIL_Y, railEndZ);
     scene.add(finial);
     finials.push(finial);
   });
 
   // Soportes / brackets a las paredes (sin sobrepasar el extremo de las barras)
-  const brackets: Array<{ mesh: THREE.Mesh; side: number }> = [];
-  const brGeo = new THREE.CylinderGeometry(0.022, 0.022, 1, 10);
+  const brackets: Array<{ mesh: Mesh; side: number }> = [];
+  const brGeo = new CylinderGeometry(0.022, 0.022, 1, 10);
   for (let z = 6; z >= railEndZ + 0.25; z -= 4.3) {
     [-1, 1].forEach((side) => {
-      const m = new THREE.Mesh(brGeo, railMat);
+      const m = new Mesh(brGeo, railMat);
       m.rotation.z = Math.PI / 2;
       m.position.set(side * 2, RAIL_Y, z);
       scene.add(m);
@@ -233,9 +257,9 @@ export function buildRoomStructure(
   }
 
   // Cartel de fin de pasillo
-  let sign: THREE.Mesh | undefined;
+  let sign: Mesh | undefined;
   if (signTex) {
-    sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), basic({ map: signTex, transparent: true }));
+    sign = new Mesh(new PlaneGeometry(3.2, 1.6), basic({ map: signTex, transparent: true }));
     sign.position.set(0, 1.9, endZ + 0.015);
     scene.add(sign);
   }
@@ -249,17 +273,17 @@ export function buildRoomStructure(
 export function createCollectionItem(
   collection: { slug: string; name: string; description?: string; products?: any[] },
   idx: number,
-  texture: THREE.Texture,
-  blobTex: THREE.Texture,
-  hangerGeo: THREE.BufferGeometry,
-  hangerMat: THREE.Material,
-  _sharedGarmentGeo: THREE.BufferGeometry,
-  _sharedHitGeo: THREE.BufferGeometry,
-  hitMat: THREE.Material,
-  ringGeo: THREE.BufferGeometry,
-  discGeo: THREE.BufferGeometry,
-  scene: THREE.Scene,
-  hitMeshes: THREE.Mesh[],
+  texture: Texture,
+  blobTex: Texture,
+  hangerGeo: BufferGeometry,
+  hangerMat: Material,
+  _sharedGarmentGeo: BufferGeometry,
+  _sharedHitGeo: BufferGeometry,
+  hitMat: Material,
+  ringGeo: BufferGeometry,
+  discGeo: BufferGeometry,
+  scene: Scene,
+  hitMeshes: Mesh[],
   representativeProduct?: any
 ): CollectionItem3D {
   const side = idx % 2 === 0 ? -1 : 1;
@@ -273,22 +297,22 @@ export function createCollectionItem(
   const shadowTex = garmentAsset?.shadowTexture ?? blobTex;
   const previewUrl = garmentAsset?.previewDataUrl;
 
-  const group = new THREE.Group();
-  const pivot = new THREE.Group();
+  const group = new Group();
+  const pivot = new Group();
   group.add(pivot);
 
-  const hook = new THREE.Mesh(hangerGeo, hangerMat);
+  const hook = new Mesh(hangerGeo, hangerMat);
   hook.userData = { idx, collectionIndex: idx, slug: collection.slug, isHook: true };
   group.add(hook);
 
   // Material configurado para transparencia real sin fondos ni artefactos de borde
-  const mat = new THREE.MeshStandardMaterial({
+  const mat = new MeshStandardMaterial({
     map: texture,
     transparent: true,
     alphaTest: 0.02,
     depthWrite: true,
     opacity: 0, // Inicia en 0 para transición suave de opacidad al estar lista
-    side: THREE.DoubleSide,
+    side: DoubleSide,
     roughness: 0.88,
     metalness: 0,
   });
@@ -297,7 +321,7 @@ export function createCollectionItem(
   const itemGarmentGeo = makeGarmentGeometry(garmentWidth, garmentHeight);
   const meshCenterY = HANGER_ATTACH - garmentHeight / 2;
 
-  const mesh = new THREE.Mesh(itemGarmentGeo, mat);
+  const mesh = new Mesh(itemGarmentGeo, mat);
   mesh.position.y = meshCenterY;
   mesh.castShadow = false;
   mesh.receiveShadow = false;
@@ -311,22 +335,22 @@ export function createCollectionItem(
   pivot.add(mesh);
 
   // Sombra suave basada en la silueta real de la prenda (se desplaza con pivot/group)
-  const silhouetteShadowGeo = new THREE.PlaneGeometry(garmentWidth * 1.18, garmentHeight * 1.18);
-  const silhouetteShadowMat = new THREE.MeshBasicMaterial({
+  const silhouetteShadowGeo = new PlaneGeometry(garmentWidth * 1.18, garmentHeight * 1.18);
+  const silhouetteShadowMat = new MeshBasicMaterial({
     map: shadowTex,
     transparent: true,
     opacity: 0,
     depthWrite: false,
-    side: THREE.DoubleSide,
+    side: DoubleSide,
   });
-  const silhouetteShadow = new THREE.Mesh(silhouetteShadowGeo, silhouetteShadowMat);
+  const silhouetteShadow = new Mesh(silhouetteShadowGeo, silhouetteShadowMat);
   silhouetteShadow.position.set(-side * 0.02, meshCenterY - 0.03, -0.055);
   silhouetteShadow.renderOrder = -1;
   pivot.add(silhouetteShadow);
 
   // Colisionador ajustado a las dimensiones reales de la prenda y validado por máscara alfa
-  const itemHitGeo = new THREE.PlaneGeometry(garmentWidth, garmentHeight);
-  const hit = new THREE.Mesh(itemHitGeo, hitMat);
+  const itemHitGeo = new PlaneGeometry(garmentWidth, garmentHeight);
+  const hit = new Mesh(itemHitGeo, hitMat);
   hit.position.set(0, meshCenterY, 0.025);
   hit.userData = {
     idx,
@@ -342,38 +366,38 @@ export function createCollectionItem(
   scene.add(group);
 
   // Sombra de silueta proyectada en pared y sombra de contacto en el suelo (independientes por prenda)
-  const wallBlobMat = new THREE.MeshBasicMaterial({
+  const wallBlobMat = new MeshBasicMaterial({
     map: shadowTex,
     transparent: true,
     opacity: 0.44,
     depthWrite: false,
   });
-  const wallBlobGeo = new THREE.PlaneGeometry(garmentWidth * 1.2, garmentHeight * 1.2);
-  const wallBlob = new THREE.Mesh(wallBlobGeo, wallBlobMat);
+  const wallBlobGeo = new PlaneGeometry(garmentWidth * 1.2, garmentHeight * 1.2);
+  const wallBlob = new Mesh(wallBlobGeo, wallBlobMat);
   wallBlob.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
   wallBlob.position.set(side * 2.58, RAIL_Y + meshCenterY * 0.82, z);
   scene.add(wallBlob);
 
-  const floorBlobMat = new THREE.MeshBasicMaterial({
+  const floorBlobMat = new MeshBasicMaterial({
     map: blobTex,
     transparent: true,
     opacity: 0.5,
     depthWrite: false,
   });
-  const floorBlobGeo = new THREE.PlaneGeometry(garmentWidth * 1.05, 1.45);
-  const floorBlob = new THREE.Mesh(floorBlobGeo, floorBlobMat);
+  const floorBlobGeo = new PlaneGeometry(garmentWidth * 1.05, 1.45);
+  const floorBlob = new Mesh(floorBlobGeo, floorBlobMat);
   floorBlob.rotation.x = -Math.PI / 2;
   floorBlob.position.set(side * 1.72, 0.006, z);
   scene.add(floorBlob);
 
-  const ringMat = new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0, depthWrite: false });
-  const ring = new THREE.Mesh(ringGeo, ringMat);
+  const ringMat = new MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0, depthWrite: false });
+  const ring = new Mesh(ringGeo, ringMat);
   ring.rotation.x = -Math.PI / 2;
   ring.position.set(side * 1.72, 0.012, z);
   scene.add(ring);
 
-  const discMat = new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0, depthWrite: false });
-  const disc = new THREE.Mesh(discGeo, discMat);
+  const discMat = new MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0, depthWrite: false });
+  const disc = new Mesh(discGeo, discMat);
   disc.rotation.x = -Math.PI / 2;
   disc.position.set(side * 1.72, 0.01, z);
   scene.add(disc);
@@ -408,88 +432,88 @@ export function createCollectionItem(
 }
 
 export interface AisleElements {
-  hangers: THREE.Group[];
-  clothingMeshes: THREE.Mesh[];
-  rails: THREE.Mesh[];
-  floor: THREE.Mesh;
-  lights: THREE.Light[];
+  hangers: Group[];
+  clothingMeshes: Mesh[];
+  rails: Mesh[];
+  floor: Mesh;
+  lights: Light[];
   cleanup: () => void;
 }
 
 export function buildAisleStage(
-  scene: THREE.Scene,
+  scene: Scene,
   countOrItems: number | Array<{ name: string; slug?: string }>
 ): AisleElements {
   const count = typeof countOrItems === 'number' ? countOrItems : countOrItems.length;
   const collections = typeof countOrItems === 'number' ? [] : countOrItems;
 
-  const hangers: THREE.Group[] = [];
-  const clothingMeshes: THREE.Mesh[] = [];
-  const rails: THREE.Mesh[] = [];
-  const lights: THREE.Light[] = [];
+  const hangers: Group[] = [];
+  const clothingMeshes: Mesh[] = [];
+  const rails: Mesh[] = [];
+  const lights: Light[] = [];
 
-  scene.fog = new THREE.Fog(PAPER, STAGE_CONFIG.fogNear, STAGE_CONFIG.fogFar);
-  scene.background = new THREE.Color(PAPER);
+  scene.fog = new Fog(PAPER, STAGE_CONFIG.fogNear, STAGE_CONFIG.fogFar);
+  scene.background = new Color(PAPER);
 
-  const ambientLight = new THREE.AmbientLight(0xFFF6E8, 1.0);
+  const ambientLight = new AmbientLight(0xFFF6E8, 1.0);
   scene.add(ambientLight);
   lights.push(ambientLight);
 
-  const hemiLight = new THREE.HemisphereLight(0xFFFAF0, 0xCDBFA6, 1.1);
+  const hemiLight = new HemisphereLight(0xFFFAF0, 0xCDBFA6, 1.1);
   scene.add(hemiLight);
   lights.push(hemiLight);
 
-  const dirLight = new THREE.DirectionalLight(0xFFF1DC, 2.1);
+  const dirLight = new DirectionalLight(0xFFF1DC, 2.1);
   dirLight.position.set(2, 6, 6);
   dirLight.castShadow = true;
   scene.add(dirLight);
   lights.push(dirLight);
 
-  const floorGeo = new THREE.PlaneGeometry(1, 40);
-  const floorMat = new THREE.MeshStandardMaterial({ color: 0x161310 });
-  const floor = new THREE.Mesh(floorGeo, floorMat);
+  const floorGeo = new PlaneGeometry(1, 40);
+  const floorMat = new MeshStandardMaterial({ color: 0x161310 });
+  const floor = new Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
 
-  const railGeo = new THREE.CylinderGeometry(0.04, 0.04, 40, 24);
-  const railMat = new THREE.MeshStandardMaterial({ color: 0xA68B58, metalness: 0.35, roughness: 0.35 });
-  const leftRail = new THREE.Mesh(railGeo, railMat);
+  const railGeo = new CylinderGeometry(0.04, 0.04, 40, 24);
+  const railMat = new MeshStandardMaterial({ color: 0xA68B58, metalness: 0.35, roughness: 0.35 });
+  const leftRail = new Mesh(railGeo, railMat);
   leftRail.rotation.x = Math.PI / 2;
   leftRail.position.set(-1.72, RAIL_Y, 0);
   scene.add(leftRail);
   rails.push(leftRail);
 
-  const rightRail = new THREE.Mesh(railGeo, railMat);
+  const rightRail = new Mesh(railGeo, railMat);
   rightRail.rotation.x = Math.PI / 2;
   rightRail.position.set(1.72, RAIL_Y, 0);
   scene.add(rightRail);
   rails.push(rightRail);
 
   const hookGeo = makeHangerHookGeometry();
-  const hookMat = new THREE.MeshStandardMaterial({ color: ACCENT, metalness: 0.4, roughness: 0.35 });
+  const hookMat = new MeshStandardMaterial({ color: ACCENT, metalness: 0.4, roughness: 0.35 });
   const garmentGeo = makeGarmentGeometry();
 
   for (let i = 0; i < count; i++) {
-    const hangerGroup = new THREE.Group();
+    const hangerGroup = new Group();
     const side = i % 2 === 0 ? -1 : 1;
     const z = SHIRT_Z0 - i * SHIRT_GAP;
     hangerGroup.position.set(side * 1.72, RAIL_Y, z);
 
-    const pivot = new THREE.Group();
+    const pivot = new Group();
     hangerGroup.add(pivot);
 
-    const hook = new THREE.Mesh(hookGeo, hookMat);
+    const hook = new Mesh(hookGeo, hookMat);
     hangerGroup.add(hook);
 
     const title = collections[i]?.name || 'ZAVEN';
     const mat = createLuxuryGarmentMaterial(title);
-    const mesh = new THREE.Mesh(garmentGeo, mat);
+    const mesh = new Mesh(garmentGeo, mat);
     mesh.position.y = HANGER_ATTACH - SHIRT_H / 2;
     mesh.userData = { collectionIndex: i };
     pivot.add(mesh);
 
     hangerGroup.userData = {
-      basePos: new THREE.Vector3(side * 1.72, RAIL_Y, z),
+      basePos: new Vector3(side * 1.72, RAIL_Y, z),
       side,
       pivot,
     };

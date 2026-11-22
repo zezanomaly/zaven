@@ -301,7 +301,7 @@ const { code } = Astro.params;
         </div>
 
         <!-- Modal para Crear / Editar Plantilla de Guía de Tallas (T023) -->
-        <dialog id="modal-size-chart" class="color-picker-dialog" aria-labelledby="modal-size-chart-title" style="max-width: 650px; width: 90vw;">
+        <dialog id="modal-size-chart" class="color-picker-dialog" closedby="any" aria-labelledby="modal-size-chart-title" style="max-width: 650px; width: 90vw; max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain;">
           <div class="dialog-content">
             <div class="dialog-header">
               <h4 id="modal-size-chart-title">Nueva Plantilla de Guía de Tallas</h4>

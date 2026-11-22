@@ -135,7 +135,11 @@ export function renderFilteredColors(): void {
   const filtered = filterColors(getColorsList(), query, status);
 
   if (filtered.length === 0) {
-    tableBody.innerHTML = '';
+    if (typeof tableBody.replaceChildren === 'function') {
+      tableBody.replaceChildren();
+    } else {
+      tableBody.innerHTML = '';
+    }
     if (emptyState) emptyState.classList.remove('hidden');
     return;
   }

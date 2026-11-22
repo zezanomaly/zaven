@@ -42,7 +42,7 @@ const tolerance = sizeChart?.tolerance_cm || 1.5;
   </button>
 
   <!-- Diálogo modal -->
-  <dialog id="size-chart-modal" class="size-modal" aria-labelledby="size-modal-title">
+  <dialog id="size-chart-modal" class="size-modal" closedby="any" aria-labelledby="size-modal-title">
     <div class="modal-card">
       <div class="modal-header">
         <div>
@@ -141,9 +141,15 @@ const tolerance = sizeChart?.tolerance_cm || 1.5;
     width: 90vw;
   }
 
+  .size-modal:modal {
+    overscroll-behavior: contain;
+  }
+
   .size-modal::backdrop {
     background-color: rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 
   .modal-card {

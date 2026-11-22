@@ -15,6 +15,23 @@ function initReauth(): void {
     }
   });
 
+  // Fallback para light-dismiss en navegadores sin soporte nativo de closedby (MWG: light-dismiss-a-dialog)
+  if (modal && !('closedBy' in HTMLDialogElement.prototype)) {
+    modal.addEventListener('click', (event: MouseEvent) => {
+      if (event.target !== modal) return;
+      const rect = modal.getBoundingClientRect();
+      const isInside = (
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width
+      );
+      if (!isInside) {
+        modal.close();
+      }
+    });
+  }
+
   btnCancel?.addEventListener('click', () => {
     modal?.close();
     SessionManager.clearSession();

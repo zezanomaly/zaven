@@ -26,7 +26,7 @@ try {
 
 // Datos estructurados Schema.org para AEO y SEO de la página principal (FR-016)
 const faqItemsForSchema = storefrontContent?.faq?.items && storefrontContent.faq.items.length > 0
-  ? [...storefrontContent.faq.items].sort((a, b) => a.position - b.position)
+  ? storefrontContent.faq.items.toSorted((a, b) => a.position - b.position)
   : [
       {
         question: '¿Cuántas unidades se producen por cada diseño?',
@@ -261,7 +261,8 @@ const heroDarkBg = (typeof storefrontContent?.hero?.background_image_dark === 's
         if (dark) dark.style.backgroundImage = darkUrl ? `url('${darkUrl}')` : '';
       };
 
-      hydrateThemeBg('#tagline-reveal', liveContent.tagline);
+      const demoContent = liveContent;
+      hydrateThemeBg('#tagline-reveal', demoContent.tagline);
       hydrateThemeBg('#beneficios-showcase', liveContent.benefits);
       hydrateThemeBg('#como-funciona-showcase', liveContent.how_it_works);
       hydrateThemeBg('#social-proof-showcase', liveContent.social_proof);
@@ -359,3 +360,13 @@ const heroDarkBg = (typeof storefrontContent?.hero?.background_image_dark === 's
     setupTelemetry();
   }
 </script>
+
+<style>
+  .conversion-sections-stack {
+    position: relative;
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    box-sizing: border-box;
+  }
+</style>

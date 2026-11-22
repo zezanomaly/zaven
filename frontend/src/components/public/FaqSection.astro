@@ -77,7 +77,7 @@ const subtitle = faqPayload?.subtitle !== undefined
   : 'Todo lo que necesitas saber sobre nuestros tirajes limitados, materiales y proceso de compra asistida.';
 
 const faqs = faqPayload?.items && faqPayload.items.length > 0
-  ? [...faqPayload.items].sort((a, b) => a.position - b.position)
+  ? faqPayload.items.toSorted((a, b) => a.position - b.position)
   : DEFAULT_FAQS;
 ---
 
@@ -136,6 +136,9 @@ const faqs = faqPayload?.items && faqPayload.items.length > 0
 
 <style>
   .faq-section-card {
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
     padding: 60px 40px;
     box-sizing: border-box;
     background-color: var(--color-surface-card);

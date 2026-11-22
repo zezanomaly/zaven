@@ -218,7 +218,11 @@ export class DropGalleryDrawer {
   private renderSizes(col: CollectionWithProducts): void {
     const sizesEl = this.sizesElement;
     if (!sizesEl) return;
-    sizesEl.innerHTML = '';
+    if (typeof sizesEl.replaceChildren === 'function') {
+      sizesEl.replaceChildren();
+    } else {
+      sizesEl.innerHTML = '';
+    }
 
     const sizesSet = new Set<string>();
     (col.products || []).forEach((p) => {

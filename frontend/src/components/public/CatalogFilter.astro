@@ -99,10 +99,14 @@ const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
     border-radius: var(--radius-sm, 4px);
     color: var(--color-text-primary);
     font-family: var(--font-family-body, 'Montserrat', sans-serif);
-    font-size: 0.875rem;
+    font-size: max(16px, 1rem); /* 16px mínimo: previene zoom involuntario en iOS (MWG: forms) */
     padding: 0 1rem;
     cursor: pointer;
     transition: border-color var(--transition-fast, 150ms ease);
+  }
+
+  .filter-select:user-invalid {
+    border-color: var(--color-error);
   }
 
   .filter-select option {

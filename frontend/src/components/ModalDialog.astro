@@ -7,7 +7,7 @@ export interface Props {
 const { id, title } = Astro.props;
 ---
 
-<dialog id={id} class="native-modal" aria-labelledby={`${id}-title`}>
+<dialog id={id} class="native-modal" closedby="any" aria-labelledby={`${id}-title`}>
   <div class="modal-header">
     <h3 id={`${id}-title`}>{title}</h3>
     <button type="button" class="modal-close" aria-label="Cerrar ventana modal" data-close-dialog={id}>
@@ -23,7 +23,8 @@ const { id, title } = Astro.props;
 </dialog>
 
 <style>
-  .native-modal {
+  .native-modal:modal,
+  dialog.native-modal {
     background-color: var(--color-surface-overlay);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-md);
@@ -31,6 +32,15 @@ const { id, title } = Astro.props;
     padding: 1.5rem;
     max-width: 540px;
     width: 90vw;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .native-modal::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    overscroll-behavior: contain;
   }
 
   .modal-header {
@@ -91,4 +101,15 @@ const { id, title } = Astro.props;
       }
     });
   });
+
+  // Fallback de cierre al hacer clic en backdrop para navegadores sin closedby nativo
+  if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+    document.querySelectorAll('dialog.native-modal').forEach((dialog) => {
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+          (dialog as HTMLDialogElement).close();
+        }
+      });
+    });
+  }
 </script>

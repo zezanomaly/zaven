@@ -467,7 +467,7 @@ export function buildInitialStorefrontSettings(): StorefrontSettingsResponse {
   const sections = {} as Record<StorefrontSectionKey, StorefrontSectionSettings>;
 
   for (const k of keys) {
-    const payload = JSON.parse(JSON.stringify(INITIAL_STOREFRONT_CONTENT[k]));
+    const payload = structuredClone(INITIAL_STOREFRONT_CONTENT[k]);
     sections[k] = {
       section_key: k,
       draft_payload: payload,

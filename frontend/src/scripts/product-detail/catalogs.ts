@@ -165,7 +165,11 @@ export function renderCatalogStatus(
     selectEl.disabled = false;
     if (feedbackEl) {
       feedbackEl.className = 'form-feedback hidden';
-      feedbackEl.innerHTML = '';
+      if (typeof feedbackEl.replaceChildren === 'function') {
+        feedbackEl.replaceChildren();
+      } else {
+        feedbackEl.innerHTML = '';
+      }
     }
   } else if (state === 'empty') {
     selectEl.disabled = false;

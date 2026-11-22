@@ -63,6 +63,12 @@ const formattedDate = formatDate(collection.launch_at);
           type="email"
           name="email"
           required
+          autocomplete="email"
+          inputmode="email"
+          enterkeyhint="send"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
           placeholder="tu@correo.com"
           class="lead-input"
           aria-label="Correo electrónico para recibir aviso de lanzamiento"
@@ -194,8 +200,12 @@ const formattedDate = formatDate(collection.launch_at);
     border-radius: var(--radius-xs, 3px);
     padding: 0 1rem;
     color: var(--color-text-primary);
-    font-size: 0.875rem;
+    font-size: max(16px, 1rem); /* 16px mínimo: previene zoom involuntario en iOS (MWG: forms) */
     transition: border-color var(--transition-fast, 150ms ease);
+  }
+
+  .lead-input:user-invalid {
+    border-color: var(--color-error);
   }
 
   .lead-input:focus {
