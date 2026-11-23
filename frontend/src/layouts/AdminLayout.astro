@@ -66,8 +66,8 @@ const currentNav = activeNav || (activePath ? activePath.replace('/admin/', '').
     <aside id="admin-sidebar" class="admin-sidebar" aria-label="Navegación principal del administrador">
       <div class="sidebar-header">
         <a href="/admin/dashboard" class="brand-link" aria-label="Ir al panel principal de ZAVEN">
-          <img src="/assets/isologo-negativo.svg" alt="ZAVEN - Ideas en movimiento" class="brand-logo logo-dark" width="160" height="40">
-          <img src="/assets/isologo-positivo.svg" alt="ZAVEN - Ideas en movimiento" class="brand-logo logo-light" width="160" height="40">
+          <img src="/assets/ZEZ_LOGO_DARK.png" alt="ZAVEN - Ideas en movimiento" class="brand-logo logo-dark" width="536" height="332">
+          <img src="/assets/ZEZ_LOGO_LIGHT.png" alt="ZAVEN - Ideas en movimiento" class="brand-logo logo-light" width="536" height="332">
         </a>
         <button type="button" id="btn-close-sidebar" class="sidebar-toggle-close mobile-only" aria-label="Cerrar menú lateral" data-tooltip="Cerrar menú lateral">
           &times;
@@ -228,10 +228,19 @@ const currentNav = activeNav || (activePath ? activePath.replace('/admin/', '').
       align-items: center;
     }
 
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--min-touch-target);
+    }
+
     .brand-logo {
       display: block;
-      height: 36px;
+      height: 44px;
       width: auto;
+      max-width: 100%;
+      aspect-ratio: 536 / 332;
+      object-fit: contain;
     }
 
     .sidebar-nav {

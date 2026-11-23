@@ -24,19 +24,18 @@ const footerLogoLightAlt = branding?.footer_logo_light?.alt_text || 'ZAVEN';
             src={footerLogoDark}
             alt={footerLogoDarkAlt}
             class="brand-isologo isologo-negativo"
-            width="32"
-            height="32"
+            width="160"
+            height="40"
             aria-hidden="true"
           />
           <img
             src={footerLogoLight}
             alt={footerLogoLightAlt}
             class="brand-isologo isologo-positivo"
-            width="32"
-            height="32"
+            width="160"
+            height="40"
             aria-hidden="true"
           />
-          <span class="brand-text">ZAVEN</span>
         </a>
         <p class="brand-tagline">
           Tu identidad no viene en serie. Camisetas de autor con ilustraciones originales y confección ética en Colombia.
@@ -107,7 +106,6 @@ const footerLogoLightAlt = branding?.footer_logo_light?.alt_text || 'ZAVEN';
   .footer-brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.75rem;
     min-height: var(--min-touch-target, 44px);
     text-decoration: none;
     margin-bottom: 0.75rem;
@@ -121,6 +119,10 @@ const footerLogoLightAlt = branding?.footer_logo_light?.alt_text || 'ZAVEN';
   .brand-isologo {
     display: inline-block;
     flex-shrink: 0;
+    height: 40px;
+    width: auto;
+    max-width: 160px;
+    object-fit: contain;
   }
 
   /* Conmutación del Isotipo Dinámico según tema */
@@ -140,14 +142,6 @@ const footerLogoLightAlt = branding?.footer_logo_light?.alt_text || 'ZAVEN';
 
   :global([data-theme="light"]) .isologo-positivo {
     display: inline-block;
-  }
-
-  .brand-text {
-    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
-    font-size: 1.5rem;
-    font-weight: 900;
-    letter-spacing: 0.15em;
-    color: var(--color-text-primary);
   }
 
   .brand-tagline {

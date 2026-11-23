@@ -98,38 +98,34 @@ const navItems = [
         src={floatingLogoDark}
         alt={floatingLogoDarkAlt}
         class="brand-isologo isologo-negativo"
-        width="24"
-        height="24"
+        width="120"
+        height="30"
         aria-hidden="true"
       />
       <img
         src={floatingLogoLight}
         alt={floatingLogoLightAlt}
         class="brand-isologo isologo-positivo"
-        width="24"
-        height="24"
+        width="120"
+        height="30"
         aria-hidden="true"
       />
-      <span class="brand-wordmark">ZAVEN</span>
-      <svg
-        class="orb-brand-mark"
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 136 36"
-        width="46"
-        height="13"
-        aria-hidden="true"
-      >
-        <text
-          x="2"
-          y="26"
-          fill="currentColor"
-          font-family="'Montserrat', sans-serif"
-          font-weight="900"
-          font-size="23"
-          letter-spacing="0.09em"
-        >ZAVEN</text>
-        <polygon class="orb-brand-slash" points="122,8 132,8 119,28 109,28" fill="#DFFF00" />
-      </svg>
+      <span class="orb-brand-mark" aria-hidden="true">
+        <img
+          src="/assets/ZEZ_LOGO_DARK.png"
+          alt=""
+          class="orb-brand-logo orb-logo-dark"
+          width="536"
+          height="332"
+        />
+        <img
+          src="/assets/ZEZ_LOGO_LIGHT.png"
+          alt=""
+          class="orb-brand-logo orb-logo-light"
+          width="536"
+          height="332"
+        />
+      </span>
     </a>
 
     <nav id="capsule-navigation" class="capsule-nav" aria-label="Navegación en cápsula">
@@ -176,9 +172,9 @@ const navItems = [
   @import '../../styles/components/liquid-header.css';
 
   .brand-link {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
     text-decoration: none;
     color: var(--hink, #F0EDE4);
     font-weight: 700;
@@ -187,14 +183,22 @@ const navItems = [
     transition: none;
   }
 
-  .brand-wordmark {
-    color: inherit;
-    transition: none;
-  }
-
   .brand-isologo {
     display: inline-block;
-    transition: opacity 300ms ease;
+    flex-shrink: 0;
+    height: 30px;
+    width: auto;
+    max-width: 124px;
+    object-fit: contain;
+    transition: opacity 240ms ease, transform 320ms var(--ease-orb-elastic);
+  }
+
+  .orb-brand-logo {
+    width: 40px;
+    height: auto;
+    max-width: 100%;
+    aspect-ratio: 536 / 332;
+    object-fit: contain;
   }
 
   /* Selector de isologo adaptativo según tema de la cápsula (sección activa) */
@@ -210,6 +214,22 @@ const navItems = [
   }
   :global(.liquid-capsule-container[data-theme='dark']) .isologo-positivo,
   :global(.liquid-capsule-container:not([data-theme='light'])) .isologo-positivo {
+    display: none;
+  }
+
+  /* Selector de isologo oficial en estado compacto (Orbe-Lente) */
+  :global(.liquid-capsule-container[data-theme='light']) .orb-logo-dark {
+    display: none;
+  }
+  :global(.liquid-capsule-container[data-theme='light']) .orb-logo-light {
+    display: block;
+  }
+  :global(.liquid-capsule-container[data-theme='dark']) .orb-logo-dark,
+  :global(.liquid-capsule-container:not([data-theme='light'])) .orb-logo-dark {
+    display: block;
+  }
+  :global(.liquid-capsule-container[data-theme='dark']) .orb-logo-light,
+  :global(.liquid-capsule-container:not([data-theme='light'])) .orb-logo-light {
     display: none;
   }
 
@@ -238,9 +258,7 @@ const navItems = [
 
   /* Contraste explícito garantizado en zonas oscuras y claras sobre sustrato vítreo y fluido */
   :global(.liquid-capsule-container[data-theme='dark']) .brand-link,
-  :global(.liquid-capsule-container[data-theme='dark']) .brand-wordmark,
   :global(.liquid-capsule-container:not([data-theme='light'])) .brand-link,
-  :global(.liquid-capsule-container:not([data-theme='light'])) .brand-wordmark,
   :global(.liquid-capsule-container[data-theme='dark']) .capsule-nav .nav-link:hover,
   :global(.liquid-capsule-container[data-theme='dark']) .capsule-nav .nav-link.active,
   :global(.liquid-capsule-container:not([data-theme='light'])) .capsule-nav .nav-link:hover,
@@ -256,7 +274,6 @@ const navItems = [
   }
 
   :global(.liquid-capsule-container[data-theme='light']) .brand-link,
-  :global(.liquid-capsule-container[data-theme='light']) .brand-wordmark,
   :global(.liquid-capsule-container[data-theme='light']) .capsule-nav .nav-link:hover,
   :global(.liquid-capsule-container[data-theme='light']) .capsule-nav .nav-link.active {
     color: #111111;

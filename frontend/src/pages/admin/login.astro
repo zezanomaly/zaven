@@ -48,17 +48,17 @@ import '../../styles/global.css';
       <div class="login-card">
         <header class="login-header">
           <img
-            src="/assets/isologo-negativo.svg"
+            src="/assets/ZEZ_LOGO_DARK.png"
             alt="ZAVEN"
-            width="144"
-            height="36"
+            width="536"
+            height="332"
             class="login-logo logo-dark"
           />
           <img
-            src="/assets/isologo-positivo.svg"
+            src="/assets/ZEZ_LOGO_LIGHT.png"
             alt="ZAVEN"
-            width="144"
-            height="36"
+            width="536"
+            height="332"
             class="login-logo logo-light"
           />
           <h1 class="login-title">PANEL ADMINISTRADOR</h1>
@@ -195,6 +195,21 @@ import '../../styles/global.css';
     transition: border-color 180ms ease;
   }
 
+  /* Cabecera Editorial */
+  .login-header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .login-logo {
+    margin: 0 auto 20px;
+    width: auto;
+    height: 64px;
+    max-width: 100%;
+    aspect-ratio: 536 / 332;
+    object-fit: contain;
+  }
+
   /* Control de isologos según el tema activo */
   :root:not([data-theme="light"]) .logo-dark,
   :global([data-theme="dark"]) .logo-dark {
@@ -209,20 +224,6 @@ import '../../styles/global.css';
   }
   :global([data-theme="light"]) .logo-light {
     display: block;
-  }
-
-  /* Cabecera Editorial */
-  .login-header {
-    text-align: center;
-    margin-bottom: 32px;
-  }
-
-  .login-logo {
-    margin: 0 auto 20px;
-    display: block;
-    height: auto;
-    max-height: 36px;
-    object-fit: contain;
   }
 
   .login-title {
@@ -477,6 +478,10 @@ import '../../styles/global.css';
 
     .login-card {
       padding: 32px 20px;
+    }
+
+    .login-logo {
+      height: 54px;
     }
 
     .login-title {

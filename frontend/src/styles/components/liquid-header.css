@@ -300,32 +300,22 @@
   outline-offset: 2px;
 }
 
-.liquid-capsule-container .brand-wordmark {
-  display: inline-block;
-  max-width: 120px;
-  white-space: nowrap;
-  overflow: hidden;
-  transition: opacity 200ms var(--ease-orb-collapse), max-width 260ms var(--ease-orb-collapse), transform 260ms var(--ease-orb-collapse);
-}
-
 .liquid-capsule-container .brand-isologo {
-  transition: opacity 300ms ease, transform 320ms var(--ease-orb-elastic);
+  transition: opacity 240ms ease, transform 320ms var(--ease-orb-elastic);
 }
 
 .liquid-capsule-container .orb-brand-mark {
   position: absolute;
   left: 50%;
   top: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transform: translate(-50%, -50%) scale(0.75);
   opacity: 0;
   pointer-events: none;
   flex-shrink: 0;
   transition: opacity 200ms var(--ease-orb-collapse), transform 280ms var(--ease-orb-elastic);
-}
-
-.liquid-capsule-container[data-theme='light'] .orb-brand-slash {
-  stroke: #111111;
-  stroke-width: 1.25;
 }
 
 .capsule-actions {
@@ -441,13 +431,14 @@
 }
 
 .liquid-capsule-container.is-orb .brand-isologo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   opacity: 0 !important;
-  width: 0 !important;
-  overflow: hidden !important;
+  transform: translate(-50%, -50%) scale(0.75);
   pointer-events: none !important;
 }
 
-.liquid-capsule-container.is-orb .brand-wordmark,
 .liquid-capsule-container.is-orb .capsule-nav,
 .liquid-capsule-container.is-orb .capsule-actions,
 .liquid-capsule-container.is-orb .glass-progress {
@@ -498,6 +489,11 @@
 
   .liquid-capsule-container:not(.is-orb) .liquid-capsule-interactive-layer {
     padding: 0 8px 0 16px;
+  }
+
+  .liquid-capsule-container:not(.is-orb) .brand-isologo {
+    height: 26px;
+    max-width: 108px;
   }
 
   .liquid-capsule-container .capsule-nav {
@@ -643,7 +639,6 @@
   .liquid-capsule-container .capsule-nav,
   .liquid-capsule-container .capsule-nav .nav-item,
   .liquid-capsule-container .brand-isologo,
-  .liquid-capsule-container .brand-wordmark,
   .liquid-capsule-container .orb-brand-mark {
     animation: none !important;
     transition: opacity 150ms ease !important;

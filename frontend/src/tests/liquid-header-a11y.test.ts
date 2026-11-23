@@ -138,10 +138,9 @@ describe('Feature 028 - User Story 3: Modo Respetuoso de Accesibilidad y Eficien
     expect(capsuleAstroContent).toContain(".liquid-capsule-container[data-theme='dark']");
 
     const brandLinkBlock = capsuleAstroContent.match(/\.brand-link\s*\{([^}]*)\}/)?.[1] ?? '';
-    const brandWordmarkBlock = capsuleAstroContent.match(/\.brand-wordmark\s*\{([^}]*)\}/)?.[1] ?? '';
     const capsuleNavLinkBlock = capsuleAstroContent.match(/\.capsule-nav\s+\.nav-link\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(brandLinkBlock).toMatch(/transition:\s*none/);
-    expect(brandWordmarkBlock).toMatch(/transition:\s*none/);
     expect(capsuleNavLinkBlock).toMatch(/transition:\s*none/);
+    expect(capsuleAstroContent).not.toContain('.brand-wordmark');
   });
 });

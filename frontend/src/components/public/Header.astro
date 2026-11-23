@@ -31,19 +31,18 @@ const navItems = [
         src={headerLogoDark}
         alt={headerLogoDarkAlt}
         class="brand-isologo isologo-negativo"
-        width="28"
-        height="28"
+        width="144"
+        height="36"
         aria-hidden="true"
       />
       <img
         src={headerLogoLight}
         alt={headerLogoLightAlt}
         class="brand-isologo isologo-positivo"
-        width="28"
-        height="28"
+        width="144"
+        height="36"
         aria-hidden="true"
       />
-      <span class="brand-wordmark">ZAVEN</span>
     </a>
 
     <div class="header-right">
@@ -134,12 +133,10 @@ const navItems = [
     }
   }
 
-  .public-header.is-floating.is-scrolled .brand-wordmark,
   .public-header.is-floating.is-scrolled .nav-link {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   }
 
-  :global([data-theme="light"]) .public-header.is-floating.is-scrolled .brand-wordmark,
   :global([data-theme="light"]) .public-header.is-floating.is-scrolled .nav-link {
     text-shadow: 0 1px 2px rgba(255, 255, 255, 0.65);
   }
@@ -198,7 +195,6 @@ const navItems = [
   .brand-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.625rem;
     min-height: var(--min-touch-target, 44px);
     min-width: var(--min-touch-target, 44px);
     text-decoration: none;
@@ -213,6 +209,10 @@ const navItems = [
   .brand-isologo {
     display: inline-block;
     flex-shrink: 0;
+    height: 36px;
+    width: auto;
+    max-width: 160px;
+    object-fit: contain;
   }
 
   /* Conmutación del Isotipo Dinámico según tema */
@@ -232,16 +232,6 @@ const navItems = [
 
   :global([data-theme="light"]) .isologo-positivo {
     display: inline-block;
-  }
-
-  .brand-wordmark {
-    font-family: var(--font-family-headings, 'Montserrat', sans-serif);
-    font-size: 1.5rem;
-    font-weight: 900;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--color-text-primary);
-    line-height: 1;
   }
 
   .header-right {
@@ -331,6 +321,11 @@ const navItems = [
   }
 
   @media (max-width: 768px) {
+    .brand-isologo {
+      height: 32px;
+      max-width: 136px;
+    }
+
     .desktop-toggle-wrapper {
       display: none;
     }
