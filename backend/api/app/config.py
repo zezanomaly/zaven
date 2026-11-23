@@ -254,9 +254,15 @@ class Settings(BaseSettings):
         return out
 
     @property
+    def bundled_uploads_dir(self) -> Path:
+        """Directorio empaquetado de activos multimedia incluidos con la imagen."""
+        return Path(__file__).resolve().parent / "uploads"
+
+    @property
     def uploads_dir(self) -> Path:
-        """Directorio canónico local para persistencia de archivos multimedia."""
-        p = Path(__file__).resolve().parent / "uploads"
+        """Directorio canónico local para persistencia de archivos multimedia (soporta ZAVEN_UPLOADS_DIR para volúmenes persistentes)."""
+        env_override = os.environ.get("ZAVEN_UPLOADS_DIR", "").strip()
+        p = Path(env_override) if env_override else self.bundled_uploads_dir
         p.mkdir(parents=True, exist_ok=True)
         return p
 

@@ -5,6 +5,7 @@
  * Especificación: specs/028-interactive-liquid-header/spec.md
  */
 import ThemeToggle from './ThemeToggle.astro';
+import { resolveBrandingLogoUrl } from '../../lib/branding-logo';
 import type { BrandingSectionPayload } from '../../types/storefront';
 
 interface Props {
@@ -14,9 +15,9 @@ interface Props {
 
 const { currentPath = '/', branding } = Astro.props;
 
-const floatingLogoDark = branding?.floating_logo_dark?.public_url || '/assets/isologo-negativo.svg';
+const floatingLogoDark = resolveBrandingLogoUrl(branding?.floating_logo_dark, '/assets/isologo-negativo.svg');
 const floatingLogoDarkAlt = branding?.floating_logo_dark?.alt_text || 'ZAVEN';
-const floatingLogoLight = branding?.floating_logo_light?.public_url || '/assets/isologo-positivo.svg';
+const floatingLogoLight = resolveBrandingLogoUrl(branding?.floating_logo_light, '/assets/isologo-positivo.svg');
 const floatingLogoLightAlt = branding?.floating_logo_light?.alt_text || 'ZAVEN';
 
 const navItems = [
@@ -96,6 +97,7 @@ const navItems = [
     >
       <img
         src={floatingLogoDark}
+        data-fallback-src="/assets/isologo-negativo.svg"
         alt={floatingLogoDarkAlt}
         class="brand-isologo isologo-negativo"
         width="120"
@@ -104,6 +106,7 @@ const navItems = [
       />
       <img
         src={floatingLogoLight}
+        data-fallback-src="/assets/isologo-positivo.svg"
         alt={floatingLogoLightAlt}
         class="brand-isologo isologo-positivo"
         width="120"
@@ -113,6 +116,7 @@ const navItems = [
       <span class="orb-brand-mark" aria-hidden="true">
         <img
           src="/assets/ZEZ_LOGO_DARK.png"
+          data-fallback-src="/assets/ZEZ_LOGO_DARK.png"
           alt=""
           class="orb-brand-logo orb-logo-dark"
           width="536"
@@ -120,6 +124,7 @@ const navItems = [
         />
         <img
           src="/assets/ZEZ_LOGO_LIGHT.png"
+          data-fallback-src="/assets/ZEZ_LOGO_LIGHT.png"
           alt=""
           class="orb-brand-logo orb-logo-light"
           width="536"

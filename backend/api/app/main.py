@@ -157,6 +157,17 @@ def create_app(settings: Settings | None = None, mailer: Mailer | None = None) -
 
     upload_dir = settings.uploads_dir
 
+    def _find_local_media_target(storage_key: str) -> Path:
+        target = resolve_canonical_media_path(settings.uploads_dir, storage_key)
+        if target.is_file():
+            return target
+        bundled = getattr(settings, "bundled_uploads_dir", None)
+        if bundled is not None and bundled.resolve() != settings.uploads_dir.resolve():
+            bundled_target = resolve_canonical_media_path(bundled, storage_key)
+            if bundled_target.is_file():
+                return bundled_target
+        return target
+
     # Endpoint legacy condicional a ZAVEN_LEGACY_MEDIA_ENDPOINT=true con expiración a 90 días (T015)
     @app.get("/media/v1/{storage_key:path}", tags=["Multimedia"], summary="Endpoint legacy de activo multimedia")
     async def get_legacy_media_file(request: Request, storage_key: str):
@@ -167,7 +178,7 @@ def create_app(settings: Settings | None = None, mailer: Mailer | None = None) -
         if hasattr(request.app.state, "media_read_limiter"):
             enforce(request.app.state.media_read_limiter, ip)
 
-        target = resolve_canonical_media_path(settings.uploads_dir, storage_key)
+        target = _find_local_media_target(storage_key)
         if target.is_file():
             try:
                 with open(target, "rb") as f:
@@ -188,7 +199,7 @@ def create_app(settings: Settings | None = None, mailer: Mailer | None = None) -
             headers["Link"] = f'</media/{storage_key}>; rel="successor-version"'
             return FileResponse(target, media_type=mime, headers=headers)
 
-        raise ApiError(404, "not_found", "Recurso multimedia no encontrado.")
+        raise ApiError(404, "not_found", "Recurso multimedia no encontrado.", headers={"Cache-Control": "no-store"})
 
     @app.get("/media/{storage_key:path}", tags=["Multimedia"], summary="Entrega confinada y segura de activo multimedia")
     async def get_media_file(request: Request, storage_key: str):
@@ -198,7 +209,7 @@ def create_app(settings: Settings | None = None, mailer: Mailer | None = None) -
             enforce(request.app.state.media_read_limiter, ip)
 
         # 2. Validación sintáctica y confinamiento canónico estricto (ZAV-SEC-01 / ZAV-SEC-05)
-        target = resolve_canonical_media_path(settings.uploads_dir, storage_key)
+        target = _find_local_media_target(storage_key)
 
         if target.is_file():
             # 2. Detección MIME real por magic bytes (FR-004)
@@ -226,16 +237,12 @@ def create_app(settings: Settings | None = None, mailer: Mailer | None = None) -
                 status_code=307,
             )
 
-        fallback = settings.uploads_dir / "fallback_prototype.jpeg"
-        if fallback.is_file():
-            return FileResponse(fallback, media_type="image/jpeg", headers={
-                "Cache-Control": "public, max-age=3600",
-                "Access-Control-Allow-Origin": "*",
-                "Cross-Origin-Resource-Policy": "cross-origin",
-                "X-Content-Type-Options": "nosniff",
-            })
-
-        raise ApiError(404, "not_found", "Recurso multimedia no encontrado.")
+        raise ApiError(
+            404,
+            "not_found",
+            "Recurso multimedia no encontrado.",
+            headers={"Cache-Control": "no-store"},
+        )
 
     def _is_rate_limit_bypassed(req: Request) -> bool:
         if req.headers.get("x-bypass-rate-limit") == "1":

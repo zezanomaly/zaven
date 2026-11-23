@@ -476,9 +476,10 @@ def _format_media_row(row: dict[str, Any]) -> dict[str, Any]:
         from ..config import get_settings
         st = get_settings()
 
-        # 1. Si existe físicamente en almacenamiento local en disco, servir desde endpoint local
+        # 1. Si existe físicamente en almacenamiento local en disco (o bundled_uploads_dir), servir desde endpoint local
         local_path = st.uploads_dir / clean_key
-        if local_path.is_file():
+        bundled_dir = getattr(st, "bundled_uploads_dir", None)
+        if local_path.is_file() or (bundled_dir is not None and (bundled_dir / clean_key).is_file()):
             base = st.api_media_base_url.rstrip("/")
             row["public_url"] = f"{base}/media/{clean_key}"
             return row

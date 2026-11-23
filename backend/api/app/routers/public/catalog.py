@@ -42,10 +42,13 @@ def build_cloudinary_url(
 
     clean_key = key.lstrip("/")
 
-    # 1. Si existe físicamente en el disco local en uploads_dir, servir desde endpoint local
+    # 1. Si existe físicamente en el disco local en uploads_dir (o bundled_uploads_dir), servir desde endpoint local
     if settings:
         try:
-            if (settings.uploads_dir / clean_key).is_file():
+            bundled = getattr(settings, "bundled_uploads_dir", None)
+            if (settings.uploads_dir / clean_key).is_file() or (
+                bundled is not None and (bundled / clean_key).is_file()
+            ):
                 base = settings.api_media_base_url.rstrip("/")
                 return f"{base}/media/{clean_key}"
         except Exception:

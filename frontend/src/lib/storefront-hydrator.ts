@@ -8,6 +8,7 @@
  */
 import { SessionManager } from './session';
 import { DemoStorage } from './demo-storage';
+import { appendMediaAssetVersion, sanitizeBrandingUrl } from './branding-logo';
 import type {
   BrandingSectionPayload,
   HeroSectionPayload,
@@ -269,6 +270,45 @@ export function sanitizeSvgIcon(rawSvg: string | null | undefined, doc: Document
   }
 }
 
+function resolveBrandingUrl(raw: LogoRef | MediaRef | ImageRef | string | null | undefined): string | null {
+  if (!raw) return null;
+  if (typeof raw === 'string') return sanitizeBrandingUrl(raw);
+  if (typeof raw === 'object') {
+    const candidate = (raw as LogoRef).public_url || (raw as LogoRef).url;
+    const safe = sanitizeBrandingUrl(candidate);
+    if (!safe) return null;
+    const assetId = (raw as LogoRef).media_asset_id;
+    return appendMediaAssetVersion(safe, typeof assetId === 'number' ? assetId : null);
+  }
+  return null;
+}
+
+function bindBrandingImageFallback(img: HTMLImageElement | null, defaultFallback: string): void {
+  if (!img) return;
+  const fallbackSrc = img.dataset.fallbackSrc || defaultFallback;
+  img.dataset.fallbackSrc = fallbackSrc;
+  if (img.dataset.fallbackBound === '1') return;
+  img.dataset.fallbackBound = '1';
+  img.addEventListener('error', () => {
+    const targetFallback = img.dataset.fallbackSrc || defaultFallback;
+    if (!targetFallback || img.dataset.fallbackApplied === '1') return;
+    if (img.getAttribute('src') === targetFallback) return;
+    img.dataset.fallbackApplied = '1';
+    img.setAttribute('src', targetFallback);
+  });
+}
+
+function bindAllBrandingFallbacks(doc: Document): void {
+  bindBrandingImageFallback(doc.querySelector<HTMLImageElement>('#brand-wordmark-title .brand-isologo.isologo-negativo'), '/assets/isologo-negativo.svg');
+  bindBrandingImageFallback(doc.querySelector<HTMLImageElement>('#brand-wordmark-title .brand-isologo.isologo-positivo'), '/assets/isologo-positivo.svg');
+  bindBrandingImageFallback(doc.querySelector<HTMLImageElement>('#capsule-brand-link .brand-isologo.isologo-negativo'), '/assets/isologo-negativo.svg');
+  bindBrandingImageFallback(doc.querySelector<HTMLImageElement>('#capsule-brand-link .brand-isologo.isologo-positivo'), '/assets/isologo-positivo.svg');
+  bindBrandingImageFallback(doc.querySelector<HTMLImageElement>('#capsule-brand-link .orb-brand-logo.orb-logo-dark'), '/assets/ZEZ_LOGO_DARK.png');
+  bindBrandingImageFallback(doc.querySelector<HTMLImageElement>('#capsule-brand-link .orb-brand-logo.orb-logo-light'), '/assets/ZEZ_LOGO_LIGHT.png');
+  bindBrandingImageFallback(doc.querySelector<HTMLImageElement>('.public-footer .footer-brand .brand-isologo.isologo-negativo'), '/assets/isologo-negativo.svg');
+  bindBrandingImageFallback(doc.querySelector<HTMLImageElement>('.public-footer .footer-brand .brand-isologo.isologo-positivo'), '/assets/isologo-positivo.svg');
+}
+
 function updateImageElement(
   img: HTMLImageElement | null,
   url: string | null,
@@ -277,6 +317,7 @@ function updateImageElement(
   if (!img || !url) return;
   img.removeAttribute('srcset');
   img.removeAttribute('sizes');
+  delete img.dataset.fallbackApplied;
   img.src = url;
   img.dataset.originalSrc = url;
   if (alt) {
@@ -356,27 +397,29 @@ export function applyBrandingContent(
 ): void {
   if (!branding) return;
 
+  bindAllBrandingFallbacks(doc);
+
   // Header principal
   const headerBrand = doc.getElementById('brand-wordmark-title');
   if (headerBrand) {
     updateImageElement(
       headerBrand.querySelector<HTMLImageElement>('.brand-isologo.isologo-negativo'),
-      resolveMediaUrl(branding.header_logo_dark),
+      resolveBrandingUrl(branding.header_logo_dark),
       resolveMediaAlt(branding.header_logo_dark)
     );
     updateImageElement(
       headerBrand.querySelector<HTMLImageElement>('.brand-isologo.isologo-positivo'),
-      resolveMediaUrl(branding.header_logo_light),
+      resolveBrandingUrl(branding.header_logo_light),
       resolveMediaAlt(branding.header_logo_light)
     );
   }
 
-  // Header flotante (Cápsula Líquida: estado expandido + orbe compacto cuando hay logo personalizado)
+  // Header flotante (Cápsula Líquida: estado expandido + orbe compacto sincronizado con CMS o restauración por defecto)
   const capsuleBrand = doc.getElementById('capsule-brand-link');
   if (capsuleBrand) {
-    const floatingDarkUrl = resolveMediaUrl(branding.floating_logo_dark);
+    const floatingDarkUrl = resolveBrandingUrl(branding.floating_logo_dark);
     const floatingDarkAlt = resolveMediaAlt(branding.floating_logo_dark);
-    const floatingLightUrl = resolveMediaUrl(branding.floating_logo_light);
+    const floatingLightUrl = resolveBrandingUrl(branding.floating_logo_light);
     const floatingLightAlt = resolveMediaAlt(branding.floating_logo_light);
 
     updateImageElement(
@@ -390,19 +433,20 @@ export function applyBrandingContent(
       floatingLightAlt
     );
 
-    if (floatingDarkUrl && !floatingDarkUrl.endsWith('/assets/isologo-negativo.svg')) {
-      updateImageElement(
-        capsuleBrand.querySelector<HTMLImageElement>('.orb-brand-logo.orb-logo-dark'),
-        floatingDarkUrl,
-        ''
-      );
+    const orbDarkImg = capsuleBrand.querySelector<HTMLImageElement>('.orb-brand-logo.orb-logo-dark');
+    if (floatingDarkUrl) {
+      const targetOrbDark = floatingDarkUrl.endsWith('/assets/isologo-negativo.svg')
+        ? '/assets/ZEZ_LOGO_DARK.png'
+        : floatingDarkUrl;
+      updateImageElement(orbDarkImg, targetOrbDark, '');
     }
-    if (floatingLightUrl && !floatingLightUrl.endsWith('/assets/isologo-positivo.svg')) {
-      updateImageElement(
-        capsuleBrand.querySelector<HTMLImageElement>('.orb-brand-logo.orb-logo-light'),
-        floatingLightUrl,
-        ''
-      );
+
+    const orbLightImg = capsuleBrand.querySelector<HTMLImageElement>('.orb-brand-logo.orb-logo-light');
+    if (floatingLightUrl) {
+      const targetOrbLight = floatingLightUrl.endsWith('/assets/isologo-positivo.svg')
+        ? '/assets/ZEZ_LOGO_LIGHT.png'
+        : floatingLightUrl;
+      updateImageElement(orbLightImg, targetOrbLight, '');
     }
   }
 
@@ -411,12 +455,12 @@ export function applyBrandingContent(
   if (footerBrand) {
     updateImageElement(
       footerBrand.querySelector<HTMLImageElement>('.brand-isologo.isologo-negativo'),
-      resolveMediaUrl(branding.footer_logo_dark),
+      resolveBrandingUrl(branding.footer_logo_dark),
       resolveMediaAlt(branding.footer_logo_dark)
     );
     updateImageElement(
       footerBrand.querySelector<HTMLImageElement>('.brand-isologo.isologo-positivo'),
-      resolveMediaUrl(branding.footer_logo_light),
+      resolveBrandingUrl(branding.footer_logo_light),
       resolveMediaAlt(branding.footer_logo_light)
     );
   }
@@ -1117,8 +1161,12 @@ export function initStorefrontLiveSync(options: { scope?: 'branding' | 'full' } 
   };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => run(false), { once: true });
+    document.addEventListener('DOMContentLoaded', () => {
+      bindAllBrandingFallbacks(document);
+      run(false);
+    }, { once: true });
   } else {
+    bindAllBrandingFallbacks(document);
     run(false);
   }
 

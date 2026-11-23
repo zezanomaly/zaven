@@ -83,7 +83,7 @@ export function attachBrandingUploadListeners(): void {
           const uploaded = await api.uploadMedia(file, altInput?.value || 'ZAVEN');
           updateWorkingDraft<BrandingSectionPayload>('branding', prev => {
             if (!prev[slot.key]) {
-              prev[slot.key] = { url: uploaded.public_url, public_url: uploaded.public_url, alt_text: altInput?.value || 'ZAVEN', is_decorative: true };
+              prev[slot.key] = { url: uploaded.public_url, public_url: uploaded.public_url, media_asset_id: uploaded.id, alt_text: altInput?.value || 'ZAVEN', is_decorative: true };
             } else {
               prev[slot.key].url = uploaded.public_url;
               prev[slot.key].public_url = uploaded.public_url;

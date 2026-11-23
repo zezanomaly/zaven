@@ -1,4 +1,5 @@
 ---
+import { resolveBrandingLogoUrl } from '../../lib/branding-logo';
 import type { BrandingSectionPayload } from '../../types/storefront';
 
 interface Props {
@@ -8,9 +9,9 @@ interface Props {
 const { branding } = Astro.props;
 const currentYear = new Date().getFullYear();
 
-const footerLogoDark = branding?.footer_logo_dark?.public_url || '/assets/isologo-negativo.svg';
+const footerLogoDark = resolveBrandingLogoUrl(branding?.footer_logo_dark, '/assets/isologo-negativo.svg');
 const footerLogoDarkAlt = branding?.footer_logo_dark?.alt_text || 'ZAVEN';
-const footerLogoLight = branding?.footer_logo_light?.public_url || '/assets/isologo-positivo.svg';
+const footerLogoLight = resolveBrandingLogoUrl(branding?.footer_logo_light, '/assets/isologo-positivo.svg');
 const footerLogoLightAlt = branding?.footer_logo_light?.alt_text || 'ZAVEN';
 ---
 
@@ -22,6 +23,7 @@ const footerLogoLightAlt = branding?.footer_logo_light?.alt_text || 'ZAVEN';
         <a href="/" class="footer-brand" aria-label="ZAVEN - Ir a inicio">
           <img
             src={footerLogoDark}
+            data-fallback-src="/assets/isologo-negativo.svg"
             alt={footerLogoDarkAlt}
             class="brand-isologo isologo-negativo"
             width="160"
@@ -30,6 +32,7 @@ const footerLogoLightAlt = branding?.footer_logo_light?.alt_text || 'ZAVEN';
           />
           <img
             src={footerLogoLight}
+            data-fallback-src="/assets/isologo-positivo.svg"
             alt={footerLogoLightAlt}
             class="brand-isologo isologo-positivo"
             width="160"

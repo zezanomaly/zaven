@@ -1,6 +1,7 @@
 ---
 import ThemeToggle from './ThemeToggle.astro';
 import LiquidHeaderCapsule from './LiquidHeaderCapsule.astro';
+import { resolveBrandingLogoUrl } from '../../lib/branding-logo';
 import type { BrandingSectionPayload } from '../../types/storefront';
 
 interface Props {
@@ -11,9 +12,9 @@ interface Props {
 const { currentPath = '/', branding } = Astro.props;
 const isHome = currentPath === '/';
 
-const headerLogoDark = branding?.header_logo_dark?.public_url || '/assets/isologo-negativo.svg';
+const headerLogoDark = resolveBrandingLogoUrl(branding?.header_logo_dark, '/assets/isologo-negativo.svg');
 const headerLogoDarkAlt = branding?.header_logo_dark?.alt_text || 'ZAVEN';
-const headerLogoLight = branding?.header_logo_light?.public_url || '/assets/isologo-positivo.svg';
+const headerLogoLight = resolveBrandingLogoUrl(branding?.header_logo_light, '/assets/isologo-positivo.svg');
 const headerLogoLightAlt = branding?.header_logo_light?.alt_text || 'ZAVEN';
 
 const navItems = [
@@ -29,6 +30,7 @@ const navItems = [
     <a href="/" class="brand-link" id="brand-wordmark-title" aria-label="ZAVEN - Ir a inicio">
       <img
         src={headerLogoDark}
+        data-fallback-src="/assets/isologo-negativo.svg"
         alt={headerLogoDarkAlt}
         class="brand-isologo isologo-negativo"
         width="144"
@@ -37,6 +39,7 @@ const navItems = [
       />
       <img
         src={headerLogoLight}
+        data-fallback-src="/assets/isologo-positivo.svg"
         alt={headerLogoLightAlt}
         class="brand-isologo isologo-positivo"
         width="144"
