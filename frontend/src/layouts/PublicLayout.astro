@@ -37,7 +37,7 @@ const twitterCard = resolveTwitterCardType(pathname);
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -46,18 +46,15 @@ const twitterCard = resolveTwitterCardType(pathname);
     <link rel="icon" type="image/svg+xml" href="/assets/isologo-negativo.svg" />
 
     <!-- Metadatos de Plataforma Moderna (MWG: dark-mode-toggle, respect-os-text-scale) -->
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="text-scale" content="scale" />
 
-    <!-- Anti-FOUC: Inicialización síncrona temprana de tema antes de renderizar el DOM (FR-006, SC-002) -->
+    <!-- Anti-FOUC: Inicialización síncrona temprana de tema (Dark por defecto salvo preferencia explícita) -->
     <script is:inline>
       (function() {
         try {
           var stored = localStorage.getItem('zaven_theme');
-          var theme = (stored === 'dark' || stored === 'light') ? stored : null;
-          if (!theme) {
-            theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
-          }
+          var theme = (stored === 'dark' || stored === 'light') ? stored : 'dark';
           document.documentElement.setAttribute('data-theme', theme);
           document.documentElement.style.colorScheme = theme;
           var metaColor = document.querySelector('meta[name="color-scheme"]');

@@ -61,17 +61,15 @@ export function getSystemTheme(): ThemeMode {
 
 /**
  * Resuelve la jerarquía del tema inicial:
- * 1. Preferencia explícita en localStorage.
- * 2. Preferencia del sistema operativo.
- * 3. Fallback predeterminado institucional de ZAVEN ('dark').
+ * 1. Preferencia explícita guardada en localStorage ('dark' | 'light').
+ * 2. Tema inicial institucional por defecto ('dark').
  */
 export function resolveInitialTheme(): ThemeMode {
   const stored = getStoredTheme();
   if (stored) {
     return stored;
   }
-  const system = getSystemTheme();
-  return system || 'dark';
+  return 'dark';
 }
 
 /**
@@ -99,10 +97,16 @@ export function applyTheme(theme: ThemeMode, persist: boolean = true): void {
 
   const previousTheme = getCurrentTheme();
 
-  // 1. Aplicar data-theme y color-scheme en elemento raíz
+  // 1. Aplicar data-theme, color-scheme en elemento raíz y meta color-scheme sincronizado
   document.documentElement.setAttribute(THEME_ATTRIBUTE, theme);
   try {
     document.documentElement.style.colorScheme = theme;
+    const metaColor = typeof document.querySelector === 'function'
+      ? document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')
+      : null;
+    if (metaColor) {
+      metaColor.content = theme;
+    }
   } catch (_e) {
     // Ignorar si el navegador no permite asignación directa
   }

@@ -225,7 +225,7 @@ describe('ZAVEN Theme Manager (theme.ts)', () => {
       expect(resolveInitialTheme()).toBe('light');
     });
 
-    it('debe evaluar la preferencia del sistema si no hay tema guardado', () => {
+    it('debe iniciar siempre en "dark" cuando no hay tema guardado, incluso si el sistema operativo prefiere modo claro', () => {
       const customMatchMedia = vi.fn((query: string) => ({
         matches: query.includes('prefers-color-scheme: light'),
         media: query,
@@ -240,10 +240,10 @@ describe('ZAVEN Theme Manager (theme.ts)', () => {
       window.matchMedia = customMatchMedia;
       vi.stubGlobal('matchMedia', customMatchMedia);
 
-      expect(resolveInitialTheme()).toBe('light');
+      expect(resolveInitialTheme()).toBe('dark');
     });
 
-    it('debe retornar "dark" institucional como fallback predeterminado si no hay selección ni preferencia clara', () => {
+    it('debe retornar "dark" institucional como tema inicial predeterminado sin selección previa', () => {
       expect(resolveInitialTheme()).toBe('dark');
     });
   });

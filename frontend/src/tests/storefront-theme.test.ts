@@ -214,14 +214,28 @@ describe('Storefront Theme System (storefront-theme.test.ts)', () => {
       expect(resolved).toBe('light');
     });
 
-    it('respeta la preferencia del sistema operativo si no hay almacenamiento previo', () => {
+    it('inicia siempre en modo oscuro (dark) por defecto si no hay almacenamiento previo, incluso con SO en modo claro', () => {
       (window.matchMedia as any).mockImplementation((query: string) => ({
         matches: query.includes('light'),
         media: query
       }));
 
       const resolved = resolveInitialTheme();
-      expect(resolved).toBe('light');
+      expect(resolved).toBe('dark');
+    });
+
+    it('declara data-theme="dark" y arranque oscuro por defecto sin override del SO en PublicLayout, AdminLayout y login', () => {
+      const files = [
+        path.resolve(__dirname, '../layouts/PublicLayout.astro'),
+        path.resolve(__dirname, '../layouts/AdminLayout.astro'),
+        path.resolve(__dirname, '../pages/admin/login.astro'),
+      ];
+      for (const filePath of files) {
+        const content = fs.readFileSync(filePath, 'utf-8');
+        expect(content).toContain('<html lang="es" data-theme="dark">');
+        expect(content).toContain('<meta name="color-scheme" content="dark light" />');
+        expect(content).not.toContain("prefers-color-scheme: light");
+      }
     });
 
     it('captura SecurityError graciosamente en modo incógnito estricto sin lanzar excepciones', () => {
