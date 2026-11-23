@@ -14,6 +14,17 @@ const title = dropGalleryPayload?.title || 'Pasillo de Autor';
 const mouseHint = dropGalleryPayload?.mouse_hint || 'Desplázate para avanzar';
 const touchHint = dropGalleryPayload?.touch_hint || 'Desliza para avanzar';
 const tagActionText = dropGalleryPayload?.tag_action_text || 'Ver';
+const endWallMode = dropGalleryPayload?.end_wall_mode === 'image' ? 'image' : 'text';
+const endWallTitle = dropGalleryPayload?.end_wall_title !== undefined && dropGalleryPayload?.end_wall_title !== null
+  ? dropGalleryPayload.end_wall_title
+  : 'ZAVEN';
+const endWallSubtitle = dropGalleryPayload?.end_wall_subtitle !== undefined && dropGalleryPayload?.end_wall_subtitle !== null
+  ? dropGalleryPayload.end_wall_subtitle
+  : 'FIN DEL PASILLO · EXPLORA LAS COLECCIONES';
+const rawEndWallImg = dropGalleryPayload?.end_wall_image;
+const endWallImageUrl = typeof rawEndWallImg === 'string'
+  ? rawEndWallImg.trim()
+  : (typeof rawEndWallImg === 'object' && rawEndWallImg !== null ? (rawEndWallImg.public_url || rawEndWallImg.url || '').trim() : '');
 
 const defaultFallbackCollections: Array<CollectionOut & { products: ProductCardOut[] }> = [
   {
@@ -139,6 +150,10 @@ const totalCountFormatted = String(totalCollections).padStart(2, '0');
   data-theme="dark"
   data-bar="dark"
   data-glow="#DFFF00"
+  data-end-wall-mode={endWallMode}
+  data-end-wall-title={endWallTitle}
+  data-end-wall-subtitle={endWallSubtitle}
+  data-end-wall-image-url={endWallImageUrl}
   aria-labelledby="aisle-title"
 >
   <!-- Track vertical calibrado a 660vh / 660svh para cinemática continua de scroll (FR-009) -->

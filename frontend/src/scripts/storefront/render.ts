@@ -639,10 +639,31 @@ export function renderDropGalleryEditor(): void {
   const draft = getWorkingDraft<DropGallerySectionPayload>('drop_gallery');
   if (!draft) return;
 
+  const endWallMode = draft.end_wall_mode === 'image' ? 'image' : 'text';
+  const endWallTitle =
+    draft.end_wall_title !== undefined && draft.end_wall_title !== null
+      ? draft.end_wall_title
+      : 'ZAVEN';
+  const endWallSubtitle =
+    draft.end_wall_subtitle !== undefined && draft.end_wall_subtitle !== null
+      ? draft.end_wall_subtitle
+      : 'FIN DEL PASILLO · EXPLORA LAS COLECCIONES';
+  const rawImg = draft.end_wall_image;
+  const endWallImageUrl =
+    typeof rawImg === 'string'
+      ? rawImg
+      : rawImg && typeof rawImg === 'object'
+        ? rawImg.public_url || rawImg.url || ''
+        : '';
+  const endWallImageAlt =
+    rawImg && typeof rawImg === 'object' && rawImg.alt_text
+      ? rawImg.alt_text
+      : 'Mural final del pasillo 3D';
+
   container.innerHTML = `
-    <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
       <p style="font-size: 0.8125rem; color: var(--color-text-secondary); margin: 0;">
-        Personaliza los textos editoriales del pasillo de autor 3D. Las prendas y geometría 3D se sincronizan de forma autónoma con las colecciones activas.
+        Personaliza los textos editoriales y el mural del fondo del pasillo 3D. Las prendas colgadas se sincronizan de forma autónoma con las colecciones activas.
       </p>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
         <div>
@@ -664,6 +685,71 @@ export function renderDropGalleryEditor(): void {
         <div>
           <label class="form-label" for="gallery-tag">Texto de Acción en Etiqueta Flotante (máx 20 caracteres)</label>
           <input type="text" id="gallery-tag" class="form-input" maxlength="20" value="${escapeHtml(draft.tag_action_text || 'Ver')}" />
+        </div>
+      </div>
+
+      <!-- Mural al Final del Pasillo 3D (Texto o Imagen) -->
+      <div style="border-top: 1px solid var(--color-border); padding-top: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
+        <div>
+          <h5 style="margin: 0 0 0.25rem 0; font-size: 0.95rem; font-weight: 600;">Mural al Final del Pasillo (3D)</h5>
+          <p style="font-size: 0.8125rem; color: var(--color-text-secondary); margin: 0;">
+            Elige si al fondo del pasillo 3D se muestra un letrero tipográfico (texto) o una imagen/logotipo personalizado (proporción recomendada 2:1, fondo transparente o PNG/WebP).
+          </p>
+        </div>
+
+        <fieldset style="border: 1px solid var(--color-border); border-radius: 6px; padding: 0.75rem 1rem; margin: 0;">
+          <legend style="font-size: 0.8125rem; font-weight: 600; padding: 0 0.4rem;">Tipo de contenido al final del pasillo</legend>
+          <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; padding-top: 0.25rem;">
+            <div style="display: inline-flex; align-items: center; gap: 0.5rem;">
+              <input type="radio" id="gallery-end-wall-mode-text" name="gallery-end-wall-mode" value="text" ${endWallMode === 'text' ? 'checked' : ''} />
+              <label for="gallery-end-wall-mode-text" style="cursor: pointer; font-size: 0.875rem;">Texto editorial</label>
+            </div>
+            <div style="display: inline-flex; align-items: center; gap: 0.5rem;">
+              <input type="radio" id="gallery-end-wall-mode-image" name="gallery-end-wall-mode" value="image" ${endWallMode === 'image' ? 'checked' : ''} />
+              <label for="gallery-end-wall-mode-image" style="cursor: pointer; font-size: 0.875rem;">Imagen / Logotipo</label>
+            </div>
+          </div>
+        </fieldset>
+
+        <div id="gallery-end-wall-text-fields" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; ${endWallMode === 'image' ? 'opacity: 0.75;' : ''}">
+          <div>
+            <label class="form-label" for="gallery-end-wall-title">Texto Principal del Mural (máx 40 caracteres)</label>
+            <input type="text" id="gallery-end-wall-title" class="form-input" maxlength="40" value="${escapeHtml(endWallTitle)}" placeholder="Ej: ZEZ ANOMALY" />
+          </div>
+          <div>
+            <label class="form-label" for="gallery-end-wall-subtitle">Subtítulo del Mural (opcional, máx 80 caracteres)</label>
+            <input type="text" id="gallery-end-wall-subtitle" class="form-input" maxlength="80" value="${escapeHtml(endWallSubtitle)}" placeholder="Ej: FIN DEL PASILLO · EXPLORA LAS COLECCIONES" />
+          </div>
+        </div>
+
+        <div id="gallery-end-wall-image-fields" style="padding: 1rem; border: 1px solid var(--color-border); border-radius: 6px; background: rgba(0, 0, 0, 0.2);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <strong style="font-size: 0.875rem;">Imagen / Logotipo de Fondo del Pasillo</strong>
+            <span style="font-size: 0.75rem; color: var(--color-text-secondary);">Formato 2:1 (1024×512 px recomendado)</span>
+          </div>
+          <div style="display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap;">
+            <div style="width: 220px; height: 110px; background: #12100E; border: 1px solid #333; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 8px;">
+              ${endWallImageUrl
+                ? `<img id="gallery-end-wall-image-preview" src="${escapeHtml(endWallImageUrl)}" alt="${escapeHtml(endWallImageAlt)}" style="max-width: 100%; max-height: 100%; object-fit: contain;" />`
+                : `<span id="gallery-end-wall-image-placeholder" style="font-size: 0.75rem; color: #8c8578; text-align: center;">Sin imagen configurada (se usará texto)</span>`
+              }
+            </div>
+            <div style="flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 0.5rem;">
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <input type="file" id="upload-gallery-end-wall-image" accept="image/jpeg,image/png,image/webp,image/avif,image/svg+xml" style="display: none;" />
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-upload-gallery-end-wall-image">
+                  Subir Imagen del Mural
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm" id="btn-clear-gallery-end-wall-image">
+                  Quitar Imagen
+                </button>
+              </div>
+              <label class="form-label" for="gallery-end-wall-image-url">URL de la imagen del mural:</label>
+              <input type="text" id="gallery-end-wall-image-url" class="form-input form-input-sm" value="${escapeHtml(endWallImageUrl)}" placeholder="https://api.zez-anomaly.com/media/zaven/..." />
+              <label class="form-label" for="gallery-end-wall-image-alt">Texto alternativo accesible (alt):</label>
+              <input type="text" id="gallery-end-wall-image-alt" class="form-input form-input-sm" maxlength="150" value="${escapeHtml(endWallImageAlt)}" placeholder="Describe la imagen o logotipo..." />
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -865,6 +951,10 @@ export function renderFinalCtaEditor(): void {
             <input type="text" id="lead-title" class="form-input" maxlength="60" value="${escapeHtml(draft.lead_form.title)}" />
           </div>
           <div>
+            <label class="form-label" for="lead-btn-text">Texto Botón del Formulario (máx 35 caracteres)</label>
+            <input type="text" id="lead-btn-text" class="form-input" maxlength="35" value="${escapeHtml(draft.lead_form.button_text || 'Unirme al Drop')}" placeholder="Unirme al Drop" />
+          </div>
+          <div style="grid-column: span 2;">
             <label class="form-label" for="lead-desc">Descripción Formulario (máx 200 caracteres)</label>
             <input type="text" id="lead-desc" class="form-input" maxlength="200" value="${escapeHtml(draft.lead_form.description)}" />
           </div>

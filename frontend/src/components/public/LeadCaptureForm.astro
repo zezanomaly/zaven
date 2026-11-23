@@ -3,6 +3,7 @@ interface Props {
   variant?: 'card' | 'inline' | 'dark' | 'light';
   title?: string;
   description?: string;
+  buttonText?: string;
   source?: string;
   collectionSlug?: string;
 }
@@ -11,6 +12,7 @@ const {
   variant = 'card',
   title = "Acceso anticipado a futuros lanzamientos",
   description = "Sé de los primeros en conocer la disponibilidad de nuestros próximos drops de unidades limitadas.",
+  buttonText = "Unirme al Drop",
   source = "storefront_footer",
   collectionSlug
 } = Astro.props;
@@ -52,7 +54,7 @@ const {
       </div>
 
       <button type="submit" class="lead-submit-btn">
-        <span class="btn-text">Unirme al Drop</span>
+        <span class="btn-text">{buttonText}</span>
         <span class="btn-spinner" aria-hidden="true" style="display: none;">Enviando...</span>
       </button>
     </div>

@@ -1,3 +1,16 @@
+/* Utilidad accesible estándar: oculta visualmente preservando árbol de accesibilidad (MWG: accessibility) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
 /* Reducción de movimiento universal (WCAG 2.1 AA / FR-015, SC-004) */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -6,6 +6,7 @@
  */
 
 import { isWebGLSupported, DropGalleryEngine, checkPrefersReducedMotion } from './engine';
+import type { EndWallSignConfig } from './textures';
 import { activate2DFallback } from './fallback';
 import { DropGalleryDrawer, type CollectionWithProducts } from './drawer';
 import {
@@ -21,6 +22,17 @@ let activeEngine: DropGalleryEngine | null = null;
 let activeDrawer: DropGalleryDrawer | null = null;
 let activeMarkers: MarkersController | null = null;
 let cleanupHandlers: Array<() => void> = [];
+
+function readEndWallConfigFromDom(root: HTMLElement): EndWallSignConfig {
+  const mode = root.dataset.endWallMode === 'image' ? 'image' : 'text';
+  const title = root.dataset.endWallTitle !== undefined ? root.dataset.endWallTitle : 'ZAVEN';
+  const subtitle =
+    root.dataset.endWallSubtitle !== undefined
+      ? root.dataset.endWallSubtitle
+      : 'FIN DEL PASILLO · EXPLORA LAS COLECCIONES';
+  const imageUrl = root.dataset.endWallImageUrl || '';
+  return { mode, title, subtitle, imageUrl };
+}
 
 export function syncHeaderHeight(): number {
   if (typeof document === 'undefined') return 68;
@@ -384,6 +396,15 @@ export function initDropGallery(): void {
       document.removeEventListener('astro:before-swap', onPageHide);
     });
 
+    // 14b. Sincronización en vivo del mural al final del pasillo 3D tras hidratación CMS
+    const onStorefrontHydrated = () => {
+      void engine.updateEndWallSign(readEndWallConfigFromDom(root));
+    };
+    document.addEventListener('zaven:storefront-hydrated', onStorefrontHydrated);
+    cleanupHandlers.push(() => {
+      document.removeEventListener('zaven:storefront-hydrated', onStorefrontHydrated);
+    });
+
     // 15. Construcción asíncrona de la escena 3D y desvanecimiento del loader
     root.setAttribute('data-drop-gallery-ready', 'true');
 
@@ -393,7 +414,7 @@ export function initDropGallery(): void {
       dismissLoader();
     }, 1600);
 
-    engine.buildScene(resolvedTextureUrls)
+    engine.buildScene(resolvedTextureUrls, readEndWallConfigFromDom(root))
       .then(() => {
         clearTimeout(loaderWatchdog);
         engine.items.forEach((it, idx) => {

@@ -387,7 +387,11 @@ export const INITIAL_STOREFRONT_CONTENT: PublicStorefrontContent = {
     title: 'Pasillo de Autor',
     mouse_hint: 'Desplázate para avanzar',
     touch_hint: 'Desliza para avanzar',
-    tag_action_text: 'Ver'
+    tag_action_text: 'Ver',
+    end_wall_mode: 'text',
+    end_wall_title: 'ZAVEN',
+    end_wall_subtitle: 'FIN DEL PASILLO · EXPLORA LAS COLECCIONES',
+    end_wall_image: null
   },
   social_proof: {
     badge: 'Comunidad y respaldo',
@@ -456,7 +460,8 @@ export const INITIAL_STOREFRONT_CONTENT: PublicStorefrontContent = {
     divider_text: 'O únete a la comunidad de acceso prioritario',
     lead_form: {
       title: 'Sé el primero en acceder al próximo drop',
-      description: 'Recibe una invitación privada antes del lanzamiento público para asegurar tu talla y número de serie exclusivo.'
+      description: 'Recibe una invitación privada antes del lanzamiento público para asegurar tu talla y número de serie exclusivo.',
+      button_text: 'Unirme al Drop'
     }
   }
 };

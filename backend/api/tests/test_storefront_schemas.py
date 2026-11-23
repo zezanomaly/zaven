@@ -21,6 +21,7 @@ from app.schemas_admin import (
     FinalCtaSettingsIn,
     LeadFormIn,
     HeroSettingsIn,
+    DropGallerySettingsIn,
 )
 
 
@@ -215,4 +216,87 @@ def test_hero_settings_backward_compatibility():
     assert settings.cover_image.url == "https://res.cloudinary.com/zaven/cover_canonical.webp"
     assert settings.cover_image_light is None
     assert settings.cover_image_dark is None
+
+
+def test_drop_gallery_settings_end_wall_text_and_image():
+    # Retrocompatibilidad sin campos end_wall_*
+    legacy = DropGallerySettingsIn.model_validate({
+        "eyebrow": "DROP 01",
+        "title": "Pasillo de Autor",
+        "mouse_hint": "Desplázate",
+        "touch_hint": "Desliza",
+        "tag_action_text": "Ver",
+    })
+    assert legacy.end_wall_mode is None
+    assert legacy.end_wall_title is None
+    assert legacy.end_wall_subtitle is None
+    assert legacy.end_wall_image is None
+
+    # Modo texto personalizado + whitespace en imagen -> None
+    text_mode = DropGallerySettingsIn.model_validate({
+        "title": "FOUR IDEAS",
+        "mouse_hint": "Rueda",
+        "touch_hint": "Desliza",
+        "end_wall_mode": "text",
+        "end_wall_title": "ZEZ ANOMALY",
+        "end_wall_subtitle": "FIN DEL PASILLO · COLECCIONES",
+        "end_wall_image": "   ",
+    })
+    assert text_mode.end_wall_mode == "text"
+    assert text_mode.end_wall_title == "ZEZ ANOMALY"
+    assert text_mode.end_wall_subtitle == "FIN DEL PASILLO · COLECCIONES"
+    assert text_mode.end_wall_image is None
+
+    # Modo imagen personalizada con MediaRef
+    img_mode = DropGallerySettingsIn.model_validate({
+        "title": "FOUR IDEAS",
+        "mouse_hint": "Rueda",
+        "touch_hint": "Desliza",
+        "end_wall_mode": "image",
+        "end_wall_image": "https://api.zez-anomaly.com/media/zaven/mural.png",
+    })
+    assert img_mode.end_wall_mode == "image"
+    assert img_mode.end_wall_image is not None
+    assert img_mode.end_wall_image.url == "https://api.zez-anomaly.com/media/zaven/mural.png"
+
+    # Modo inválido y SSRF rechazados
+    with pytest.raises(ValidationError):
+        DropGallerySettingsIn.model_validate({
+            "title": "FOUR IDEAS",
+            "mouse_hint": "Rueda",
+            "touch_hint": "Desliza",
+            "end_wall_mode": "video",
+        })
+
+    with pytest.raises(ValidationError):
+        DropGallerySettingsIn.model_validate({
+            "title": "FOUR IDEAS",
+            "mouse_hint": "Rueda",
+            "touch_hint": "Desliza",
+            "end_wall_mode": "image",
+            "end_wall_image": "http://169.254.169.254/latest/meta-data/",
+        })
+
+
+def test_final_cta_lead_form_optional_button_text():
+    legacy = FinalCtaSettingsIn.model_validate({
+        "title": "No sigas el patrón",
+        "description": "Explora el universo ZEZ.",
+        "cta_text": "DESCUBRIR",
+        "lead_form": {"title": "Acceso VIP", "description": "Novedades exclusivas"},
+    })
+    assert legacy.lead_form.button_text is None
+
+    custom = FinalCtaSettingsIn.model_validate({
+        "title": "No sigas el patrón",
+        "description": "Explora el universo ZEZ.",
+        "cta_text": "DESCUBRIR",
+        "lead_form": {
+            "title": "Acceso VIP",
+            "description": "Novedades exclusivas",
+            "button_text": "QUIERO ACCESO",
+        },
+    })
+    assert custom.lead_form.button_text == "QUIERO ACCESO"
+
 

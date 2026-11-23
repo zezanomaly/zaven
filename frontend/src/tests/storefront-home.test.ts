@@ -89,11 +89,12 @@ describe('Storefront Home - Lógica y Utilidades (US1)', () => {
     const heroPath = path.resolve(__dirname, '../components/public/Hero.astro');
     const content = fs.readFileSync(heroPath, 'utf-8');
 
-    // CTA primario único
+    // CTA primario único gobernado por el CMS (sin texto hardcodeado duplicado)
     expect(content).toMatch(/href=\{ctaDestination\}/);
     expect(content).toContain('#drop-activo');
     expect(content).toContain('id="hero-cta-btn"');
-    expect(content).toContain('Explorar colección');
+    expect(content).toContain('<span>{ctaText}</span>');
+    expect(content).not.toContain('<span class="visually-hidden">Explorar colección</span>');
     // No debe tener el botón secundario en competencia en el Hero (A4)
     expect(content).not.toContain('btn-hero-secondary');
 

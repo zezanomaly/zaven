@@ -32,6 +32,7 @@ const badge = hero?.badge || "Drop Inaugural · Edición Limitada";
 const title = hero?.title || "Viste arte gráfico de autor sin uniformarte";
 const lead = hero?.lead || "Prendas de corte exclusivo en algodón de alto gramaje con ilustraciones originales en serigrafía. Confeccionadas éticamente en Colombia en tirajes estrictamente limitados.";
 const ctaText = hero?.cta_text || "EXPLORAR PIEZAS";
+const ctaHasArrow = /[→←↑↓↗↘↙↖➜➔➝➞➡]/.test(ctaText);
 const ctaDestination = hero?.cta_destination || "#drop-activo";
 const proofStripText = hero?.proof_strip_text || "100 unidades numeradas por referencia";
 
@@ -93,11 +94,10 @@ const bgDark = typeof rawBgDark === "string" && rawBgDark.trim()
             class="btn-hero-primary"
             id="hero-cta-btn"
             data-track-cta="hero"
-            aria-label="Explorar colección - Explorar piezas del drop activo"
+            aria-label={ctaText}
           >
             <span>{ctaText}</span>
-            <span class="visually-hidden">Explorar colección</span>
-            <!-- Phosphor Icon: ArrowDown (estilo geométrico sobrio) -->
+            <!-- Phosphor Icon: ArrowDown (estilo geométrico sobrio; se oculta si el texto ya incluye flecha) -->
             <svg
               class="hero-icon"
               xmlns="http://www.w3.org/2000/svg"
@@ -106,6 +106,7 @@ const bgDark = typeof rawBgDark === "string" && rawBgDark.trim()
               viewBox="0 0 256 256"
               fill="currentColor"
               aria-hidden="true"
+              hidden={ctaHasArrow}
             >
               <path
                 d="M205.66,149.66l-72,72a8,8,0,0,1-11.32,0l-72-72a8,8,0,0,1,11.32-11.32L120,196.69V40a8,8,0,0,1,16,0V196.69l58.34-58.35a8,8,0,0,1,11.32,11.32Z"

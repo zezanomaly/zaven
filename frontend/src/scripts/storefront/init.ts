@@ -873,6 +873,16 @@ export function attachDropGalleryListeners(): void {
   const touchInput = document.getElementById('gallery-touch') as HTMLInputElement | null;
   const tagInput = document.getElementById('gallery-tag') as HTMLInputElement | null;
 
+  const radioText = document.getElementById('gallery-end-wall-mode-text') as HTMLInputElement | null;
+  const radioImage = document.getElementById('gallery-end-wall-mode-image') as HTMLInputElement | null;
+  const endWallTitleInput = document.getElementById('gallery-end-wall-title') as HTMLInputElement | null;
+  const endWallSubtitleInput = document.getElementById('gallery-end-wall-subtitle') as HTMLInputElement | null;
+  const endWallUrlInput = document.getElementById('gallery-end-wall-image-url') as HTMLInputElement | null;
+  const endWallAltInput = document.getElementById('gallery-end-wall-image-alt') as HTMLInputElement | null;
+  const endWallFileInput = document.getElementById('upload-gallery-end-wall-image') as HTMLInputElement | null;
+  const btnUploadEndWall = document.getElementById('btn-upload-gallery-end-wall-image') as HTMLButtonElement | null;
+  const btnClearEndWall = document.getElementById('btn-clear-gallery-end-wall-image') as HTMLButtonElement | null;
+
   if (eyebrowInput) {
     eyebrowInput.oninput = () => {
       updateWorkingDraft<DropGallerySectionPayload>('drop_gallery', prev => { prev.eyebrow = eyebrowInput.value || null; return prev; });
@@ -896,6 +906,122 @@ export function attachDropGalleryListeners(): void {
   if (tagInput) {
     tagInput.oninput = () => {
       updateWorkingDraft<DropGallerySectionPayload>('drop_gallery', prev => { prev.tag_action_text = tagInput.value; return prev; });
+    };
+  }
+
+  const syncModeOpacity = (mode: 'text' | 'image') => {
+    const textFields = document.getElementById('gallery-end-wall-text-fields');
+    if (textFields) textFields.style.opacity = mode === 'image' ? '0.75' : '1';
+  };
+
+  if (radioText) {
+    radioText.onchange = () => {
+      if (!radioText.checked) return;
+      updateWorkingDraft<DropGallerySectionPayload>('drop_gallery', prev => {
+        prev.end_wall_mode = 'text';
+        return prev;
+      });
+      syncModeOpacity('text');
+    };
+  }
+  if (radioImage) {
+    radioImage.onchange = () => {
+      if (!radioImage.checked) return;
+      updateWorkingDraft<DropGallerySectionPayload>('drop_gallery', prev => {
+        prev.end_wall_mode = 'image';
+        return prev;
+      });
+      syncModeOpacity('image');
+    };
+  }
+  if (endWallTitleInput) {
+    endWallTitleInput.oninput = () => {
+      updateWorkingDraft<DropGallerySectionPayload>('drop_gallery', prev => {
+        prev.end_wall_title = endWallTitleInput.value;
+        return prev;
+      });
+    };
+  }
+  if (endWallSubtitleInput) {
+    endWallSubtitleInput.oninput = () => {
+      updateWorkingDraft<DropGallerySectionPayload>('drop_gallery', prev => {
+        prev.end_wall_subtitle = endWallSubtitleInput.value;
+        return prev;
+      });
+    };
+  }
+  if (endWallUrlInput) {
+    endWallUrlInput.oninput = () => {
+      const val = endWallUrlInput.value.trim();
+      updateWorkingDraft<DropGallerySectionPayload>('drop_gallery', prev => {
+        prev.end_wall_image = val
+          ? {
+              url: val,
+              public_url: val,
+              alt_text: endWallAltInput?.value || 'Mural final del pasillo 3D',
+              is_decorative: false,
+            }
+          : null;
+        return prev;
+      });
+    };
+  }
+  if (endWallAltInput) {
+    endWallAltInput.oninput = () => {
+      updateWorkingDraft<DropGallerySectionPayload>('drop_gallery', prev => {
+        if (prev.end_wall_image && typeof prev.end_wall_image === 'object') {
+          prev.end_wall_image.alt_text = endWallAltInput.value;
+        }
+        return prev;
+      });
+    };
+  }
+  if (btnUploadEndWall && endWallFileInput) {
+    btnUploadEndWall.onclick = () => {
+      endWallFileInput.click();
+    };
+  }
+  if (endWallFileInput) {
+    endWallFileInput.onchange = async () => {
+      const file = endWallFileInput.files?.[0];
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('La imagen del mural supera los 10 MB permitidos.', true);
+        return;
+      }
+      try {
+        showToast('Subiendo imagen para el final del pasillo 3D...', false);
+        const uploaded = await api.uploadMedia(file, endWallAltInput?.value || 'Mural final del pasillo 3D');
+        updateWorkingDraft<DropGallerySectionPayload>('drop_gallery', prev => {
+          prev.end_wall_mode = 'image';
+          prev.end_wall_image = {
+            url: uploaded.public_url,
+            public_url: uploaded.public_url,
+            alt_text: endWallAltInput?.value || 'Mural final del pasillo 3D',
+            media_asset_id: uploaded.id,
+            is_decorative: false,
+          };
+          return prev;
+        });
+        renderStorefrontModule();
+        attachDropGalleryListeners();
+        showToast('Imagen del mural cargada en borrador.', false);
+      } catch (err) {
+        console.error('Error al subir imagen del mural:', err);
+        showToast('Error al subir la imagen del mural.', true);
+      }
+    };
+  }
+  if (btnClearEndWall) {
+    btnClearEndWall.onclick = () => {
+      updateWorkingDraft<DropGallerySectionPayload>('drop_gallery', prev => {
+        prev.end_wall_image = null;
+        prev.end_wall_mode = 'text';
+        return prev;
+      });
+      renderStorefrontModule();
+      attachDropGalleryListeners();
+      showToast('Imagen del mural eliminada. Se usará el modo texto.', false);
     };
   }
 }
@@ -1192,6 +1318,7 @@ export function attachFinalCtaListeners(): void {
   const dividerInput = document.getElementById('cta-divider') as HTMLInputElement | null;
   const leadTitleInput = document.getElementById('lead-title') as HTMLInputElement | null;
   const leadDescInput = document.getElementById('lead-desc') as HTMLInputElement | null;
+  const leadBtnTextInput = document.getElementById('lead-btn-text') as HTMLInputElement | null;
 
   if (titleInput) {
     titleInput.oninput = () => {
@@ -1237,6 +1364,15 @@ export function attachFinalCtaListeners(): void {
       updateWorkingDraft<FinalCtaSectionPayload>('final_cta', prev => {
         if (!prev.lead_form) prev.lead_form = { title: '', description: '' };
         prev.lead_form.description = leadDescInput.value;
+        return prev;
+      });
+    };
+  }
+  if (leadBtnTextInput) {
+    leadBtnTextInput.oninput = () => {
+      updateWorkingDraft<FinalCtaSectionPayload>('final_cta', prev => {
+        if (!prev.lead_form) prev.lead_form = { title: '', description: '' };
+        prev.lead_form.button_text = leadBtnTextInput.value.trim() || null;
         return prev;
       });
     };

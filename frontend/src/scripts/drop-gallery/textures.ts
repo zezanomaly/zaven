@@ -946,10 +946,102 @@ export function createBlobTexture(renderer?: WebGLRenderer): CanvasTexture {
   }, renderer);
 }
 
+export interface EndWallSignConfig {
+  mode?: 'text' | 'image';
+  title?: string | null;
+  subtitle?: string | null;
+  imageUrl?: string | null;
+}
+
+const DEFAULT_END_WALL_TITLE = 'ZAVEN';
+const DEFAULT_END_WALL_SUBTITLE = 'FIN DEL PASILLO · EXPLORA LAS COLECCIONES';
+
+function loadSignImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        reject(new Error(`Timeout loading end-wall sign image: ${url}`));
+      }
+    }, 3500);
+
+    image.onload = () => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve(image);
+      }
+    };
+    image.onerror = (err) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      }
+    };
+    image.src = optimizeCloudinaryUrl(url, 1024, 512);
+  });
+}
+
+function drawFittedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  centerX: number,
+  baselineY: number,
+  maxWidth: number,
+  startPx: number,
+  minPx: number,
+  weight: string,
+  letterSpacingPx: number
+): void {
+  let fontSize = startPx;
+  while (fontSize >= minPx) {
+    ctx.font = `${weight} ${fontSize}px "Montserrat", sans-serif`;
+    if ('letterSpacing' in ctx) (ctx as any).letterSpacing = `${Math.round(letterSpacingPx * (fontSize / startPx))}px`;
+    const measured = typeof ctx.measureText === 'function' ? ctx.measureText(text).width : text.length * fontSize * 0.6;
+    if (measured <= maxWidth || fontSize === minPx) break;
+    fontSize -= 4;
+  }
+  const appliedSpacing = Math.round(letterSpacingPx * (fontSize / startPx));
+  ctx.fillText(text, centerX + appliedSpacing / 2, baselineY);
+}
+
 /**
- * Genera el letrero final del pasillo Luxury ("FIN DEL PASILLO").
+ * Genera el mural al final del pasillo 3D (modo texto editorial o imagen personalizada).
  */
-export async function buildSignTexture(renderer?: WebGLRenderer): Promise<CanvasTexture> {
+export async function buildSignTexture(
+  renderer?: WebGLRenderer,
+  config?: EndWallSignConfig
+): Promise<CanvasTexture> {
+  const mode = config?.mode === 'image' ? 'image' : 'text';
+  const imageUrl = typeof config?.imageUrl === 'string' ? config.imageUrl.trim() : '';
+
+  if (mode === 'image' && imageUrl && typeof Image !== 'undefined') {
+    try {
+      const img = await loadSignImage(imageUrl);
+      const natW = Math.max(1, img.naturalWidth || img.width || 1024);
+      const natH = Math.max(1, img.naturalHeight || img.height || 512);
+
+      return canvasTex(1024, 512, (x, w, h) => {
+        const padX = 48;
+        const padY = 36;
+        const boxW = w - padX * 2;
+        const boxH = h - padY * 2;
+        const scale = Math.min(boxW / natW, boxH / natH);
+        const drawW = natW * scale;
+        const drawH = natH * scale;
+        const dx = (w - drawW) / 2;
+        const dy = (h - drawH) / 2;
+        x.drawImage(img, dx, dy, drawW, drawH);
+      }, renderer);
+    } catch {
+      // Fallback limpio al cartel tipográfico si la imagen no pudo cargarse
+    }
+  }
+
   if (typeof document !== 'undefined' && document.fonts) {
     try {
       await Promise.race([
@@ -959,20 +1051,37 @@ export async function buildSignTexture(renderer?: WebGLRenderer): Promise<Canvas
     } catch (_) {}
   }
 
+  const title =
+    config?.title !== undefined && config?.title !== null
+      ? config.title.trim()
+      : DEFAULT_END_WALL_TITLE;
+  const subtitle =
+    config?.subtitle !== undefined && config?.subtitle !== null
+      ? config.subtitle.trim()
+      : DEFAULT_END_WALL_SUBTITLE;
+
   return canvasTex(1024, 512, (x, w, h) => {
     x.textAlign = 'center';
-    x.fillStyle = '#EDE6D6';
-    x.font = '300 120px "Montserrat", sans-serif';
-    if ('letterSpacing' in x) (x as any).letterSpacing = '18px';
-    x.fillText('ZAVEN', w / 2 + 9, 230);
 
-    x.fillStyle = '#C4A672';
-    x.fillRect(w / 2 - 36, 272, 72, 4);
+    const hasTitle = title.length > 0;
+    const hasSubtitle = subtitle.length > 0;
 
-    x.fillStyle = '#A89F8E';
-    x.font = '500 24px "Montserrat", sans-serif';
-    if ('letterSpacing' in x) (x as any).letterSpacing = '6px';
-    x.fillText('FIN DEL PASILLO · EXPLORA LAS COLECCIONES', w / 2, 340);
+    if (hasTitle) {
+      x.fillStyle = '#EDE6D6';
+      const titleY = hasSubtitle ? 230 : Math.round(h / 2 + 34);
+      drawFittedText(x, title, w / 2, titleY, w - 96, 120, 44, '300', 18);
+    }
+
+    if (hasTitle && hasSubtitle) {
+      x.fillStyle = '#C4A672';
+      x.fillRect(w / 2 - 36, 272, 72, 4);
+    }
+
+    if (hasSubtitle) {
+      x.fillStyle = '#A89F8E';
+      const subY = hasTitle ? 340 : Math.round(h / 2 + 10);
+      drawFittedText(x, subtitle, w / 2, subY, w - 80, 24, 15, '500', 6);
+    }
   }, renderer);
 }
 

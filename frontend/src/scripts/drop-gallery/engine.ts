@@ -58,6 +58,7 @@ import {
   createBlobTexture,
   buildSignTexture,
   makeCollectionTexture,
+  type EndWallSignConfig,
 } from './textures';
 import { isUvHitOnAlphaMask } from './interaction';
 import type { EngineStatus, ViewLayout, FocusLayout, CollectionItem3D } from './types';
@@ -235,6 +236,7 @@ export class DropGalleryEngine {
   private rafId: number | null = null;
   private isRunning: boolean = false;
   private options: EngineOptions;
+  private endWallSignVersion: number = 0;
 
   // Elementos DOM para sincronización UI
   public tagElement: HTMLElement | null = null;
@@ -317,12 +319,15 @@ export class DropGalleryEngine {
     }
   }
 
-  public async buildScene(resolvedTextureUrls: string[] = []): Promise<void> {
+  public async buildScene(
+    resolvedTextureUrls: string[] = [],
+    endWallConfig?: EndWallSignConfig
+  ): Promise<void> {
     const count = this.collections.length;
     const floorTex = createFloorTexture(this.renderer);
     const wallTex = createWallTexture(40, ROOM_H, this.renderer);
     const blobTex = createBlobTexture(this.renderer);
-    const signTex = await buildSignTexture(this.renderer);
+    const signTex = await buildSignTexture(this.renderer, endWallConfig);
 
     this.roomStructure = buildRoomStructure(this.scene, count, floorTex, wallTex, signTex);
     this.camZ1 = this.roomStructure.camZ1;
@@ -714,6 +719,41 @@ export class DropGalleryEngine {
     this.positionTag();
     this.renderer.render(this.scene, this.camera);
   };
+
+  /**
+   * Actualiza dinámicamente la textura del mural al final del pasillo 3D
+   * cuando llegan cambios en vivo desde el CMS (modo texto o imagen).
+   */
+  public async updateEndWallSign(config: EndWallSignConfig): Promise<void> {
+    const signMesh = this.roomStructure?.sign;
+    if (!signMesh) return;
+
+    const currentVersion = (this.endWallSignVersion || 0) + 1;
+    this.endWallSignVersion = currentVersion;
+    const nextTex = await buildSignTexture(this.renderer, config);
+
+    if (currentVersion !== this.endWallSignVersion) {
+      nextTex.dispose();
+      return;
+    }
+
+    const mat = signMesh.material as MeshBasicMaterial;
+    if (!mat) {
+      nextTex.dispose();
+      return;
+    }
+
+    const prevTex = mat.map;
+    mat.map = nextTex;
+    mat.needsUpdate = true;
+    if (prevTex && prevTex !== nextTex) {
+      prevTex.dispose();
+    }
+
+    if (this.ready && this.renderer && this.scene && this.camera) {
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
 
   public resize(width: number, height: number): void {
     this.applyLayout();

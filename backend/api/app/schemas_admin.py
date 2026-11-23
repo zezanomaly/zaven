@@ -736,6 +736,18 @@ class DropGallerySettingsIn(In):
     mouse_hint: str = Field(..., max_length=40)
     touch_hint: str = Field(..., max_length=40)
     tag_action_text: str = Field(default="Ver", max_length=20)
+    end_wall_mode: Literal["text", "image"] | None = None
+    end_wall_title: str | None = Field(None, max_length=40)
+    end_wall_subtitle: str | None = Field(None, max_length=80)
+    end_wall_image: MediaRef | None = None
+
+    @field_validator("end_wall_image", mode="before")
+    @classmethod
+    def sanitize_end_wall_image(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            clean = v.strip()
+            return clean if clean else None
+        return v
 
 
 class StatItemIn(In):
@@ -778,6 +790,7 @@ class FaqSettingsIn(ThemeBackgroundsIn):
 class LeadFormIn(In):
     title: str = Field(..., max_length=60)
     description: str = Field(..., max_length=200)
+    button_text: str | None = Field(None, max_length=35)
 
 
 class FinalCtaSettingsIn(ThemeBackgroundsIn):

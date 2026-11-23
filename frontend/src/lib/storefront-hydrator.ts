@@ -29,6 +29,7 @@ export const STOREFRONT_HYDRATED_EVENT = 'zaven:storefront-hydrated';
 
 const DEFAULT_HERO_BG_LIGHT = '/images/hero/hero-bg-default-light.webp';
 const DEFAULT_HERO_BG_DARK = '/images/hero/hero-bg-default-dark.webp';
+const CTA_ARROW_GLYPH_RE = /[→←↑↓↗↘↙↖➜➔➝➞➡]/;
 
 const DEFAULT_BENEFIT_ICON_SVGS: readonly string[] = [
   '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,72a8,8,0,0,0-8,8,40,40,0,0,1-40,40H80a40,40,0,0,1-40-40,8,8,0,0,0-16,0,56.06,56.06,0,0,0,48.65,55.43,88.16,88.16,0,0,0,47.35,52.28V208H104a8,8,0,0,0,0,16h48a8,8,0,0,0,0-16H136V187.71a88.16,88.16,0,0,0,47.35-52.28A56.06,56.06,0,0,0,232,80,8,8,0,0,0,224,72ZM128,176a72.08,72.08,0,0,1-72-72,8,8,0,0,1,16,0,56.06,56.06,0,0,0,56,56,8,8,0,0,1,0,16Z"/></svg>',
@@ -456,12 +457,18 @@ function applyHeroContent(hero: HeroSectionPayload | null | undefined, doc: Docu
 
   const ctaBtn = doc.getElementById('hero-cta-btn');
   if (ctaBtn) {
+    // Limpieza defensiva de textos duplicados heredados (.visually-hidden) en HTML estático antiguo
+    ctaBtn.querySelectorAll('.visually-hidden').forEach((node) => node.remove());
     const safeDest = sanitizeHref(hero.cta_destination);
     if (safeDest) ctaBtn.setAttribute('href', safeDest);
     if (hero.cta_text) {
       const ctaSpan = ctaBtn.querySelector<HTMLElement>('span:not(.visually-hidden)');
       if (ctaSpan) ctaSpan.textContent = hero.cta_text;
-      ctaBtn.setAttribute('aria-label', `${hero.cta_text} - Explorar piezas del drop activo`);
+      ctaBtn.setAttribute('aria-label', hero.cta_text);
+      const heroIcon = ctaBtn.querySelector<SVGElement>('.hero-icon');
+      if (heroIcon) {
+        heroIcon.toggleAttribute('hidden', CTA_ARROW_GLYPH_RE.test(hero.cta_text));
+      }
     }
   }
 
@@ -686,6 +693,23 @@ function applyDropGalleryContent(dropGallery: DropGallerySectionPayload | null |
       tagCtaEl.textContent = dropGallery.tag_action_text;
     }
   }
+
+  // Sincronización del mural al final del pasillo 3D (modo texto o imagen)
+  const endWallMode = dropGallery.end_wall_mode === 'image' ? 'image' : 'text';
+  const endWallTitle =
+    dropGallery.end_wall_title !== undefined && dropGallery.end_wall_title !== null
+      ? dropGallery.end_wall_title
+      : 'ZAVEN';
+  const endWallSubtitle =
+    dropGallery.end_wall_subtitle !== undefined && dropGallery.end_wall_subtitle !== null
+      ? dropGallery.end_wall_subtitle
+      : 'FIN DEL PASILLO · EXPLORA LAS COLECCIONES';
+  const endWallImageUrl = resolveMediaUrl(dropGallery.end_wall_image) || '';
+
+  section.dataset.endWallMode = endWallMode;
+  section.dataset.endWallTitle = endWallTitle;
+  section.dataset.endWallSubtitle = endWallSubtitle;
+  section.dataset.endWallImageUrl = endWallImageUrl;
 }
 
 /**
@@ -931,12 +955,17 @@ function applyFinalCtaContent(finalCta: FinalCtaSectionPayload | null | undefine
 
   const ctaBtn = doc.getElementById('final-primary-cta');
   if (ctaBtn) {
+    ctaBtn.querySelectorAll('.visually-hidden').forEach((node) => node.remove());
     const safeDest = sanitizeHref(finalCta.cta_destination);
     if (safeDest) ctaBtn.setAttribute('href', safeDest);
     if (finalCta.cta_text) {
-      const span = ctaBtn.querySelector<HTMLElement>('span');
+      const span = ctaBtn.querySelector<HTMLElement>('span:not(.visually-hidden)');
       if (span) span.textContent = finalCta.cta_text;
       ctaBtn.setAttribute('aria-label', finalCta.cta_text);
+      const arrowIcon = ctaBtn.querySelector<SVGElement>('.cta-arrow-icon, .final-icon');
+      if (arrowIcon) {
+        arrowIcon.toggleAttribute('hidden', CTA_ARROW_GLYPH_RE.test(finalCta.cta_text));
+      }
     }
   }
 
@@ -969,8 +998,12 @@ function applyFinalCtaContent(finalCta: FinalCtaSectionPayload | null | undefine
     const leadWrapper = section.querySelector('.lead-form-wrapper');
     const leadTitle = leadWrapper?.querySelector<HTMLElement>('.lead-title');
     const leadDesc = leadWrapper?.querySelector<HTMLElement>('.lead-description');
+    const leadBtnText = leadWrapper?.querySelector<HTMLElement>('.lead-submit-btn .btn-text');
     if (leadTitle && finalCta.lead_form.title) leadTitle.textContent = finalCta.lead_form.title;
     if (leadDesc && finalCta.lead_form.description) leadDesc.textContent = finalCta.lead_form.description;
+    if (leadBtnText && typeof finalCta.lead_form.button_text === 'string' && finalCta.lead_form.button_text.trim()) {
+      leadBtnText.textContent = finalCta.lead_form.button_text.trim();
+    }
   }
 }
 

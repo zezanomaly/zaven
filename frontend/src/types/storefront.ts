@@ -266,6 +266,10 @@ export interface DropGallerySectionPayload {
   mouse_hint: string;
   touch_hint: string;
   tag_action_text: string;
+  end_wall_mode?: 'text' | 'image' | null;
+  end_wall_title?: string | null;
+  end_wall_subtitle?: string | null;
+  end_wall_image?: MediaRef | string | null;
 }
 
 export interface StatItem {
@@ -312,6 +316,7 @@ export interface FaqSectionPayload {
 export interface LeadFormPayload {
   title: string;
   description: string;
+  button_text?: string | null;
 }
 
 export interface FinalCtaSectionPayload {
