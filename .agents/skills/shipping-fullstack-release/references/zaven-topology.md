@@ -33,12 +33,18 @@ Reference data for the `shipping-fullstack-release` skill in the ZAVEN monorepo.
 - **Live Domains:** `https://zez-anomaly.com` / `https://www.zez-anomaly.com`
 - **Proxy Rewrites (`frontend/vercel.json`):**
   - `/v1/:path*`, `/admin/v1/:path*`, `/auth/:path*`, `/media/:path*`, `/healthz`, `/readyz` → `https://api.zez-anomaly.com/...`
-- **Deploy Command:**
-  ```powershell
-  Push-Location frontend
-  vercel --prod --yes
-  Pop-Location
-  ```
+- **GitHub Auto-Deploy & Root Directory (`frontend`):**
+  - Pushing to `main` automatically triggers a Vercel production build from repo root with `Root Directory = frontend`.
+  - **NEVER** run `vercel --prod` from inside `frontend/` (fails with `The specified Root Directory "frontend" does not exist`).
+  - Inspect & redeploy (after Railway `SUCCESS` if backend payload/schema changed):
+    ```powershell
+    Push-Location frontend
+    vercel ls --environment production
+    vercel inspect <deployment-url>
+    # Only if auto-deploy raced Railway or needs fresh SSG build:
+    vercel redeploy <deployment-url> --yes
+    Pop-Location
+    ```
 
 ## 4. Local Pre-Deploy Verification Commands (`pwsh`)
 ```powershell

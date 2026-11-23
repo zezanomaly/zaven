@@ -24,7 +24,7 @@ digraph release_flow {
     "Backend paths\nin commit?" [shape=diamond];
     "Push -> Wait Railway\nSUCCESS + /readyz 200" [shape=box];
     "Push -> Confirm Railway\nSKIPPED (no backend diff)" [shape=box];
-    "Deploy Frontend SSG\n(vercel --prod --yes)" [shape=box];
+    "Deploy Frontend SSG\n(verify auto-deploy or vercel redeploy)" [shape=box];
     "Run scripts/verify-live-release.py\n(GET probes + media + 404 no-store)" [shape=box];
     "All live checks green?" [shape=diamond];
     "Report SHA + URLs + Evidence" [shape=box];
@@ -36,9 +36,9 @@ digraph release_flow {
     "Fresh gates green\nafter LAST edit?" -> "STOP: Fix or Rollback" [label="no"];
     "Backend paths\nin commit?" -> "Push -> Wait Railway\nSUCCESS + /readyz 200" [label="yes"];
     "Backend paths\nin commit?" -> "Push -> Confirm Railway\nSKIPPED (no backend diff)" [label="no"];
-    "Push -> Wait Railway\nSUCCESS + /readyz 200" -> "Deploy Frontend SSG\n(vercel --prod --yes)";
-    "Push -> Confirm Railway\nSKIPPED (no backend diff)" -> "Deploy Frontend SSG\n(vercel --prod --yes)";
-    "Deploy Frontend SSG\n(vercel --prod --yes)" -> "Run scripts/verify-live-release.py\n(GET probes + media + 404 no-store)";
+    "Push -> Wait Railway\nSUCCESS + /readyz 200" -> "Deploy Frontend SSG\n(verify auto-deploy or vercel redeploy)";
+    "Push -> Confirm Railway\nSKIPPED (no backend diff)" -> "Deploy Frontend SSG\n(verify auto-deploy or vercel redeploy)";
+    "Deploy Frontend SSG\n(verify auto-deploy or vercel redeploy)" -> "Run scripts/verify-live-release.py\n(GET probes + media + 404 no-store)";
     "Run scripts/verify-live-release.py\n(GET probes + media + 404 no-store)" -> "All live checks green?";
     "All live checks green?" -> "Report SHA + URLs + Evidence" [label="yes"];
     "All live checks green?" -> "STOP: Fix or Rollback" [label="no"];
@@ -68,12 +68,18 @@ Execute every phase in strict order. Do not advance if any gate fails.
 3. **If only frontend/docs/skills changed:** confirm Railway marked the commit `SKIPPED` (expected per `watchPatterns`) and proceed to Phase 4.
 
 ### Phase 4: Frontend Rollout Second (Vercel SSG)
-1. Deploy **only after** Phase 3 succeeds so Astro SSG build-time fetches hit the live updated backend.
-2. Run inside `frontend/` **without `--prebuilt`**:
+1. Inspect Vercel production deployments **only after** Phase 3 succeeds:
    ```powershell
-   Push-Location frontend; vercel --prod --yes; Pop-Location
+   Push-Location frontend; vercel ls --environment production; Pop-Location
    ```
-3. Confirm production alias (`https://zez-anomaly.com`) points to the new `Ready` deployment URL.
+2. **Monorepo Root Directory rule:** When Vercel Project Settings has `Root Directory = frontend` (as in ZAVEN), **never** run `vercel --prod` from inside `frontend/` (Vercel looks for `frontend/frontend/` and fails). Instead:
+   - Check the GitHub auto-deploy for `$RELEASE_SHA` via `vercel inspect <deployment-url>`.
+   - If the auto-deploy built **before** Railway finished `SUCCESS` (when backend schemas/payloads changed), rebuild cleanly against the live backend with:
+     ```powershell
+     Push-Location frontend; vercel redeploy <deployment-url> --yes; Pop-Location
+     ```
+   - Never use `--prebuilt` (risks shipping local `dist/` bound to `localhost:8000`).
+3. Confirm production alias (`https://zez-anomaly.com`) points to the `Ready` deployment URL.
 
 ### Phase 5: Live Production Verification
 Run the bundled zero-dependency verifier (always uses HTTP **`GET`**, never `HEAD`):
@@ -94,7 +100,7 @@ Verify exit code `0` covering:
 | Audit tree & index | `git status -s` · `git diff --cached --name-status` | Zero secrets, zero `.playwright-mcp/` or temp files |
 | Backend deploy status | Railway MCP `list-deployments` / `describe-service` | Exact `$RELEASE_SHA` = `SUCCESS` (or `SKIPPED` if frontend-only) |
 | Backend failure triage | Railway MCP `get-logs` (`limit: 100`) | Identify root cause before retrying |
-| Frontend prod deploy | `Push-Location frontend; vercel --prod --yes; Pop-Location` | Deployment `Ready` + aliased to live domain |
+| Frontend prod deploy | `Push-Location frontend; vercel ls --environment production` + `vercel redeploy <url> --yes` | Deployment `Ready` + aliased to live domain (built after Railway `SUCCESS`) |
 | Live E2E smoke + media | `python .agents/skills/shipping-fullstack-release/scripts/verify-live-release.py` | Exit `0`, all probes `PASS` |
 | Rollback | Railway previous healthy deploy / `git revert $RELEASE_SHA`; `vercel rollback` | Never run destructive DB `down` migrations in prod |
 
@@ -104,6 +110,7 @@ Verify exit code `0` covering:
 - **Running `vercel --prod` while Railway is `BUILDING`:** Astro SSG fetches `/v1/storefront` at build time; racing Railway bakes stale HTML/URLs into production.
 - **Treating `/healthz` as sufficient:** `/healthz` skips database pools; always check `/readyz` (`200`).
 - **Running `railway up` alongside GitHub auto-deploy:** Spawns duplicate deployments that race on the same service.
+- **Running `vercel --prod` inside `frontend/` when `Root Directory = frontend`:** Fails with `The specified Root Directory "frontend" does not exist`. Inspect GitHub auto-deploy via `vercel ls --environment production` and use `vercel redeploy <url> --yes` when rebuilding after Railway.
 - **Using `vercel --prebuilt`:** Ships a local `dist/` that may embed `localhost:8000` instead of Vercel production env vars.
 
 ## Rationalizations & Red Flags — STOP
