@@ -554,7 +554,6 @@ const testimonials = socialProofPayload?.testimonials && socialProofPayload.test
     const track = carousel.querySelector<HTMLElement>('[data-carousel-track]');
     const prevBtn = carousel.querySelector<HTMLButtonElement>('[data-carousel-prev]');
     const nextBtn = carousel.querySelector<HTMLButtonElement>('[data-carousel-next]');
-    const dots = carousel.querySelectorAll<HTMLElement>('[data-carousel-dot]');
 
     if (!track || !prevBtn || !nextBtn) return;
 
@@ -595,6 +594,7 @@ const testimonials = socialProofPayload?.testimonials && socialProofPayload.test
       prevBtn.disabled = currentScroll <= 2;
       nextBtn.disabled = currentScroll >= maxScroll - 2;
 
+      const dots = carousel.querySelectorAll<HTMLElement>('[data-carousel-dot]');
       if (dots.length > 0) {
         const cards = track.querySelectorAll<HTMLElement>('.testimonial-card');
         let activeIdx = 0;
@@ -613,6 +613,7 @@ const testimonials = socialProofPayload?.testimonials && socialProofPayload.test
     };
 
     track.addEventListener('scroll', updateState, { passive: true });
+    document.addEventListener('zaven:storefront-hydrated', updateState);
     updateState();
   }
 

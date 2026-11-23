@@ -194,7 +194,7 @@ const totalCountFormatted = String(totalCollections).padStart(2, '0');
       </nav>
 
       <!-- Etiqueta flotante proyectada en 2D sobre la colección activa (#tag) -->
-      <div class="tag" id="tag" aria-hidden="true">
+      <div class="tag" id="tag" data-tag-action-text={tagActionText} aria-hidden="true">
         <span class="tag__name"></span>
         <span class="tag__price"></span>
         <span class="tag__cta">{tagActionText}</span>

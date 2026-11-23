@@ -295,10 +295,14 @@ async def publish_storefront(
             [actor, actor, section_key],
         )
     else:
-        # Publicación global: validar todas las secciones con borrador pendiente
+        # Publicación global: validar todas las secciones con borrador pendiente o diferencia de payload
         pending_rows = await fetch_all(
             conn,
-            "SELECT section_key, draft_payload FROM zaven.storefront_settings WHERE has_pending_draft = true FOR UPDATE",
+            """SELECT section_key, draft_payload
+                 FROM zaven.storefront_settings
+                WHERE has_pending_draft = true
+                   OR draft_payload IS DISTINCT FROM published_payload
+                  FOR UPDATE""",
             [],
         )
         for row in pending_rows:
@@ -324,6 +328,7 @@ async def publish_storefront(
                       updated_at = clock_timestamp(),
                       updated_by = %s
                 WHERE has_pending_draft = true
+                   OR draft_payload IS DISTINCT FROM published_payload
             RETURNING section_key""",
             [actor, actor],
         )
@@ -363,6 +368,7 @@ async def discard_draft(
                       updated_at = clock_timestamp(),
                       updated_by = %s
                 WHERE has_pending_draft = true
+                   OR draft_payload IS DISTINCT FROM published_payload
             RETURNING section_key""",
             [actor],
         )

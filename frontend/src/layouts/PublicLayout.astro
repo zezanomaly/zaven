@@ -42,7 +42,7 @@ const twitterCard = resolveTwitterCardType(pathname);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- Content Security Policy (FR-003: Autorización de entrega CDN Cloudinary y backend local / producción) -->
-    <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: https://res.cloudinary.com https://api.zez-anomaly.com https://*.railway.app https://*.up.railway.app http://localhost:8000 http://127.0.0.1:8000;" />
+    <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob: https://res.cloudinary.com https://api.zez-anomaly.com https://*.railway.app https://*.up.railway.app http://localhost:8000 http://127.0.0.1:8000;" />
     <link rel="icon" type="image/svg+xml" href="/assets/isologo-negativo.svg" />
 
     <!-- Metadatos de Plataforma Moderna (MWG: dark-mode-toggle, respect-os-text-scale) -->
@@ -161,12 +161,16 @@ const twitterCard = resolveTwitterCardType(pathname);
 
     <Footer branding={branding} />
 
-    <!-- Inicialización de Control de Tema y Sincronización Multi-Pestaña -->
+    <!-- Inicialización de Control de Tema, Sincronización Multi-Pestaña e Hidratación de Branding CMS -->
     <script>
       import { toggleTheme, initThemeSync } from '../lib/theme';
+      import { initStorefrontLiveSync } from '../lib/storefront-hydrator';
 
       // Sincronización multi-pestaña reactiva en tiempo real (FR-008)
       initThemeSync();
+
+      // Hidratación dinámica de logotipos publicados en todas las páginas públicas del Storefront
+      initStorefrontLiveSync({ scope: 'branding' });
 
       // Vinculación de conmutadores de tema
       function setupThemeToggles() {

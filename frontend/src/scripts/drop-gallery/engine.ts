@@ -508,8 +508,13 @@ export class DropGalleryEngine {
       }
     }
     if (this.tagCtaElement) {
-      const supportsHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-      this.tagCtaElement.textContent = supportsHover ? 'Ver' : 'Toca';
+      const configuredActionText = this.tagElement?.dataset?.tagActionText?.trim();
+      if (configuredActionText) {
+        this.tagCtaElement.textContent = configuredActionText;
+      } else {
+        const supportsHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        this.tagCtaElement.textContent = supportsHover ? 'Ver' : 'Toca';
+      }
     }
   }
 

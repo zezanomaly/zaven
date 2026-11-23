@@ -99,7 +99,8 @@ function updateBenefitsScene(scene: SceneBinding, scrollY: number): void {
   const isDesktop = window.innerWidth >= 1024 && window.matchMedia('(pointer: fine)').matches;
 
   const cards = scene.stickyFrameEl.querySelectorAll<HTMLElement>('.benefit-card-3d');
-  const activeIndex = Math.min(3, Math.floor(progress * 4));
+  const cardCount = Math.max(1, cards.length);
+  const activeIndex = Math.min(cardCount - 1, Math.floor(progress * cardCount));
 
   cards.forEach((card, index) => {
     const { translateZ, rotateY, opacity } = calculateBenefitCardTransform(index, progress);

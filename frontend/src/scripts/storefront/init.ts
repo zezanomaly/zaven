@@ -6,11 +6,14 @@ import {
   getSectionSettings,
   updateWorkingDraft,
   clearSectionDirty,
+  revertWorkingDraft,
+  getDirtySectionKeys,
   storefrontStore,
 } from './state';
-import { renderStorefrontModule } from './render';
+import { renderStorefrontModule, updateStatusBadges } from './render';
 import { api } from '../../lib/api';
 import { showToast } from '../../lib/toast';
+import { notifyStorefrontPublished } from '../../lib/storefront-hydrator';
 import type {
   StorefrontSectionKey,
   BrandingSectionPayload,
@@ -101,9 +104,13 @@ export function attachBrandingUploadListeners(): void {
     if (resetBtn) {
       resetBtn.onclick = () => {
         updateWorkingDraft<BrandingSectionPayload>('branding', prev => {
-          prev[slot.key].url = slot.defaultUrl;
-          prev[slot.key].public_url = slot.defaultUrl;
-          prev[slot.key].media_asset_id = null;
+          if (!prev[slot.key]) {
+            (prev as any)[slot.key] = { url: slot.defaultUrl, public_url: slot.defaultUrl, alt_text: altInput?.value || 'ZAVEN', media_asset_id: null };
+          } else {
+            (prev[slot.key] as any).url = slot.defaultUrl;
+            prev[slot.key].public_url = slot.defaultUrl;
+            prev[slot.key].media_asset_id = null;
+          }
           return prev;
         });
         renderStorefrontModule();
@@ -115,7 +122,11 @@ export function attachBrandingUploadListeners(): void {
     if (altInput) {
       altInput.oninput = () => {
         updateWorkingDraft<BrandingSectionPayload>('branding', prev => {
-          prev[slot.key].alt_text = altInput.value;
+          if (!prev[slot.key]) {
+            (prev as any)[slot.key] = { url: slot.defaultUrl, public_url: slot.defaultUrl, alt_text: altInput.value };
+          } else {
+            prev[slot.key].alt_text = altInput.value;
+          }
           return prev;
         });
       };
@@ -1214,12 +1225,20 @@ export function attachFinalCtaListeners(): void {
   }
   if (leadTitleInput) {
     leadTitleInput.oninput = () => {
-      updateWorkingDraft<FinalCtaSectionPayload>('final_cta', prev => { prev.lead_form.title = leadTitleInput.value; return prev; });
+      updateWorkingDraft<FinalCtaSectionPayload>('final_cta', prev => {
+        if (!prev.lead_form) prev.lead_form = { title: '', description: '' };
+        prev.lead_form.title = leadTitleInput.value;
+        return prev;
+      });
     };
   }
   if (leadDescInput) {
     leadDescInput.oninput = () => {
-      updateWorkingDraft<FinalCtaSectionPayload>('final_cta', prev => { prev.lead_form.description = leadDescInput.value; return prev; });
+      updateWorkingDraft<FinalCtaSectionPayload>('final_cta', prev => {
+        if (!prev.lead_form) prev.lead_form = { title: '', description: '' };
+        prev.lead_form.description = leadDescInput.value;
+        return prev;
+      });
     };
   }
 
@@ -1288,7 +1307,17 @@ function closeModal(dialog: HTMLElement | null): void {
   }
 }
 
+let unsubscribeBadgeSync: (() => void) | null = null;
+
 export function initStorefrontListeners(): void {
+  // Sincronización reactiva del badge global en tiempo real ante cualquier edición
+  if (unsubscribeBadgeSync) {
+    unsubscribeBadgeSync();
+  }
+  unsubscribeBadgeSync = storefrontStore.subscribe(() => {
+    updateStatusBadges();
+  });
+
   // Manejo de advertencia ante cambios sin guardar
   const modalUnsaved = document.getElementById('modal-unsaved-warning');
   const btnCancelNav = document.getElementById('btn-cancel-navigation');
@@ -1306,7 +1335,7 @@ export function initStorefrontListeners(): void {
       closeModal(modalUnsaved);
       if (pendingTargetTab) {
         const currentSec = getActiveSection();
-        clearSectionDirty(currentSec);
+        revertWorkingDraft(currentSec);
         setActiveSection(pendingTargetTab);
         renderStorefrontModule();
         attachActiveSectionListeners(pendingTargetTab);
@@ -1392,6 +1421,24 @@ export function initStorefrontListeners(): void {
     btnPublish.addEventListener('click', async () => {
       try {
         btnPublish.setAttribute('disabled', 'true');
+
+        // Auto-guardar borradores modificados en memoria antes de ejecutar la auditoría preflight
+        const dirtyKeys = getDirtySectionKeys();
+        if (dirtyKeys.length > 0) {
+          showToast('Guardando cambios pendientes antes de auditar...', false);
+          for (const secKey of dirtyKeys) {
+            const workingDraft = getWorkingDraft(secKey);
+            if (!workingDraft) continue;
+            const secSettings = getSectionSettings(secKey);
+            await api.saveStorefrontDraft(secKey, workingDraft, secSettings?.revision_id);
+            clearSectionDirty(secKey);
+          }
+          const synced = await api.getStorefrontSettings();
+          setStorefrontSettings(synced);
+          renderStorefrontModule();
+          attachActiveSectionListeners(getActiveSection());
+        }
+
         showToast('Ejecutando auditoría previa de publicación...', false);
 
         const audit = await api.getStorefrontPreflight(null);
@@ -1498,6 +1545,7 @@ export function initStorefrontListeners(): void {
         setStorefrontSettings(published);
         renderStorefrontModule();
         attachActiveSectionListeners(getActiveSection());
+        notifyStorefrontPublished();
         closeModal(modalAudit);
         showToast('¡Contenido publicado y en vivo en el Storefront!', false);
       } catch (err: any) {

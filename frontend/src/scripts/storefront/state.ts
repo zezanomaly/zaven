@@ -103,3 +103,30 @@ export function clearSectionDirty(key: StorefrontSectionKey): void {
     hasUnsavedChanges: anyDirty,
   });
 }
+
+export function revertWorkingDraft(key: StorefrontSectionKey): void {
+  const state = storefrontStore.getState();
+  const persisted = state.settings?.[key]?.draft_payload;
+  const newWorkingDrafts = {
+    ...state.workingDrafts,
+    ...(persisted !== undefined ? { [key]: structuredClone(persisted) } : {}),
+  };
+  const newIsDirty = {
+    ...state.isDirty,
+    [key]: false,
+  };
+  const anyDirty = Object.values(newIsDirty).some(Boolean);
+
+  storefrontStore.setState({
+    workingDrafts: newWorkingDrafts,
+    isDirty: newIsDirty,
+    hasUnsavedChanges: anyDirty,
+  });
+}
+
+export function getDirtySectionKeys(): StorefrontSectionKey[] {
+  const dirty = storefrontStore.getState().isDirty;
+  return (Object.entries(dirty) as Array<[StorefrontSectionKey, boolean | undefined]>)
+    .filter(([, isDirty]) => Boolean(isDirty))
+    .map(([key]) => key);
+}

@@ -186,3 +186,23 @@ def test_resolve_public_hero_fills_cover_fallbacks():
     assert resolved_custom["cover_image_dark"] == "https://res.cloudinary.com/zaven/dark.webp"
 
 
+@pytest.mark.asyncio
+async def test_publish_storefront_global_includes_payload_diff_guard():
+    """Garantiza que la publicación global sincroniza también filas donde draft_payload difiere de published_payload."""
+    conn = AsyncMock()
+    executed_queries: list[str] = []
+
+    async def fake_fetch_all(_conn, sql, _params):
+        executed_queries.append(sql)
+        return []
+
+    with patch("app.services.storefront_service.fetch_all", side_effect=fake_fetch_all):
+        await storefront_service.publish_storefront(conn=conn, section_key=None, actor="google:admin@zaven.co")
+
+    select_query = executed_queries[0]
+    update_query = executed_queries[1]
+    assert "draft_payload IS DISTINCT FROM published_payload" in select_query
+    assert "draft_payload IS DISTINCT FROM published_payload" in update_query
+
+
+

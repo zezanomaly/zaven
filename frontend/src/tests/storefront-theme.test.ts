@@ -446,13 +446,17 @@ describe('Storefront Theme System (storefront-theme.test.ts)', () => {
       expect(cssContent).toContain('html[data-theme="dark"] .theme-bg-scrim');
     });
 
-    it('valida que index.astro incluya hidratación de fondos y textos para tagline en modo demo', () => {
+    it('valida que index.astro delegue la hidratación en vivo y que storefront-hydrator hidrate fondos y textos de tagline en vivo y modo demo', () => {
       const indexPath = path.resolve(__dirname, '../pages/index.astro');
+      const hydratorPath = path.resolve(__dirname, '../lib/storefront-hydrator.ts');
       const indexContent = fs.readFileSync(indexPath, 'utf-8');
+      const hydratorContent = fs.readFileSync(hydratorPath, 'utf-8');
 
-      expect(indexContent).toContain("hydrateThemeBg('#tagline-reveal', demoContent.tagline)");
-      expect(indexContent).toContain('.tagline-quote');
-      expect(indexContent).toContain('.tagline-label');
+      expect(indexContent).toContain("initStorefrontLiveSync({ scope: 'full' })");
+      expect(hydratorContent).toContain("hydrateThemeBackgrounds('#tagline-reveal', tagline, doc)");
+      expect(hydratorContent).toContain('.tagline-quote');
+      expect(hydratorContent).toContain('.tagline-label');
+      expect(hydratorContent).toContain('DemoStorage.getStorefrontContent()');
     });
 
     it('declara en Hero.astro y hero.css las capas de portada diferenciadas por tema (Light / Dark)', () => {
