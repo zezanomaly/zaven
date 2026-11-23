@@ -67,6 +67,8 @@ describe('1. Botones CTA (Hero y CTA Final) + .visually-hidden', () => {
     );
     expect(a11yCss).toContain('.visually-hidden');
     expect(a11yCss).toContain('clip-path: inset(50%)');
+    expect(a11yCss).toContain('[hidden]');
+    expect(a11yCss).toContain('display: none !important');
   });
 
   it('applyStorefrontContent deja únicamente el texto administrado en #hero-cta-btn y #final-primary-cta, oculta el SVG si ya trae flecha y actualiza el botón del formulario de leads', () => {

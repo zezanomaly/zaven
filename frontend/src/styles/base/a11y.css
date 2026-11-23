@@ -1,3 +1,8 @@
+/* Garantizar respeto al atributo nativo HTML [hidden] sobre display:block de reset.css (ej. svg[hidden]) */
+[hidden] {
+  display: none !important;
+}
+
 /* Utilidad accesible estándar: oculta visualmente preservando árbol de accesibilidad (MWG: accessibility) */
 .visually-hidden:where(:not(:focus-within, :active)) {
   position: absolute !important;
