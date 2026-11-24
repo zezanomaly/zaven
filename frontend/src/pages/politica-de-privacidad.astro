@@ -1,95 +1,69 @@
 ---
 import PublicLayout from '../layouts/PublicLayout.astro';
+import { publicApi } from '../lib/public-api';
+import { getInitialPageContent } from '../lib/pages-seeds';
+import { formatLegalDateEs, renderSafeRichTextToHtml } from '../lib/safe-rich-text';
+import type { LegalPagePayload } from '../types/pages';
+
+let page: LegalPagePayload = getInitialPageContent('politica_de_privacidad');
+try {
+  const remote = await publicApi.getPublicPage('politica_de_privacidad');
+  if (remote?.content?.seo && Array.isArray(remote.content.sections)) {
+    page = remote.content;
+  }
+} catch {
+  // Respaldo institucional sin regresiones
+}
+
+const formattedDate = formatLegalDateEs(page.header.last_updated_date);
+const dateLine = page.header.legal_note
+  ? `Última actualización: ${formattedDate} | ${page.header.legal_note}`
+  : `Última actualización: ${formattedDate}`;
 ---
 
-<PublicLayout
-  title="Política de Tratamiento de Datos Personales | ZAVEN"
-  description="Política de Privacidad y Tratamiento de Datos Personales de ZAVEN conforme a la Ley Estatutaria 1581 de 2012 de Habeas Data en Colombia."
->
-  <main id="main-content" class="legal-page">
+<PublicLayout title={page.seo.title} description={page.seo.description}>
+  <div class="legal-page">
     <div class="container">
       <header class="legal-header">
-        <span class="hero-tag">Marco Legal Colombiano</span>
-        <h1 class="page-title">Política de Tratamiento de Datos Personales</h1>
-        <p class="legal-date">Última actualización: 30 de octubre de 2026 | Conforme a la Ley 1581 de 2012 y Decreto 1377 de 2013</p>
+        <span class="hero-tag" data-page-field="header.tag" hidden={!page.header.tag}>
+          {page.header.tag || ''}
+        </span>
+        <h1 class="page-title" data-page-field="header.title">{page.header.title}</h1>
+        <p class="legal-date" data-page-field="header.date">{dateLine}</p>
       </header>
 
-      <div class="legal-content">
-        <section class="legal-block">
-          <h2>1. Identificación del Responsable del Tratamiento</h2>
-          <p>
-            <strong>ZAVEN</strong> (en adelante "ZAVEN"), marca colombiana de indumentaria textil con operaciones en el territorio nacional de Colombia, es la responsable del tratamiento de los datos personales suministrados por los titulares a través de este sitio web, formularios de captación y canales de mensajería asistida.
-          </p>
-          <ul class="legal-list">
-            <li><strong>Canal de Privacidad:</strong> <a href="mailto:privacidad@zaven.co">privacidad@zaven.co</a></li>
-            <li><strong>Atención al Cliente:</strong> <a href="mailto:contacto@zaven.co">contacto@zaven.co</a></li>
-            <li><strong>Línea Oficial:</strong> +57 300 987 6543</li>
-            <li><strong>Jurisdicción:</strong> República de Colombia</li>
-          </ul>
-        </section>
-
-        <section class="legal-block">
-          <h2>2. Marco Normativo Aplicable</h2>
-          <p>
-            Esta política se formula y ejecuta en estricto cumplimiento del Artículo 15 de la Constitución Política de Colombia, la <strong>Ley Estatutaria 1581 de 2012</strong> (Régimen General de Protección de Datos Personales), el <strong>Decreto 1377 de 2013</strong> (compilado en el Decreto Único Reglamentario 1074 de 2015) y demás normas concordantes.
-          </p>
-        </section>
-
-        <section class="legal-block">
-          <h2>3. Finalidades del Tratamiento de Datos</h2>
-          <p>Los datos recolectados voluntariamente mediante nuestros formularios o canales de atención son tratados con las siguientes finalidades:</p>
-          <ul class="legal-list">
-            <li><strong>Acceso Anticipado y Lanzamientos (Doble Opt-In):</strong> Enviar comunicaciones por correo electrónico notificando la liberación de nuevos drops, disponibilidad de colecciones de unidades limitadas y contenidos editoriales de la marca, mediando confirmación explícita del titular.</li>
-            <li><strong>Gestión de Compra Asistida:</strong> Tramitar pedidos iniciados en WhatsApp, coordinar despachos con transportadoras nacionales y emitir la documentación de compraventa.</li>
-            <li><strong>Soporte y Postventa:</strong> Responder inquietudes, gestionar garantías y procesar cambios conforme a la Ley 1480 de 2011.</li>
-          </ul>
-        </section>
-
-        <section class="legal-block">
-          <h2>4. Analítica Web, Cookies y Etiquetas de Terceros</h2>
-          <p>
-            ZAVEN prioriza la navegación rápida, accesible y respetuosa de la intimidad. No comercializamos bases de datos ni compartimos perfiles de clientes con terceros para intermediación publicitaria.
-          </p>
-          <p>
-            En nuestro sitio web empleamos herramientas de medición con salvaguardas técnicas específicas:
-          </p>
-          <ul class="legal-list">
-            <li><strong>Google Analytics 4:</strong> Empleado para métricas agregadas de tráfico y usabilidad con anonimización de dirección IP forzada (<code>anonymize_ip: true</code>). La carga del script se difiere hasta que el usuario realiza su primera interacción real, preservando el ancho de banda y la privacidad.</li>
-            <li><strong>Meta Pixel:</strong> Configurado en modalidad diferida para la atribución de visitas y optimización técnica de campañas sin rastreo persistente ni cruce indebido de identidades.</li>
-          </ul>
-        </section>
-
-        <section class="legal-block">
-          <h2>5. Derechos de los Titulares (Habeas Data)</h2>
-          <p>Conforme al Artículo 8 de la Ley 1581 de 2012, el titular de los datos personales tiene derecho a:</p>
-          <ul class="legal-list">
-            <li><strong>Conocer:</strong> Acceder a sus datos personales que hayan sido objeto de tratamiento por parte de ZAVEN.</li>
-            <li><strong>Actualizar y Rectificar:</strong> Solicitar la corrección de datos parciales, inexactos, incompletos o fraccionados.</li>
-            <li><strong>Revocar y Suprimir:</strong> Revocar la autorización otorgada o solicitar la supresión de sus datos cuando considere que en el tratamiento no se respetan los principios legales o una vez cumplida la finalidad para la cual fueron solicitados. Cada correo de nuestros drops contiene además un enlace de desuscripción automática e inmediata en un solo clic.</li>
-            <li><strong>Presentar Quejas:</strong> Acudir ante la Superintendencia de Industria y Comercio (SIC) por infracciones a la normatividad de protección de datos.</li>
-          </ul>
-        </section>
-
-        <section class="legal-block">
-          <h2>6. Procedimiento para Consultas y Reclamos</h2>
-          <p>
-            Para ejercer sus derechos de Habeas Data, el titular o sus causahabientes pueden remitir una solicitud escrita al correo electrónico <a href="mailto:privacidad@zaven.co">privacidad@zaven.co</a> indicando su nombre completo, número de identificación y descripción clara de la petición.
-          </p>
-          <p>
-            Las consultas serán atendidas en un término máximo de diez (10) días hábiles, y los reclamos en un término de quince (15) días hábiles conforme a los plazos previstos en la Ley 1581 de 2012.
-          </p>
-        </section>
-
-        <section class="legal-block">
-          <h2>7. Vigencia de las Bases de Datos</h2>
-          <p>
-            Los datos personales se conservarán durante el tiempo necesario para cumplir las finalidades descritas o hasta que el titular revoque formalmente su autorización, siempre que no subsista un deber legal o contractual de custodia.
-          </p>
-        </section>
+      <div class="legal-content" data-page-list="sections">
+        {page.sections.map((sec, idx) => (
+          <section class="legal-block" id={sec.anchor_id || undefined}>
+            <h2>{`${idx + 1}. ${sec.title}`}</h2>
+            {sec.paragraphs.map((para) => (
+              <p set:html={renderSafeRichTextToHtml(para, 'legal')} />
+            ))}
+            {sec.items.length > 0 && (
+              <ul class="legal-list">
+                {sec.items.map((item) => (
+                  <li>
+                    {item.label && <><strong>{item.label}</strong>{' '}</>}
+                    <Fragment set:html={renderSafeRichTextToHtml(item.content, 'legal')} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
       </div>
     </div>
-  </main>
+  </div>
 </PublicLayout>
+
+<script>
+  import { initPublicPageLiveSync } from '../lib/pages-hydrator';
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => void initPublicPageLiveSync('politica_de_privacidad'));
+  } else {
+    void initPublicPageLiveSync('politica_de_privacidad');
+  }
+</script>
 
 <style>
   .legal-page {
@@ -97,6 +71,7 @@ import PublicLayout from '../layouts/PublicLayout.astro';
     color: var(--color-text-primary);
     padding: var(--space-12, 48px) 0 var(--space-16, 64px);
     font-family: var(--font-family-base, 'Montserrat', sans-serif);
+    overflow-wrap: anywhere;
     transition: background-color var(--transition-fast, 150ms ease), color var(--transition-fast, 150ms ease);
   }
 
@@ -145,6 +120,10 @@ import PublicLayout from '../layouts/PublicLayout.astro';
     display: flex;
     flex-direction: column;
     gap: var(--space-8, 32px);
+  }
+
+  .legal-block {
+    scroll-margin-top: calc(var(--header-height, 68px) + 20px);
   }
 
   .legal-block h2 {

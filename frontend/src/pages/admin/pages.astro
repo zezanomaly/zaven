@@ -1,0 +1,866 @@
+---
+// frontend/src/pages/admin/pages.astro
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminPageHeader from '../../components/admin/AdminPageHeader.astro';
+import AdminCard from '../../components/admin/AdminCard.astro';
+import AdminButton from '../../components/admin/AdminButton.astro';
+import AdminAlert from '../../components/admin/AdminAlert.astro';
+import ModalDialog from '../../components/ModalDialog.astro';
+---
+
+<AdminLayout title="Páginas del Storefront" activeNav="pages" activePath="/admin/pages">
+  <div class="pages-admin-workspace">
+    <AdminPageHeader
+      title="GESTIÓN DE PÁGINAS DEL STOREFRONT"
+      description="Administra de forma centralizada Nosotros, Contacto, Preguntas Frecuentes, Política de Privacidad, Términos y Condiciones y la sección legal protegida Derecho de Retracto (#retracto)."
+    >
+      <div class="pages-header-actions">
+        <span id="pages-global-status-badge" class="badge badge-neutral" aria-live="polite">
+          Cargando...
+        </span>
+        <AdminButton
+          id="btn-pages-preview"
+          variant="secondary"
+          data-tooltip="Previsualizar el borrador actual en tema claro y oscuro antes de publicar"
+        >
+          Vista Previa
+        </AdminButton>
+        <AdminButton
+          id="btn-pages-save-draft"
+          variant="secondary"
+          data-tooltip="Guardar cambios de la página activa en borrador sin afectar el Storefront público"
+        >
+          Guardar Borrador
+        </AdminButton>
+        <AdminButton
+          id="btn-pages-discard"
+          variant="secondary"
+          data-tooltip="Descartar cambios locales y borrador guardado volviendo a la versión publicada"
+        >
+          Descartar Borrador
+        </AdminButton>
+        <AdminButton
+          id="btn-pages-publish"
+          variant="primary"
+          data-tooltip="Validar y publicar cambios en el Storefront público"
+        >
+          Publicar Cambios
+        </AdminButton>
+      </div>
+    </AdminPageHeader>
+
+    <!-- Banner de recuperación de sesión caducada -->
+    <AdminAlert id="pages-recovery-banner" type="warning" hidden={true}>
+      <span id="pages-recovery-message">
+        Se restauraron tus cambios locales previos a la caducidad de sesión. Revisa y guarda tu borrador.
+      </span>
+    </AdminAlert>
+
+    <!-- Estado de Error global -->
+    <AdminAlert id="pages-alert-error" type="error" hidden={true}>
+      <span id="pages-error-message">No fue posible cargar las páginas del Storefront.</span>
+      <AdminButton slot="action" id="btn-pages-retry" variant="secondary" size="sm">
+        Reintentar
+      </AdminButton>
+    </AdminAlert>
+
+    <!-- Navegación entre las 5 páginas + Acceso directo a Derecho de Retracto (#retracto) -->
+    <nav class="pages-tabs-nav" aria-label="Páginas administrables del Storefront">
+      <ul class="pages-tabs-list" role="tablist">
+        <li role="presentation">
+          <button
+            type="button"
+            role="tab"
+            class="page-tab-btn active"
+            id="tab-page-nosotros"
+            data-page-tab="nosotros"
+            aria-controls="panel-page-nosotros"
+            aria-selected="true"
+          >
+            <span>Nosotros</span>
+            <span class="tab-status-pill" data-page-status="nosotros">Publicado</span>
+          </button>
+        </li>
+        <li role="presentation">
+          <button
+            type="button"
+            role="tab"
+            class="page-tab-btn"
+            id="tab-page-contacto"
+            data-page-tab="contacto"
+            aria-controls="panel-page-contacto"
+            aria-selected="false"
+          >
+            <span>Contacto</span>
+            <span class="tab-status-pill" data-page-status="contacto">Publicado</span>
+          </button>
+        </li>
+        <li role="presentation">
+          <button
+            type="button"
+            role="tab"
+            class="page-tab-btn"
+            id="tab-page-preguntas_frecuentes"
+            data-page-tab="preguntas_frecuentes"
+            aria-controls="panel-page-preguntas_frecuentes"
+            aria-selected="false"
+          >
+            <span>Preguntas Frecuentes</span>
+            <span class="tab-status-pill" data-page-status="preguntas_frecuentes">Publicado</span>
+          </button>
+        </li>
+        <li role="presentation">
+          <button
+            type="button"
+            role="tab"
+            class="page-tab-btn"
+            id="tab-page-politica_de_privacidad"
+            data-page-tab="politica_de_privacidad"
+            aria-controls="panel-page-politica_de_privacidad"
+            aria-selected="false"
+          >
+            <span>Política de Privacidad</span>
+            <span class="tab-status-pill" data-page-status="politica_de_privacidad">Publicado</span>
+          </button>
+        </li>
+        <li role="presentation">
+          <button
+            type="button"
+            role="tab"
+            class="page-tab-btn"
+            id="tab-page-terminos_y_condiciones"
+            data-page-tab="terminos_y_condiciones"
+            aria-controls="panel-page-terminos_y_condiciones"
+            aria-selected="false"
+          >
+            <span>Términos y Condiciones</span>
+            <span class="tab-status-pill" data-page-status="terminos_y_condiciones">Publicado</span>
+          </button>
+        </li>
+        <li role="presentation" class="retracto-shortcut-item">
+          <button
+            type="button"
+            id="btn-shortcut-retracto"
+            class="page-tab-btn retracto-shortcut-btn"
+            data-tooltip="Acceso directo a la cláusula protegida Derecho de Retracto dentro de Términos y Condiciones (/terminos-y-condiciones#retracto)"
+          >
+            <span aria-hidden="true">⚖</span>
+            <span>Derecho de Retracto (#retracto)</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- Estado de Carga -->
+    <div id="pages-loading" class="pages-loading-state" aria-busy="true" aria-live="polite">
+      <div class="skeleton-box" style="height: 96px; margin-bottom: 1rem;"></div>
+      <div class="skeleton-box" style="height: 260px;"></div>
+    </div>
+
+    <!-- Contenedor principal de paneles por página -->
+    <div id="pages-content" class="pages-content hidden">
+      <section
+        id="panel-page-nosotros"
+        data-page-panel="nosotros"
+        role="tabpanel"
+        aria-labelledby="tab-page-nosotros"
+        class="page-panel"
+      >
+        <AdminCard
+          title="NOSOTROS · /nosotros"
+          subtitle="Metadatos SEO, encabezado editorial, historia con negrita controlada, tarjeta 240g, pilares éticos con numeración automática (01..06), manifiesto y CTA."
+        >
+          <div id="editor-nosotros" class="pages-editor-grid"></div>
+        </AdminCard>
+      </section>
+
+      <section
+        id="panel-page-contacto"
+        data-page-panel="contacto"
+        role="tabpanel"
+        aria-labelledby="tab-page-contacto"
+        class="page-panel hidden"
+      >
+        <AdminCard
+          title="CONTACTO · /contacto"
+          subtitle="Canal oficial de WhatsApp (propagado automáticamente a Contacto, Preguntas Frecuentes y fichas de producto), canales secundarios de correo y tarjeta informativa."
+        >
+          <div id="editor-contacto" class="pages-editor-grid"></div>
+        </AdminCard>
+      </section>
+
+      <section
+        id="panel-page-preguntas_frecuentes"
+        data-page-panel="preguntas_frecuentes"
+        role="tabpanel"
+        aria-labelledby="tab-page-preguntas_frecuentes"
+        class="page-panel hidden"
+      >
+        <AdminCard
+          title="PREGUNTAS FRECUENTES · /preguntas-frecuentes"
+          subtitle="Centro de ayuda independiente de la portada. Gestiona categorías, anclas (#cuidados), preguntas/respuestas, reasignación entre categorías y bloque final de asesoría."
+        >
+          <div id="editor-preguntas_frecuentes" class="pages-editor-grid"></div>
+        </AdminCard>
+      </section>
+
+      <section
+        id="panel-page-politica_de_privacidad"
+        data-page-panel="politica_de_privacidad"
+        role="tabpanel"
+        aria-labelledby="tab-page-politica_de_privacidad"
+        class="page-panel hidden"
+      >
+        <AdminCard
+          title="POLÍTICA DE PRIVACIDAD · /politica-de-privacidad"
+          subtitle="Documento legal Habeas Data (Ley 1581 de 2012) con fecha calendario estructurada, cláusulas ordenadas con numeración automática y formato enriquecido seguro."
+        >
+          <div id="editor-politica_de_privacidad" class="pages-editor-grid"></div>
+        </AdminCard>
+      </section>
+
+      <section
+        id="panel-page-terminos_y_condiciones"
+        data-page-panel="terminos_y_condiciones"
+        role="tabpanel"
+        aria-labelledby="tab-page-terminos_y_condiciones"
+        class="page-panel hidden"
+      >
+        <AdminCard
+          title="TÉRMINOS Y CONDICIONES Y DERECHO DE RETRACTO · /terminos-y-condiciones"
+          subtitle="Estatuto del Consumidor (Ley 1480 de 2011). La cláusula Derecho de Retracto conserva obligatoriamente su ancla fija #retracto y no puede eliminarse."
+        >
+          <div id="editor-terminos_y_condiciones" class="pages-editor-grid"></div>
+        </AdminCard>
+      </section>
+    </div>
+  </div>
+
+  <!-- 1. Modal de Vista Previa Estructurada Claro / Oscuro -->
+  <ModalDialog id="modal-pages-preview" title="Vista Previa Estructurada del Borrador">
+    <div class="preview-modal-controls">
+      <span id="preview-page-title" class="preview-page-indicator">Página activa</span>
+      <div class="preview-theme-switch" role="group" aria-label="Tema de vista previa">
+        <button type="button" id="btn-preview-theme-dark" class="btn btn-secondary btn-sm active" aria-pressed="true">
+          Tema Oscuro
+        </button>
+        <button type="button" id="btn-preview-theme-light" class="btn btn-secondary btn-sm" aria-pressed="false">
+          Tema Claro
+        </button>
+      </div>
+    </div>
+    <div id="pages-preview-canvas" class="pages-preview-canvas" data-preview-theme="dark"></div>
+    <div slot="footer" class="modal-actions-wrapper">
+      <AdminButton id="btn-close-pages-preview" variant="secondary">Cerrar Vista Previa</AdminButton>
+    </div>
+  </ModalDialog>
+
+  <!-- 2. Modal de Verificación Previa y Publicación (Preflight) -->
+  <ModalDialog id="modal-pages-publish-audit" title="Verificación Previa de Publicación">
+    <div class="audit-modal-body">
+      <div class="audit-scope-row">
+        <label for="publish-scope-select" class="form-label">Alcance de publicación:</label>
+        <select id="publish-scope-select" class="form-select">
+          <option value="active">Solo página activa</option>
+          <option value="all">Todas las páginas con borrador pendiente</option>
+        </select>
+      </div>
+      <div class="audit-summary-header">
+        <span id="pages-audit-status-badge" class="badge">Evaluando...</span>
+        <span id="pages-audit-counter" class="audit-counter">0 / 0 Requisitos</span>
+      </div>
+      <div id="pages-audit-error-banner" class="pages-inline-alert error hidden" role="alert">
+        <span id="pages-audit-error-message">Existen requisitos incompletos que impiden publicar.</span>
+      </div>
+      <ul id="pages-audit-checklist" class="audit-checklist-list"></ul>
+      <div id="pages-audit-diffs" class="audit-diffs-box"></div>
+    </div>
+    <div slot="footer" class="modal-actions-wrapper">
+      <AdminButton id="btn-cancel-pages-publish" variant="secondary">Cancelar</AdminButton>
+      <AdminButton id="btn-confirm-pages-publish" variant="primary">Confirmar y Publicar</AdminButton>
+    </div>
+  </ModalDialog>
+
+  <!-- 3. Modal de Confirmación de Descarte -->
+  <ModalDialog id="modal-pages-discard" title="Descartar cambios y borrador">
+    <p>
+      Esta acción descartará <strong>tanto los cambios locales sin guardar como el borrador guardado</strong>
+      de la página activa, restaurando el contenido a la versión publicada vigente en el Storefront.
+    </p>
+    <div slot="footer" class="modal-actions-wrapper">
+      <AdminButton id="btn-cancel-pages-discard" variant="secondary">Cancelar</AdminButton>
+      <AdminButton id="btn-confirm-pages-discard" variant="danger">Sí, descartar todo</AdminButton>
+    </div>
+  </ModalDialog>
+
+  <!-- 4. Modal de Advertencia de Cambios sin Guardar -->
+  <ModalDialog id="modal-pages-unsaved" title="Tienes cambios locales sin guardar">
+    <p>
+      Has realizado modificaciones en esta página que aún no se han guardado en borrador.
+      ¿Qué deseas hacer antes de cambiar de vista?
+    </p>
+    <div slot="footer" class="modal-actions-wrapper">
+      <AdminButton id="btn-pages-stay-editing" variant="secondary">Permanecer y seguir editando</AdminButton>
+      <AdminButton id="btn-pages-discard-and-leave" variant="danger">Descartar cambios locales y salir</AdminButton>
+    </div>
+  </ModalDialog>
+
+  <!-- 5. Modal de Conflicto de Concurrencia (HTTP 409) -->
+  <ModalDialog id="modal-pages-concurrency" title="Conflicto de concurrencia detectado">
+    <p id="pages-concurrency-message">
+      Otro administrador guardó o publicó cambios más recientes en esta página.
+      Tus cambios locales siguen visibles e intactos en pantalla para que puedas revisarlos o copiarlos.
+    </p>
+    <p class="concurrency-warning-note">
+      <strong>Advertencia:</strong> Si recargas la versión vigente del servidor, tus cambios locales en pantalla se perderán.
+    </p>
+    <div slot="footer" class="modal-actions-wrapper">
+      <AdminButton id="btn-concurrency-keep-local" variant="secondary">Mantener mis cambios en pantalla</AdminButton>
+      <AdminButton id="btn-concurrency-reload" variant="danger">Confirmar y recargar versión vigente</AdminButton>
+    </div>
+  </ModalDialog>
+
+  <!-- 6. Modal de Advertencia al Alterar/Eliminar #cuidados -->
+  <ModalDialog id="modal-pages-cuidados-warning" title="Advertencia: ancla #cuidados enlazada en el pie de página">
+    <p>
+      El pie de página del Storefront enlaza directamente a
+      <code>/preguntas-frecuentes#cuidados</code>. Si cambias o eliminas el ancla
+      <code>cuidados</code> (o su categoría), ese enlace dejará de ubicarse automáticamente en esta sección.
+    </p>
+    <div slot="footer" class="modal-actions-wrapper">
+      <AdminButton id="btn-cancel-cuidados-change" variant="secondary">Cancelar y conservar #cuidados</AdminButton>
+      <AdminButton id="btn-confirm-cuidados-change" variant="danger">Confirmar modificación</AdminButton>
+    </div>
+  </ModalDialog>
+
+  <!-- 7. Modal Guiado para Insertar Enlace Seguro -->
+  <ModalDialog id="modal-pages-link-insert" title="Insertar enlace seguro">
+    <div class="link-insert-form">
+      <div class="field-group">
+        <label for="link-insert-label" class="form-label">Texto visible del enlace</label>
+        <input type="text" id="link-insert-label" class="form-input" maxlength="120" placeholder="Ej. privacidad@zaven.co o Política de Privacidad" />
+      </div>
+      <div class="field-group">
+        <label for="link-insert-dest" class="form-label">Destino seguro (/, #, https:// o mailto:)</label>
+        <input type="text" id="link-insert-dest" class="form-input" maxlength="200" placeholder="Ej. mailto:privacidad@zaven.co, /contacto o #retracto" />
+      </div>
+      <p id="link-insert-error" class="field-error hidden" role="alert"></p>
+    </div>
+    <div slot="footer" class="modal-actions-wrapper">
+      <AdminButton id="btn-cancel-link-insert" variant="secondary">Cancelar</AdminButton>
+      <AdminButton id="btn-confirm-link-insert" variant="primary" disabled={true}>Insertar enlace</AdminButton>
+    </div>
+  </ModalDialog>
+</AdminLayout>
+
+<style>
+  .pages-admin-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .pages-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .pages-tabs-nav {
+    max-width: 100%;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--color-border-divider);
+    padding-bottom: 0.25rem;
+  }
+
+  .pages-tabs-list {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .page-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--min-touch-target, 44px);
+    padding: 0.5rem 0.9rem;
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: 2px solid transparent;
+    border-radius: var(--radius-xs, 4px) var(--radius-xs, 4px) 0 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+  }
+
+  .page-tab-btn:hover {
+    color: var(--color-text-primary);
+    background-color: var(--color-action-secondary-hover);
+  }
+
+  .page-tab-btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .page-tab-btn.active {
+    color: var(--color-action-text, var(--color-action));
+    border-bottom-color: var(--color-action);
+    font-weight: 700;
+  }
+
+  .retracto-shortcut-item {
+    margin-left: auto;
+  }
+
+  .retracto-shortcut-btn {
+    border: 1px solid var(--color-action);
+    border-radius: var(--radius-sm, 6px);
+    color: var(--color-action-text, var(--color-action));
+    background-color: var(--color-surface-sunken);
+  }
+
+  .tab-status-pill {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
+    background-color: var(--color-surface-sunken);
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-border-subtle);
+  }
+
+  .tab-status-pill[data-status="local_unsaved"] {
+    background-color: var(--color-warning-bg, rgba(245, 158, 11, 0.18));
+    color: var(--color-warning, #f59e0b);
+    border-color: var(--color-warning, #f59e0b);
+  }
+
+  .tab-status-pill[data-status="pending_draft"] {
+    background-color: var(--color-info-bg, rgba(59, 130, 246, 0.18));
+    color: var(--color-info, #60a5fa);
+    border-color: var(--color-info, #60a5fa);
+  }
+
+  .tab-status-pill[data-status="published"] {
+    background-color: var(--color-success-bg, rgba(34, 197, 94, 0.15));
+    color: var(--color-success, #22c55e);
+    border-color: var(--color-success, #22c55e);
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .pages-editor-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    min-width: 0;
+  }
+
+  :global(.pages-fieldset) {
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md, 8px);
+    padding: 1.25rem;
+    background-color: var(--color-surface-sunken);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  :global(.pages-fieldset-header) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--color-border-divider);
+    padding-bottom: 0.65rem;
+  }
+
+  :global(.pages-fieldset-title) {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-primary);
+  }
+
+  :global(.pages-row-2) {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  @media (min-width: 768px) {
+    :global(.pages-row-2) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  :global(.field-group) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  :global(.field-label-row) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  :global(.field-counter) {
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.field-counter.counter-warning) {
+    color: var(--color-warning, #f59e0b);
+    font-weight: 700;
+  }
+
+  :global(.field-counter.counter-over) {
+    color: var(--color-error, #ef4444);
+    font-weight: 800;
+  }
+
+  :global(.field-error) {
+    margin: 0.2rem 0 0;
+    font-size: 0.78rem;
+    color: var(--color-error, #ef4444);
+    font-weight: 600;
+  }
+
+  :global(.pages-collection-card) {
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm, 6px);
+    padding: 1rem;
+    background-color: var(--color-surface-card);
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    min-width: 0;
+  }
+
+  :global(.pages-collection-card.retracto-protected-card) {
+    border: 2px solid var(--color-action);
+    box-shadow: 0 0 0 2px rgba(239, 75, 35, 0.15);
+  }
+
+  :global(.pages-collection-card-header) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  :global(.pages-item-actions) {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  :global(.pages-icon-btn) {
+    min-height: var(--min-touch-target, 44px);
+    min-width: var(--min-touch-target, 44px);
+    padding: 0 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-xs, 4px);
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-sunken);
+    color: var(--color-text-primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  :global(.pages-icon-btn:hover:not(:disabled)) {
+    border-color: var(--color-action);
+  }
+
+  :global(.pages-icon-btn:disabled) {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  :global(.pages-icon-btn.danger) {
+    color: var(--color-error, #ef4444);
+    border-color: var(--color-error, #ef4444);
+  }
+
+  :global(.pages-empty-state) {
+    border: 1px dashed var(--color-border-divider);
+    border-radius: var(--radius-sm, 6px);
+    padding: 1rem;
+    text-align: center;
+    color: var(--color-text-secondary);
+    font-size: 0.85rem;
+  }
+
+  :global(.pages-inline-alert) {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-sm, 6px);
+    border: 1px solid var(--color-border-subtle);
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  :global(.pages-inline-alert.info) {
+    background-color: var(--color-info-bg, rgba(59, 130, 246, 0.14));
+    border-color: var(--color-info, #3b82f6);
+    color: var(--color-text-primary);
+  }
+
+  :global(.pages-inline-alert.warning) {
+    background-color: var(--color-warning-bg, rgba(245, 158, 11, 0.14));
+    border-color: var(--color-warning, #f59e0b);
+    color: var(--color-text-primary);
+  }
+
+  :global(.pages-inline-alert.error) {
+    background-color: var(--color-error-bg, rgba(239, 68, 68, 0.15));
+    border-color: var(--color-error, #ef4444);
+    color: var(--color-text-primary);
+  }
+
+  :global(.rich-text-toolbar) {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.25rem;
+  }
+
+  :global(.rt-btn) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: var(--min-touch-target, 44px);
+    padding: 0 0.75rem;
+    border-radius: var(--radius-xs, 4px);
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-card);
+    color: var(--color-text-primary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  :global(.rt-btn:hover) {
+    border-color: var(--color-action);
+  }
+
+  :global(.retracto-lock-badge) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background-color: var(--color-action);
+    color: var(--color-on-action);
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* Vista Previa Estructurada Claro/Oscuro */
+  .preview-modal-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .preview-theme-switch {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .pages-preview-canvas {
+    border-radius: var(--radius-md, 8px);
+    border: 1px solid var(--color-border-subtle);
+    padding: 1.25rem;
+    max-height: 60dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+
+  .pages-preview-canvas[data-preview-theme="dark"] {
+    background-color: #171717;
+    color: #F1ECE4;
+  }
+
+  .pages-preview-canvas[data-preview-theme="light"] {
+    background-color: #F1ECE4;
+    color: #171717;
+  }
+
+  :global(.pv-seo-bar) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: 6px;
+    border: 1px dashed currentColor;
+    opacity: 0.85;
+    font-size: 0.78rem;
+  }
+
+  :global(.pv-tag) {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #EF4B23;
+    margin-bottom: 0.35rem;
+  }
+
+  :global(.pv-title) {
+    margin: 0 0 0.5rem;
+    font-size: 1.4rem;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+
+  :global(.pv-section-title),
+  :global(.pv-legal-heading) {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #EF4B23;
+  }
+
+  :global(.pv-grid-2) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  :global(.pv-grid-3) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.75rem;
+  }
+
+  :global(.pv-card),
+  :global(.pv-feature-card) {
+    padding: 0.85rem;
+    border-radius: 6px;
+    border: 1px solid rgba(119, 119, 112, 0.4);
+  }
+
+  :global(.pv-feature-metric) {
+    display: block;
+    font-size: 2rem;
+    font-weight: 900;
+    color: #EF4B23;
+  }
+
+  :global(.pv-pillar-num) {
+    display: inline-block;
+    font-weight: 900;
+    color: #EF4B23;
+    margin-bottom: 0.35rem;
+  }
+
+  :global(.pv-btn-wa) {
+    display: inline-block;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 6px;
+    background-color: #25D366;
+    color: #111110;
+    font-weight: 800;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+  }
+
+  :global(.pv-anchor-chip) {
+    font-size: 0.7rem;
+    font-weight: 700;
+    opacity: 0.85;
+  }
+
+  .modal-actions-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .audit-modal-body,
+  .link-insert-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .audit-summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 6px;
+  }
+
+  .audit-checklist-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .concurrency-warning-note {
+    margin-top: 0.5rem;
+    color: var(--color-warning, #f59e0b);
+  }
+
+  .skeleton-box {
+    background: linear-gradient(
+      90deg,
+      var(--color-canvas-subtle) 25%,
+      var(--color-border-subtle) 50%,
+      var(--color-canvas-subtle) 75%
+    );
+    background-size: 200% 100%;
+    border-radius: var(--radius-xs, 4px);
+  }
+</style>
+
+<script>
+  import { initPagesModule } from '../../scripts/pages';
+  initPagesModule();
+</script>

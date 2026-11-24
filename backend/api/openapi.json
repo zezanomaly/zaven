@@ -1020,6 +1020,95 @@
         "title": "Health",
         "type": "object"
       },
+      "HeroSettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "background_image_dark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "background_image_light": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "badge": {
+            "maxLength": 40,
+            "title": "Badge",
+            "type": "string"
+          },
+          "cover_image": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "cover_image_dark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cover_image_light": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cta_destination": {
+            "default": "#drop-activo",
+            "maxLength": 100,
+            "title": "Cta Destination",
+            "type": "string"
+          },
+          "cta_text": {
+            "maxLength": 35,
+            "title": "Cta Text",
+            "type": "string"
+          },
+          "lead": {
+            "maxLength": 250,
+            "title": "Lead",
+            "type": "string"
+          },
+          "proof_strip_text": {
+            "maxLength": 60,
+            "title": "Proof Strip Text",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 100,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "badge",
+          "title",
+          "lead",
+          "cta_text",
+          "proof_strip_text",
+          "cover_image"
+        ],
+        "title": "HeroSettingsIn",
+        "type": "object"
+      },
       "IntegrityIssueOut": {
         "additionalProperties": false,
         "properties": {
@@ -1651,6 +1740,77 @@
         "title": "MediaOut",
         "type": "object"
       },
+      "MediaRef": {
+        "additionalProperties": false,
+        "properties": {
+          "alt_text": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Text"
+          },
+          "aspect_ratio": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aspect Ratio"
+          },
+          "is_decorative": {
+            "default": true,
+            "title": "Is Decorative",
+            "type": "boolean"
+          },
+          "media_asset_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Asset Id"
+          },
+          "public_url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Url"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "title": "MediaRef",
+        "type": "object"
+      },
       "MediaUploadOut": {
         "additionalProperties": false,
         "properties": {
@@ -1937,6 +2097,137 @@
           "name"
         ],
         "title": "NamedRefOut",
+        "type": "object"
+      },
+      "PageDiffItem": {
+        "additionalProperties": false,
+        "properties": {
+          "changed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed Fields",
+            "type": "array"
+          },
+          "has_changes": {
+            "title": "Has Changes",
+            "type": "boolean"
+          },
+          "page_key": {
+            "enum": [
+              "nosotros",
+              "contacto",
+              "preguntas_frecuentes",
+              "politica_de_privacidad",
+              "terminos_y_condiciones"
+            ],
+            "title": "Page Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page_key",
+          "changed_fields",
+          "has_changes"
+        ],
+        "title": "PageDiffItem",
+        "type": "object"
+      },
+      "PagePreflightCheckItem": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "page_key": {
+            "enum": [
+              "nosotros",
+              "contacto",
+              "preguntas_frecuentes",
+              "politica_de_privacidad",
+              "terminos_y_condiciones"
+            ],
+            "title": "Page Key",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page_key",
+          "rule_id",
+          "title",
+          "description",
+          "passed"
+        ],
+        "title": "PagePreflightCheckItem",
+        "type": "object"
+      },
+      "PreflightCheckItem": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "section_key": {
+            "title": "Section Key",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section_key",
+          "rule_id",
+          "title",
+          "description",
+          "passed"
+        ],
+        "title": "PreflightCheckItem",
         "type": "object"
       },
       "PriceChangeOut": {
@@ -3311,6 +3602,202 @@
         "title": "ProductPatch",
         "type": "object"
       },
+      "PublicHeroOut": {
+        "properties": {
+          "background_image_dark": {
+            "title": "Background Image Dark",
+            "type": "string"
+          },
+          "background_image_light": {
+            "title": "Background Image Light",
+            "type": "string"
+          },
+          "badge": {
+            "title": "Badge",
+            "type": "string"
+          },
+          "cover_image": {
+            "additionalProperties": true,
+            "title": "Cover Image",
+            "type": "object"
+          },
+          "cta_destination": {
+            "title": "Cta Destination",
+            "type": "string"
+          },
+          "cta_text": {
+            "title": "Cta Text",
+            "type": "string"
+          },
+          "lead": {
+            "title": "Lead",
+            "type": "string"
+          },
+          "proof_strip_text": {
+            "title": "Proof Strip Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "badge",
+          "title",
+          "lead",
+          "cta_text",
+          "cta_destination",
+          "proof_strip_text",
+          "cover_image",
+          "background_image_light",
+          "background_image_dark"
+        ],
+        "title": "PublicHeroOut",
+        "type": "object"
+      },
+      "PublicStorefrontContentOut": {
+        "properties": {
+          "benefits": {
+            "additionalProperties": true,
+            "title": "Benefits",
+            "type": "object"
+          },
+          "branding": {
+            "additionalProperties": true,
+            "title": "Branding",
+            "type": "object"
+          },
+          "drop_gallery": {
+            "additionalProperties": true,
+            "title": "Drop Gallery",
+            "type": "object"
+          },
+          "faq": {
+            "additionalProperties": true,
+            "title": "Faq",
+            "type": "object"
+          },
+          "final_cta": {
+            "additionalProperties": true,
+            "title": "Final Cta",
+            "type": "object"
+          },
+          "hero": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "$ref": "#/components/schemas/PublicHeroOut"
+              }
+            ],
+            "title": "Hero"
+          },
+          "how_it_works": {
+            "additionalProperties": true,
+            "title": "How It Works",
+            "type": "object"
+          },
+          "social_proof": {
+            "additionalProperties": true,
+            "title": "Social Proof",
+            "type": "object"
+          },
+          "tagline": {
+            "additionalProperties": true,
+            "title": "Tagline",
+            "type": "object"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branding",
+          "hero",
+          "tagline",
+          "benefits",
+          "how_it_works",
+          "drop_gallery",
+          "social_proof",
+          "faq",
+          "final_cta",
+          "updated_at"
+        ],
+        "title": "PublicStorefrontContentOut",
+        "type": "object"
+      },
+      "PublicStorefrontPageOut": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "additionalProperties": true,
+            "title": "Content",
+            "type": "object"
+          },
+          "official_whatsapp_phone": {
+            "title": "Official Whatsapp Phone",
+            "type": "string"
+          },
+          "page_key": {
+            "enum": [
+              "nosotros",
+              "contacto",
+              "preguntas_frecuentes",
+              "politica_de_privacidad",
+              "terminos_y_condiciones"
+            ],
+            "title": "Page Key",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page_key",
+          "content",
+          "official_whatsapp_phone",
+          "updated_at"
+        ],
+        "title": "PublicStorefrontPageOut",
+        "type": "object"
+      },
+      "PublicStorefrontPagesOut": {
+        "additionalProperties": false,
+        "properties": {
+          "official_whatsapp_phone": {
+            "title": "Official Whatsapp Phone",
+            "type": "string"
+          },
+          "pages": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Pages",
+            "type": "object"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pages",
+          "official_whatsapp_phone",
+          "updated_at"
+        ],
+        "title": "PublicStorefrontPagesOut",
+        "type": "object"
+      },
       "ReadinessOut": {
         "additionalProperties": false,
         "properties": {
@@ -3528,6 +4015,33 @@
         "title": "ReferenceOut",
         "type": "object"
       },
+      "SectionDiffItem": {
+        "additionalProperties": false,
+        "properties": {
+          "changed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed Fields",
+            "type": "array"
+          },
+          "has_changes": {
+            "title": "Has Changes",
+            "type": "boolean"
+          },
+          "section_key": {
+            "title": "Section Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section_key",
+          "changed_fields",
+          "has_changes"
+        ],
+        "title": "SectionDiffItem",
+        "type": "object"
+      },
       "SetCoverIn": {
         "additionalProperties": false,
         "properties": {
@@ -3679,6 +4193,530 @@
           "length_cm"
         ],
         "title": "SizeRowOut",
+        "type": "object"
+      },
+      "StorefrontDiscardIn": {
+        "additionalProperties": false,
+        "properties": {
+          "section_key": {
+            "anyOf": [
+              {
+                "enum": [
+                  "branding",
+                  "hero",
+                  "tagline",
+                  "benefits",
+                  "how_it_works",
+                  "drop_gallery",
+                  "social_proof",
+                  "faq",
+                  "final_cta"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Key"
+          }
+        },
+        "title": "StorefrontDiscardIn",
+        "type": "object"
+      },
+      "StorefrontPageDiscardIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision Id"
+          },
+          "expected_revisions": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "nosotros",
+                    "contacto",
+                    "preguntas_frecuentes",
+                    "politica_de_privacidad",
+                    "terminos_y_condiciones"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revisions"
+          },
+          "page_key": {
+            "anyOf": [
+              {
+                "enum": [
+                  "nosotros",
+                  "contacto",
+                  "preguntas_frecuentes",
+                  "politica_de_privacidad",
+                  "terminos_y_condiciones"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Key"
+          }
+        },
+        "title": "StorefrontPageDiscardIn",
+        "type": "object"
+      },
+      "StorefrontPageDraftUpdateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "draft_payload": {
+            "additionalProperties": true,
+            "title": "Draft Payload",
+            "type": "object"
+          },
+          "expected_revision_id": {
+            "format": "uuid",
+            "title": "Expected Revision Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected_revision_id",
+          "draft_payload"
+        ],
+        "title": "StorefrontPageDraftUpdateIn",
+        "type": "object"
+      },
+      "StorefrontPageOut": {
+        "additionalProperties": false,
+        "properties": {
+          "draft_payload": {
+            "additionalProperties": true,
+            "title": "Draft Payload",
+            "type": "object"
+          },
+          "has_pending_draft": {
+            "title": "Has Pending Draft",
+            "type": "boolean"
+          },
+          "page_key": {
+            "enum": [
+              "nosotros",
+              "contacto",
+              "preguntas_frecuentes",
+              "politica_de_privacidad",
+              "terminos_y_condiciones"
+            ],
+            "title": "Page Key",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "published_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published By"
+          },
+          "published_payload": {
+            "additionalProperties": true,
+            "title": "Published Payload",
+            "type": "object"
+          },
+          "revision_id": {
+            "format": "uuid",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "updated_by": {
+            "title": "Updated By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page_key",
+          "draft_payload",
+          "published_payload",
+          "has_pending_draft",
+          "revision_id",
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "StorefrontPageOut",
+        "type": "object"
+      },
+      "StorefrontPagePublishIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision Id"
+          },
+          "expected_revisions": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "nosotros",
+                    "contacto",
+                    "preguntas_frecuentes",
+                    "politica_de_privacidad",
+                    "terminos_y_condiciones"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revisions"
+          },
+          "page_key": {
+            "anyOf": [
+              {
+                "enum": [
+                  "nosotros",
+                  "contacto",
+                  "preguntas_frecuentes",
+                  "politica_de_privacidad",
+                  "terminos_y_condiciones"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Key"
+          }
+        },
+        "title": "StorefrontPagePublishIn",
+        "type": "object"
+      },
+      "StorefrontPagesPreflightAuditOut": {
+        "additionalProperties": false,
+        "properties": {
+          "can_publish": {
+            "title": "Can Publish",
+            "type": "boolean"
+          },
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/PagePreflightCheckItem"
+            },
+            "title": "Checklist",
+            "type": "array"
+          },
+          "diffs": {
+            "items": {
+              "$ref": "#/components/schemas/PageDiffItem"
+            },
+            "title": "Diffs",
+            "type": "array"
+          },
+          "pages_with_changes": {
+            "items": {
+              "enum": [
+                "nosotros",
+                "contacto",
+                "preguntas_frecuentes",
+                "politica_de_privacidad",
+                "terminos_y_condiciones"
+              ],
+              "type": "string"
+            },
+            "title": "Pages With Changes",
+            "type": "array"
+          },
+          "passed_requirements": {
+            "title": "Passed Requirements",
+            "type": "integer"
+          },
+          "total_requirements": {
+            "title": "Total Requirements",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "can_publish",
+          "total_requirements",
+          "passed_requirements",
+          "pages_with_changes",
+          "checklist",
+          "diffs"
+        ],
+        "title": "StorefrontPagesPreflightAuditOut",
+        "type": "object"
+      },
+      "StorefrontPagesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "has_any_pending_draft": {
+            "title": "Has Any Pending Draft",
+            "type": "boolean"
+          },
+          "pages": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StorefrontPageOut"
+            },
+            "title": "Pages",
+            "type": "object"
+          }
+        },
+        "required": [
+          "pages",
+          "has_any_pending_draft"
+        ],
+        "title": "StorefrontPagesResponse",
+        "type": "object"
+      },
+      "StorefrontPreflightAuditOut": {
+        "additionalProperties": false,
+        "properties": {
+          "can_publish": {
+            "title": "Can Publish",
+            "type": "boolean"
+          },
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/PreflightCheckItem"
+            },
+            "title": "Checklist",
+            "type": "array"
+          },
+          "diffs": {
+            "items": {
+              "$ref": "#/components/schemas/SectionDiffItem"
+            },
+            "title": "Diffs",
+            "type": "array"
+          },
+          "passed_requirements": {
+            "title": "Passed Requirements",
+            "type": "integer"
+          },
+          "sections_with_changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sections With Changes",
+            "type": "array"
+          },
+          "total_requirements": {
+            "title": "Total Requirements",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "can_publish",
+          "total_requirements",
+          "passed_requirements",
+          "sections_with_changes",
+          "checklist",
+          "diffs"
+        ],
+        "title": "StorefrontPreflightAuditOut",
+        "type": "object"
+      },
+      "StorefrontPublishIn": {
+        "additionalProperties": false,
+        "properties": {
+          "section_key": {
+            "anyOf": [
+              {
+                "enum": [
+                  "branding",
+                  "hero",
+                  "tagline",
+                  "benefits",
+                  "how_it_works",
+                  "drop_gallery",
+                  "social_proof",
+                  "faq",
+                  "final_cta"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Key"
+          }
+        },
+        "title": "StorefrontPublishIn",
+        "type": "object"
+      },
+      "StorefrontSectionDraftUpdateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "draft_payload": {
+            "additionalProperties": true,
+            "title": "Draft Payload",
+            "type": "object"
+          },
+          "expected_revision_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision Id"
+          }
+        },
+        "required": [
+          "draft_payload"
+        ],
+        "title": "StorefrontSectionDraftUpdateIn",
+        "type": "object"
+      },
+      "StorefrontSectionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "draft_payload": {
+            "additionalProperties": true,
+            "title": "Draft Payload",
+            "type": "object"
+          },
+          "has_pending_draft": {
+            "title": "Has Pending Draft",
+            "type": "boolean"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "published_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published By"
+          },
+          "published_payload": {
+            "additionalProperties": true,
+            "title": "Published Payload",
+            "type": "object"
+          },
+          "revision_id": {
+            "format": "uuid",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "section_key": {
+            "title": "Section Key",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "updated_by": {
+            "title": "Updated By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section_key",
+          "draft_payload",
+          "published_payload",
+          "has_pending_draft",
+          "revision_id",
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "StorefrontSectionOut",
+        "type": "object"
+      },
+      "StorefrontSettingsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "has_any_pending_draft": {
+            "title": "Has Any Pending Draft",
+            "type": "boolean"
+          },
+          "sections": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StorefrontSectionOut"
+            },
+            "title": "Sections",
+            "type": "object"
+          }
+        },
+        "required": [
+          "sections",
+          "has_any_pending_draft"
+        ],
+        "title": "StorefrontSettingsResponse",
         "type": "object"
       },
       "ThresholdPatch": {
@@ -5514,6 +6552,289 @@
         ]
       }
     },
+    "/admin/v1/pages": {
+      "get": {
+        "operationId": "list_pages_admin_v1_pages_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontPagesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Obtener configuración completa (borrador y publicado) de las 5 páginas administrables",
+        "tags": [
+          "Admin Storefront Pages CMS"
+        ]
+      }
+    },
+    "/admin/v1/pages/draft/discard": {
+      "post": {
+        "operationId": "discard_page_draft_admin_v1_pages_draft_discard_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorefrontPageDiscardIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontPagesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Descartar borrador de una página específica o de todas las pendientes",
+        "tags": [
+          "Admin Storefront Pages CMS"
+        ]
+      }
+    },
+    "/admin/v1/pages/publish": {
+      "post": {
+        "operationId": "publish_pages_admin_v1_pages_publish_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorefrontPagePublishIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontPagesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Publicar borrador de una página específica o de todas las pendientes",
+        "tags": [
+          "Admin Storefront Pages CMS"
+        ]
+      }
+    },
+    "/admin/v1/pages/publish/preflight": {
+      "get": {
+        "operationId": "preflight_audit_admin_v1_pages_publish_preflight_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page_key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nosotros",
+                    "contacto",
+                    "preguntas_frecuentes",
+                    "politica_de_privacidad",
+                    "terminos_y_condiciones"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Page Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontPagesPreflightAuditOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ejecutar verificación previa de publicación y cálculo de diferencias por página",
+        "tags": [
+          "Admin Storefront Pages CMS"
+        ]
+      }
+    },
+    "/admin/v1/pages/{page_key}": {
+      "get": {
+        "operationId": "get_page_admin_v1_pages__page_key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_key",
+            "required": true,
+            "schema": {
+              "title": "Page Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Obtener configuración administrativa de una página específica",
+        "tags": [
+          "Admin Storefront Pages CMS"
+        ]
+      }
+    },
+    "/admin/v1/pages/{page_key}/draft": {
+      "put": {
+        "operationId": "save_page_draft_admin_v1_pages__page_key__draft_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_key",
+            "required": true,
+            "schema": {
+              "title": "Page Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorefrontPageDraftUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Guardar borrador de una página con validación estricta y concurrencia optimista",
+        "tags": [
+          "Admin Storefront Pages CMS"
+        ]
+      }
+    },
     "/admin/v1/print-techniques": {
       "post": {
         "operationId": "create_print_technique_admin_v1_print_techniques_post",
@@ -6515,6 +7836,360 @@
         ]
       }
     },
+    "/admin/v1/storefront": {
+      "get": {
+        "operationId": "get_all_settings_admin_v1_storefront_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontSettingsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Obtener configuración de todas las secciones del Storefront",
+        "tags": [
+          "Admin Storefront CMS"
+        ]
+      }
+    },
+    "/admin/v1/storefront/draft/discard": {
+      "post": {
+        "operationId": "discard_admin_v1_storefront_draft_discard_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StorefrontDiscardIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontSettingsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Descartar borrador de una sección o de todo el Storefront",
+        "tags": [
+          "Admin Storefront CMS"
+        ]
+      }
+    },
+    "/admin/v1/storefront/publish": {
+      "post": {
+        "operationId": "publish_admin_v1_storefront_publish_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StorefrontPublishIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontSettingsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Publicar borrador de una sección o de todo el Storefront",
+        "tags": [
+          "Admin Storefront CMS"
+        ]
+      }
+    },
+    "/admin/v1/storefront/publish/preflight": {
+      "get": {
+        "operationId": "preflight_audit_admin_v1_storefront_publish_preflight_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "section_key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Section Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontPreflightAuditOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Auditoría previa a la publicación de contenido del Storefront",
+        "tags": [
+          "Admin Storefront CMS"
+        ]
+      }
+    },
+    "/admin/v1/storefront/sections/hero": {
+      "put": {
+        "operationId": "update_hero_section_contract_admin_v1_storefront_sections_hero_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontSectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Actualizar borrador de sección Hero con fondos light y dark",
+        "tags": [
+          "Admin Storefront CMS"
+        ]
+      }
+    },
+    "/admin/v1/storefront/sections/{section_key}": {
+      "get": {
+        "operationId": "get_section_admin_v1_storefront_sections__section_key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_key",
+            "required": true,
+            "schema": {
+              "title": "Section Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontSectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Obtener configuración de una sección específica",
+        "tags": [
+          "Admin Storefront CMS"
+        ]
+      }
+    },
+    "/admin/v1/storefront/sections/{section_key}/draft": {
+      "put": {
+        "operationId": "save_draft_admin_v1_storefront_sections__section_key__draft_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_key",
+            "required": true,
+            "schema": {
+              "title": "Section Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorefrontSectionDraftUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontSectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Guardar modificaciones de una sección en borrador",
+        "tags": [
+          "Admin Storefront CMS"
+        ]
+      }
+    },
     "/admin/v1/variants/{sku}": {
       "patch": {
         "operationId": "patch_variant_admin_v1_variants__sku__patch",
@@ -7240,6 +8915,69 @@
         ]
       }
     },
+    "/v1/pages": {
+      "get": {
+        "operationId": "get_all_public_pages_v1_pages_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStorefrontPagesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Contenido publicado de las 5 páginas administrables y teléfono oficial de WhatsApp",
+        "tags": [
+          "Storefront Público"
+        ]
+      }
+    },
+    "/v1/pages/{page_key}": {
+      "get": {
+        "operationId": "get_public_page_v1_pages__page_key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_key",
+            "required": true,
+            "schema": {
+              "title": "Page Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStorefrontPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Contenido publicado de una página específica y teléfono oficial de WhatsApp",
+        "tags": [
+          "Storefront Público"
+        ]
+      }
+    },
     "/v1/products": {
       "get": {
         "description": "Catálogo con filtros opcionales (consulta Q06).\n\nLa búsqueda de texto ignora tildes y mayúsculas sin depender de la configuración regional de la base\n(con la colación 'C', lower() no convierte 'Ó'; por eso se normalizan las tildes ANTES de pasar a minúsculas)\ny trata el texto como literal (sin comodines LIKE).",
@@ -7438,6 +9176,27 @@
         "summary": "Product Detail",
         "tags": [
           "Catálogo público"
+        ]
+      }
+    },
+    "/v1/storefront": {
+      "get": {
+        "operationId": "get_public_content_v1_storefront_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStorefrontContentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Contenido dinámico publicado para el Storefront",
+        "tags": [
+          "Storefront Público"
         ]
       }
     },

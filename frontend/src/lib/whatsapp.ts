@@ -11,19 +11,20 @@ export interface WhatsAppMessageParams {
   phone?: string;
 }
 
-// Número comercial predeterminado de ZAVEN en Colombia (formato E.164: 57 + 10 dígitos)
-export const DEFAULT_ZAVEN_PHONE = '573001234567';
+// Número comercial predeterminado de ZAVEN en Colombia (formato E.164: 57 + 10 dígitos móviles iniciando en 3)
+export const DEFAULT_ZAVEN_PHONE = '573009876543';
 
 /**
- * Normaliza un número telefónico al estándar canónico E.164 para Colombia (57 + 10 dígitos sin caracteres especiales).
+ * Normaliza un número telefónico móvil colombiano al estándar canónico E.164 (573XXXXXXXXX).
+ * Rechaza fijos o formatos inválidos degradando al respaldo oficial DEFAULT_ZAVEN_PHONE.
  */
 export function normalizePhone(rawPhone?: string): string {
   if (!rawPhone) return DEFAULT_ZAVEN_PHONE;
   const digits = rawPhone.replace(/\D/g, '');
-  if (digits.startsWith('57') && digits.length === 12) {
+  if (digits.startsWith('573') && digits.length === 12) {
     return digits;
   }
-  if (digits.length === 10) {
+  if (digits.startsWith('3') && digits.length === 10) {
     return `57${digits}`;
   }
   return DEFAULT_ZAVEN_PHONE;

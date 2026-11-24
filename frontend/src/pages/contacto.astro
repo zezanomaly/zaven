@@ -1,45 +1,69 @@
 ---
 import PublicLayout from '../layouts/PublicLayout.astro';
-import { buildGeneralWhatsAppLink } from '../lib/whatsapp';
+import { publicApi } from '../lib/public-api';
+import { DEFAULT_OFFICIAL_WHATSAPP_PHONE, getInitialPageContent } from '../lib/pages-seeds';
+import { buildGeneralWhatsAppLink, normalizePhone } from '../lib/whatsapp';
+import { validateSafeLinkDestination } from '../lib/safe-rich-text';
+import type { ContactPagePayload } from '../types/pages';
 
-const whatsappUrl = buildGeneralWhatsAppLink('Hola equipo ZAVEN, deseo consultar información sobre sus productos y próximos lanzamientos.');
+let page: ContactPagePayload = getInitialPageContent('contacto');
+let officialPhone = DEFAULT_OFFICIAL_WHATSAPP_PHONE;
+
+try {
+  const remote = await publicApi.getPublicPage('contacto');
+  if (remote?.content?.seo && remote.content.whatsapp) {
+    page = remote.content;
+    officialPhone = normalizePhone(
+      remote.official_whatsapp_phone || remote.content.whatsapp.phone_e164 || remote.content.whatsapp.phone_display
+    );
+  }
+} catch {
+  // Respaldo institucional sin regresiones
+}
+
+const whatsappUrl = buildGeneralWhatsAppLink(page.whatsapp.prefilled_message, officialPhone);
 ---
 
-<PublicLayout
-  title="Contacto y Canales Oficiales | ZAVEN"
-  description="Comunícate con el equipo de ZAVEN. Atención personalizada por WhatsApp y correo electrónico para compras asistidas y soporte."
->
-  <main id="main-content" class="contact-page">
+<PublicLayout title={page.seo.title} description={page.seo.description}>
+  <div class="contact-page">
     <div class="container">
       <header class="contact-header">
-        <span class="hero-tag">Atención Directa</span>
-        <h1 class="page-title">Canales de Contacto</h1>
-        <p class="page-lead">
-          Creemos en una comunicación humana y sin fricción. Estamos disponibles para resolver cualquier duda sobre nuestras prendas, tallas, envíos o compras asistidas.
-        </p>
+        <span class="hero-tag" data-page-field="header.tag" hidden={!page.header.tag}>
+          {page.header.tag || ''}
+        </span>
+        <h1 class="page-title" data-page-field="header.title">{page.header.title}</h1>
+        <p class="page-lead" data-page-field="header.lead">{page.header.lead}</p>
       </header>
 
       <div class="contact-grid">
         <!-- WhatsApp Card -->
         <div class="contact-card primary-card">
-          <div class="card-badge">Canal Principal</div>
-          <h2 class="card-title">WhatsApp Oficial</h2>
-          <p class="card-desc">
-            Atención ágil e inmediata para consultas de inventario, asesoría de calce y compras directas por transferencia o Nequi.
-          </p>
+          <div>
+            <div class="card-badge" data-page-field="whatsapp.badge" hidden={!page.whatsapp.badge}>
+              {page.whatsapp.badge || ''}
+            </div>
+            <h2 class="card-title" data-page-field="whatsapp.title">{page.whatsapp.title}</h2>
+            <p class="card-desc" data-page-field="whatsapp.description">
+              {page.whatsapp.description}
+            </p>
 
-          <div class="card-meta">
-            <div class="meta-item">
-              <span class="meta-label">Línea de Atención:</span>
-              <span class="meta-val">+57 300 987 6543</span>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">Horario:</span>
-              <span class="meta-val">Lunes a Sábado: 9:00 AM – 7:00 PM (COT)</span>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">Tiempo de respuesta habitual:</span>
-              <span class="meta-val">Menos de 15 minutos en horario hábil</span>
+            <div class="card-meta" data-page-list="whatsapp.meta">
+              <div class="meta-item">
+                <span class="meta-label">{page.whatsapp.phone_label}</span>
+                <span class="meta-val">{page.whatsapp.phone_display}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">{page.whatsapp.schedule_label}</span>
+                <span class="meta-val">{page.whatsapp.schedule_value}</span>
+              </div>
+              {page.whatsapp.response_time_value && (
+                <div class="meta-item">
+                  <span class="meta-label">
+                    {page.whatsapp.response_time_label || 'Tiempo de respuesta habitual:'}
+                  </span>
+                  <span class="meta-val">{page.whatsapp.response_time_value}</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -48,49 +72,69 @@ const whatsappUrl = buildGeneralWhatsAppLink('Hola equipo ZAVEN, deseo consultar
             target="_blank"
             rel="noopener noreferrer"
             class="btn-whatsapp"
+            data-page-field="whatsapp.button"
           >
-            Iniciar Conversación por WhatsApp
+            {page.whatsapp.button_label}
           </a>
         </div>
 
         <!-- Secondary Channels -->
         <div class="side-col">
-          <div class="contact-card">
-            <h2 class="card-title">Soporte y Consultas</h2>
-            <p class="card-desc">Para inquietudes sobre pedidos en curso, facturación o solicitudes generales.</p>
-            <div class="meta-item">
-              <span class="meta-label">Correo institucional:</span>
-              <a href="mailto:contacto@zaven.co" class="contact-link">contacto@zaven.co</a>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">Respuesta estimada:</span>
-              <span class="meta-val">Dentro de las siguientes 24 horas hábiles</span>
-            </div>
+          <div class="side-col" data-page-list="secondary_channels">
+            {page.secondary_channels.map((ch) => {
+              const safeShortcut =
+                ch.shortcut_destination && validateSafeLinkDestination(ch.shortcut_destination)
+                  ? ch.shortcut_destination
+                  : null;
+              return (
+                <div class="contact-card">
+                  <h2 class="card-title">{ch.title}</h2>
+                  <p class="card-desc">{ch.description}</p>
+                  <div class="meta-item">
+                    <span class="meta-label">{ch.email_label}</span>
+                    <a href={`mailto:${ch.email}`} class="contact-link">{ch.email}</a>
+                  </div>
+                  {ch.response_time_value && (
+                    <div class="meta-item">
+                      <span class="meta-label">{ch.response_time_label || 'Respuesta estimada:'}</span>
+                      <span class="meta-val">{ch.response_time_value}</span>
+                    </div>
+                  )}
+                  {ch.shortcut_label && safeShortcut && (
+                    <div class="meta-item">
+                      <a
+                        href={safeShortcut}
+                        class="legal-shortcut"
+                        target={safeShortcut.startsWith('https://') ? '_blank' : undefined}
+                        rel={safeShortcut.startsWith('https://') ? 'noopener noreferrer' : undefined}
+                      >
+                        {ch.shortcut_label}
+                      </a>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
-          <div class="contact-card">
-            <h2 class="card-title">Habeas Data & Privacidad</h2>
-            <p class="card-desc">Para ejercer tus derechos de actualización o supresión de datos bajo la Ley 1581 de 2012.</p>
-            <div class="meta-item">
-              <span class="meta-label">Canal de privacidad:</span>
-              <a href="mailto:privacidad@zaven.co" class="contact-link">privacidad@zaven.co</a>
-            </div>
-            <div class="meta-item">
-              <a href="/politica-de-privacidad" class="legal-shortcut">Consultar Política de Privacidad &rarr;</a>
-            </div>
-          </div>
-
-          <div class="contact-card info-card">
-            <h3 class="info-title">Origen de la Marca</h3>
-            <p class="info-text">
-              Diseño y confección en Colombia. Todos los despachos nacionales se originan desde territorio colombiano.
-            </p>
+          <div class="contact-card info-card" data-page-field="info_card" hidden={!page.info_card.visible}>
+            <h3 class="info-title" data-page-field="info_card.title">{page.info_card.title || ''}</h3>
+            <p class="info-text" data-page-field="info_card.text">{page.info_card.text || ''}</p>
           </div>
         </div>
       </div>
     </div>
-  </main>
+  </div>
 </PublicLayout>
+
+<script>
+  import { initPublicPageLiveSync } from '../lib/pages-hydrator';
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => void initPublicPageLiveSync('contacto'));
+  } else {
+    void initPublicPageLiveSync('contacto');
+  }
+</script>
 
 <style>
   .contact-page {
@@ -100,6 +144,7 @@ const whatsappUrl = buildGeneralWhatsAppLink('Hola equipo ZAVEN, deseo consultar
     font-family: var(--font-family-base, 'Montserrat', sans-serif);
     min-height: calc(100vh - 160px);
     min-height: calc(100dvh - 160px);
+    overflow-wrap: anywhere;
     transition: background-color var(--transition-fast, 150ms ease), color var(--transition-fast, 150ms ease);
   }
 

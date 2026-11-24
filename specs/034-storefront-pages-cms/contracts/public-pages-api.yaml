@@ -1,0 +1,115 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Public Storefront Pages API
+  version: 1.0.0
+  description: >
+    Superficie pública de solo lectura (/v1/pages) consumida por el Storefront
+    (SSG e hidratación en vivo en cliente). Opera bajo el rol PostgreSQL zaven_web
+    (REPEATABLE READ, READ ONLY) leyendo exclusivamente la vista segura
+    zaven.v_public_storefront_pages. Nunca expone borradores ni identificadores internos.
+
+servers:
+  - url: http://localhost:8000
+    description: Entorno local de desarrollo
+  - url: https://api.zez-anomaly.com
+    description: Entorno de producción
+
+paths:
+  /v1/pages:
+    get:
+      operationId: publicGetAllStorefrontPages
+      summary: Obtener contenido publicado de las 5 páginas administrables y teléfono oficial de WhatsApp
+      tags: [Storefront Público]
+      responses:
+        "200":
+          description: Contenido publicado completo de las 5 páginas más el número oficial de WhatsApp.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "public, max-age=60, s-maxage=300"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicStorefrontPagesOut"
+        "503":
+          description: Servicio degradado (el Storefront aplica respaldo institucional modular).
+
+  /v1/pages/{page_key}:
+    get:
+      operationId: publicGetStorefrontPage
+      summary: Obtener contenido publicado de una página específica y teléfono oficial de WhatsApp
+      tags: [Storefront Público]
+      parameters:
+        - name: page_key
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/StorefrontPageKey"
+      responses:
+        "200":
+          description: Contenido publicado de la página solicitada.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "public, max-age=60, s-maxage=300"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicStorefrontPageOut"
+        "404":
+          description: Página no encontrada o page_key no válido.
+
+components:
+  schemas:
+    StorefrontPageKey:
+      type: string
+      enum:
+        - nosotros
+        - contacto
+        - preguntas_frecuentes
+        - politica_de_privacidad
+        - terminos_y_condiciones
+
+    PublicStorefrontPageOut:
+      type: object
+      required:
+        - page_key
+        - content
+        - official_whatsapp_phone
+        - updated_at
+      properties:
+        page_key:
+          $ref: "#/components/schemas/StorefrontPageKey"
+        content:
+          type: object
+          description: Payload publicado correspondiente a page_key.
+        official_whatsapp_phone:
+          type: string
+          pattern: "^573\\d{9}$"
+          example: "573009876543"
+          description: Teléfono oficial normalizado E.164 derivado de la página publicada Contacto.
+        updated_at:
+          type: string
+          format: date-time
+
+    PublicStorefrontPagesOut:
+      type: object
+      required:
+        - pages
+        - official_whatsapp_phone
+        - updated_at
+      properties:
+        pages:
+          type: object
+          description: Mapa indexado por StorefrontPageKey con su payload publicado.
+          additionalProperties:
+            type: object
+        official_whatsapp_phone:
+          type: string
+          pattern: "^573\\d{9}$"
+          example: "573009876543"
+        updated_at:
+          type: string
+          format: date-time

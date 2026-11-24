@@ -3,6 +3,15 @@ import { formatVal } from '../../lib/format';
 import { maskEmail, maskSensitiveRecord } from '../../lib/masking';
 import type { ChangeLogEntry, AuditAction } from '../../types/api';
 
+const TABLE_LABELS: Record<string, string> = {
+  storefront_pages: 'Páginas del Storefront',
+  storefront_settings: 'Contenido Storefront',
+};
+
+export function getAuditedTableLabel(tableName: string): string {
+  return TABLE_LABELS[tableName] || tableName;
+}
+
 export function getActionBadgeClass(action: AuditAction): string {
   switch (action) {
     case 'INSERT': return 'badge-success';
@@ -28,8 +37,8 @@ export function renderAuditRow(entry: ChangeLogEntry): string {
     <tr>
       <td style="color: var(--color-gris-300); font-size: 0.8125rem;">${dateFormatted}</td>
       <td>
-        <code style="background-color: var(--color-gris-800); padding: 2px 6px; border-radius: 3px; font-size: 0.75rem;">
-          ${escapeHtml(entry.table_name)}
+        <code style="background-color: var(--color-gris-800); padding: 2px 6px; border-radius: 3px; font-size: 0.75rem;" title="${escapeHtml(entry.table_name)}">
+          ${escapeHtml(getAuditedTableLabel(entry.table_name))}
         </code>
       </td>
       <td>
@@ -174,7 +183,7 @@ export function openDetailModal(entry: ChangeLogEntry): void {
   const dateEl = document.getElementById('audit-modal-date');
   const diffContainer = document.getElementById('audit-modal-diff-container');
 
-  if (tableEl) tableEl.textContent = entry.table_name;
+  if (tableEl) tableEl.textContent = getAuditedTableLabel(entry.table_name);
   if (idEl) idEl.textContent = String(entry.record_id);
   if (actionEl) {
     actionEl.textContent = entry.action;

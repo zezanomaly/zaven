@@ -5,6 +5,7 @@ import SizeChartModal from '../../components/public/SizeChartModal.astro';
 import ArtZoomModal from '../../components/public/ArtZoomModal.astro';
 import CloudinaryImage from '../../components/common/CloudinaryImage.astro';
 import { publicApi } from '../../lib/public-api';
+import { DEFAULT_ZAVEN_PHONE, normalizePhone } from '../../lib/whatsapp';
 import { formatCOP } from '../../lib/format';
 import { generateProductSchema } from '../../lib/seo';
 import type { ProductDetailOut } from '../../types/storefront';
@@ -147,6 +148,17 @@ try {
 // Generación de metadatos Schema.org JSON-LD (FR-017b)
 const schemaData = generateProductSchema(product);
 
+// Resolución SSG del número oficial de WhatsApp publicado en Contacto (SC-004)
+let officialWhatsAppPhone = DEFAULT_ZAVEN_PHONE;
+try {
+  const contactPage = await publicApi.getPublicPage('contacto');
+  if (contactPage?.official_whatsapp_phone) {
+    officialWhatsAppPhone = normalizePhone(contactPage.official_whatsapp_phone);
+  }
+} catch {
+  // Respaldo institucional DEFAULT_ZAVEN_PHONE
+}
+
 // Buscar activo print_detail para zoom
 const printDetailMedia = product.media?.find((m) => m.role === 'print_detail') || product.media?.[0];
 const coverMedia = product.media?.find((m) => m.role === 'cover' || m.role === 'cover_desktop' || m.role === 'cover_mobile') || product.media?.[0];
@@ -236,8 +248,8 @@ const printDetailUrl = (printDetailMedia && printDetailMedia.public_url) ? print
 
         <p class="product-concept">{product.concept_summary}</p>
 
-        <!-- Selector de Variantes con Sincronización en URL (FR-020) y Botón WhatsApp (FR-006) -->
-        <VariantSelector product={product} />
+        <!-- Selector de Variantes con Sincronización en URL (FR-020) y Botón WhatsApp (FR-006 / SC-004) -->
+        <VariantSelector product={product} officialPhone={officialWhatsAppPhone} />
 
         <!-- Enlace Modal de Guía de Tallas (FR-004) -->
         <div class="size-chart-slot">

@@ -1,103 +1,69 @@
 ---
 import PublicLayout from '../layouts/PublicLayout.astro';
+import { publicApi } from '../lib/public-api';
+import { getInitialPageContent } from '../lib/pages-seeds';
+import { formatLegalDateEs, renderSafeRichTextToHtml } from '../lib/safe-rich-text';
+import type { LegalPagePayload } from '../types/pages';
+
+let page: LegalPagePayload = getInitialPageContent('terminos_y_condiciones');
+try {
+  const remote = await publicApi.getPublicPage('terminos_y_condiciones');
+  if (remote?.content?.seo && Array.isArray(remote.content.sections)) {
+    page = remote.content;
+  }
+} catch {
+  // Respaldo institucional sin regresiones
+}
+
+const formattedDate = formatLegalDateEs(page.header.last_updated_date);
+const dateLine = page.header.legal_note
+  ? `Última actualización: ${formattedDate} | ${page.header.legal_note}`
+  : `Última actualización: ${formattedDate}`;
 ---
 
-<PublicLayout
-  title="Términos y Condiciones de Compra | ZAVEN"
-  description="Términos y condiciones de compraventa, derecho de retracto, garantías y reversión de pago de ZAVEN conforme a la Ley 1480 de 2011 de Colombia."
->
-  <main id="main-content" class="legal-page">
+<PublicLayout title={page.seo.title} description={page.seo.description}>
+  <div class="legal-page">
     <div class="container">
       <header class="legal-header">
-        <span class="hero-tag">Estatuto del Consumidor (Ley 1480)</span>
-        <h1 class="page-title">Términos y Condiciones de Compra</h1>
-        <p class="legal-date">Última actualización: 30 de octubre de 2026 | Aplicable a transacciones en la República de Colombia</p>
+        <span class="hero-tag" data-page-field="header.tag" hidden={!page.header.tag}>
+          {page.header.tag || ''}
+        </span>
+        <h1 class="page-title" data-page-field="header.title">{page.header.title}</h1>
+        <p class="legal-date" data-page-field="header.date">{dateLine}</p>
       </header>
 
-      <div class="legal-content">
-        <section class="legal-block">
-          <h2>1. Generalidades y Aceptación</h2>
-          <p>
-            El presente documento regula los términos y condiciones bajo los cuales los usuarios acceden, exploran el catálogo y adquieren prendas textiles producidas y comercializadas por <strong>ZAVEN</strong> en Colombia. Al realizar una solicitud de compra a través de nuestro sitio web o de nuestra línea asistida de WhatsApp, el cliente declara conocer y aceptar plenamente estas estipulaciones en concordancia con el <strong>Estatuto del Consumidor (Ley 1480 de 2011)</strong>.
-          </p>
-        </section>
-
-        <section class="legal-block">
-          <h2>2. Naturaleza de los Productos y Drops Limitados</h2>
-          <p>
-            ZAVEN diseña y confecciona camisetas de autor de alto gramaje (240g) bajo el formato de <strong>drops de lotes limitados</strong>. Por tratarse de tiradas exclusivas:
-          </p>
-          <ul class="legal-list">
-            <li>La exhibición de una prenda en el catálogo no garantiza disponibilidad perpetua de inventario; el stock se confirma en tiempo real al interactuar con el canal de atención.</li>
-            <li>En caso de agotarse una talla o color, el cliente puede inscribirse al aviso de restock o futuros drops, sin que ello genere una obligación contractual vinculante para ZAVEN de reedición del modelo exacto.</li>
-          </ul>
-        </section>
-
-        <section class="legal-block">
-          <h2>3. Proceso de Compra Asistida por WhatsApp</h2>
-          <p>
-            Para garantizar un trato personalizado y evitar discrepancias en la selección de cortes y tallas, nuestro modelo de venta opera mediante <strong>compra asistida</strong>:
-          </p>
-          <ul class="legal-list">
-            <li>El usuario selecciona su combinación de corte, talla y color en el catálogo web y presiona el enlace canónico hacia WhatsApp.</li>
-            <li>Un asesor de ZAVEN confirma el stock físico, valida la dirección de destino y provee los datos de pago oficiales (cuentas institucionales Bancolombia, Nequi, Daviplata o botón PSE).</li>
-            <li>El perfeccionamiento del contrato de compraventa ocurre cuando el pago es verificado y ZAVEN emite la confirmación del pedido junto con la respectiva guía de despacho.</li>
-          </ul>
-        </section>
-
-        <section class="legal-block">
-          <h2>4. Precios, Envíos y Entregas</h2>
-          <p>
-            Todos los precios mostrados en el catálogo están expresados en pesos colombianos (COP) e incluyen los impuestos de ley aplicables. El costo del flete de envío se informa de manera clara y transparente antes de la confirmación del pago.
-          </p>
-          <p>
-            Los despachos se efectúan a través de empresas transportadoras legalmente constituidas en Colombia. Los tiempos estimados de entrega son:
-          </p>
-          <ul class="legal-list">
-            <li><strong>Ciudades Principales:</strong> De 2 a 4 días hábiles contados a partir del siguiente día hábil a la entrega a la transportadora.</li>
-            <li><strong>Municipios y Trayectos Especiales:</strong> De 4 a 7 días hábiles.</li>
-          </ul>
-        </section>
-
-        <section class="legal-block">
-          <h2>5. Derecho de Retracto (Artículo 47, Ley 1480 de 2011)</h2>
-          <p>
-            Tratándose de ventas a distancia y comercio electrónico, el consumidor tiene la facultad de ejercer el <strong>derecho de retracto</strong> dentro de los <strong>cinco (5) días hábiles</strong> siguientes a la fecha en que recibió el producto.
-          </p>
-          <ul class="legal-list">
-            <li><strong>Condiciones del Producto:</strong> La prenda debe ser devuelta en las mismas condiciones en que fue recibida: sin usar, sin lavar, sin olores externos, con sus etiquetas adheridas y en su empaque original.</li>
-            <li><strong>Costos de Transporte:</strong> Conforme al Artículo 47 de la Ley 1480, los costos de flete por devolución corren por cuenta del consumidor.</li>
-            <li><strong>Devolución del Dinero:</strong> Verificado el estado de la prenda recibida, ZAVEN reembolsará el dinero pagado por la prenda en un término máximo de treinta (30) días calendario.</li>
-          </ul>
-        </section>
-
-        <section class="legal-block">
-          <h2>6. Garantía Legal y Defectos de Fabricación</h2>
-          <p>
-            Nuestras camisetas cuentan con una garantía legal de <strong>treinta (30) días calendario</strong> a partir de la entrega, cubriendo defectos de confección (costuras zafadas, desunión de piezas) y defectos evidentes de adherencia en la estampación o teñido.
-          </p>
-          <p>
-            <strong>Exclusiones de Garantía:</strong> No se reconocerá garantía ante el deterioro derivado del uso indebido, lavado con agua caliente o cloro, retorcimiento excesivo, quemaduras por plancha aplicada directamente sobre la ilustración o desgaste natural del tejido.
-          </p>
-        </section>
-
-        <section class="legal-block">
-          <h2>7. Reversión del Pago (Artículo 51, Ley 1480 de 2011)</h2>
-          <p>
-            Cuando la compra se haya efectuado mediante mecanismos de comercio electrónico con tarjetas de crédito o débito, el consumidor podrá solicitar la reversión del pago en los términos del Decreto 587 de 2016 en los siguientes casos: fraude imputable a un tercero, operación no solicitada, producto no recibido dentro del término pactado o producto entregado con defectos que no corresponda a lo solicitado.
-          </p>
-        </section>
-
-        <section class="legal-block">
-          <h2>8. Canales para PQRS y Notificaciones</h2>
-          <p>
-            Para tramitar cualquier petición, queja, reclamo o solicitud de garantía (PQRS), el cliente puede comunicarse al correo <a href="mailto:contacto@zaven.co">contacto@zaven.co</a> o a nuestra línea de WhatsApp +57 300 987 6543.
-          </p>
-        </section>
+      <div class="legal-content" data-page-list="sections">
+        {page.sections.map((sec, idx) => (
+          <section class="legal-block" id={sec.anchor_id || undefined}>
+            <h2>{`${idx + 1}. ${sec.title}`}</h2>
+            {sec.paragraphs.map((para) => (
+              <p set:html={renderSafeRichTextToHtml(para, 'legal')} />
+            ))}
+            {sec.items.length > 0 && (
+              <ul class="legal-list">
+                {sec.items.map((item) => (
+                  <li>
+                    {item.label && <><strong>{item.label}</strong>{' '}</>}
+                    <Fragment set:html={renderSafeRichTextToHtml(item.content, 'legal')} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
       </div>
     </div>
-  </main>
+  </div>
 </PublicLayout>
+
+<script>
+  import { initPublicPageLiveSync } from '../lib/pages-hydrator';
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => void initPublicPageLiveSync('terminos_y_condiciones'));
+  } else {
+    void initPublicPageLiveSync('terminos_y_condiciones');
+  }
+</script>
 
 <style>
   .legal-page {
@@ -105,6 +71,7 @@ import PublicLayout from '../layouts/PublicLayout.astro';
     color: var(--color-text-primary);
     padding: var(--space-12, 48px) 0 var(--space-16, 64px);
     font-family: var(--font-family-base, 'Montserrat', sans-serif);
+    overflow-wrap: anywhere;
     transition: background-color var(--transition-fast, 150ms ease), color var(--transition-fast, 150ms ease);
   }
 
@@ -155,6 +122,10 @@ import PublicLayout from '../layouts/PublicLayout.astro';
     gap: var(--space-8, 32px);
   }
 
+  .legal-block {
+    scroll-margin-top: calc(var(--header-height, 68px) + 20px);
+  }
+
   .legal-block h2 {
     font-size: var(--font-size-xl, 1.25rem);
     font-weight: 800;
@@ -201,5 +172,14 @@ import PublicLayout from '../layouts/PublicLayout.astro';
   .legal-block a:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+
+  .legal-block code {
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    color: var(--color-text-primary);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.85em;
   }
 </style>

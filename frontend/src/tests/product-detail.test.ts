@@ -12,8 +12,9 @@ import type { ProductDetailOut, VariantOut } from '../types/storefront';
 
 describe('Product Detail - WhatsApp y Variantes (US2)', () => {
   it('normaliza el número comercial a formato E.164 Colombia 57 sin símbolos (FR-006a)', () => {
-    expect(normalizePhone('+57 (300) 123-4567')).toBe('573001234567');
-    expect(normalizePhone('3001234567')).toBe('573001234567');
+    expect(DEFAULT_ZAVEN_PHONE).toBe('573009876543');
+    expect(normalizePhone('+57 (300) 987-6543')).toBe('573009876543');
+    expect(normalizePhone('3009876543')).toBe('573009876543');
     expect(normalizePhone('')).toBe(DEFAULT_ZAVEN_PHONE);
   });
 
@@ -36,10 +37,10 @@ describe('Product Detail - WhatsApp y Variantes (US2)', () => {
       sku: 'ZAV-TOT-BLK-M',
       colorName: 'Negro Asfalto',
       sizeCode: 'M',
-      phone: '3001234567',
+      phone: '3009876543',
     });
 
-    expect(link.startsWith('https://wa.me/573001234567?text=')).toBe(true);
+    expect(link.startsWith('https://wa.me/573009876543?text=')).toBe(true);
     expect(link).toContain(encodeURIComponent('Camiseta Tótem'));
     expect(link).toContain(encodeURIComponent('ZAV-TOT-BLK-M'));
     expect(link).toContain(encodeURIComponent('¿Tienen disponibilidad?'));

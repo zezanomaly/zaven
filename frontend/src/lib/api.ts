@@ -26,6 +26,13 @@ import type {
   StorefrontSectionSettings,
   StorefrontPreflightAuditResponse,
 } from '../types/storefront';
+import type {
+  StorefrontPageKey,
+  StorefrontPageOut,
+  StorefrontPagesResponse,
+  StorefrontPagesPreflightAuditOut,
+  StorefrontPagePayloadMap,
+} from '../types/pages';
 import { SessionManager } from './session';
 import { DemoStorage } from './demo-storage';
 
@@ -773,6 +780,84 @@ class ApiClient {
     return this.request<StorefrontSettingsResponse>('/storefront/draft/discard', {
       method: 'POST',
       body: JSON.stringify({ section_key: sectionKey || null }),
+    });
+  }
+
+  // --- Storefront Pages CMS (034) ---
+  public async getStorefrontPages(): Promise<StorefrontPagesResponse> {
+    if (SessionManager.isDemoActive()) {
+      return DemoStorage.getStorefrontPages();
+    }
+    return this.request<StorefrontPagesResponse>('/pages');
+  }
+
+  public async getStorefrontPage<K extends StorefrontPageKey>(
+    pageKey: K
+  ): Promise<StorefrontPageOut<K>> {
+    if (SessionManager.isDemoActive()) {
+      return DemoStorage.getStorefrontPage(pageKey);
+    }
+    return this.request<StorefrontPageOut<K>>(`/pages/${encodeURIComponent(pageKey)}`);
+  }
+
+  public async saveStorefrontPageDraft<K extends StorefrontPageKey>(
+    pageKey: K,
+    draftPayload: StorefrontPagePayloadMap[K],
+    expectedRevisionId: string
+  ): Promise<StorefrontPageOut<K>> {
+    if (SessionManager.isDemoActive()) {
+      return DemoStorage.saveStorefrontPageDraft(pageKey, draftPayload, expectedRevisionId);
+    }
+    return this.request<StorefrontPageOut<K>>(`/pages/${encodeURIComponent(pageKey)}/draft`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        expected_revision_id: expectedRevisionId,
+        draft_payload: draftPayload,
+      }),
+    });
+  }
+
+  public async getStorefrontPagesPreflight(
+    pageKey?: StorefrontPageKey | null
+  ): Promise<StorefrontPagesPreflightAuditOut> {
+    if (SessionManager.isDemoActive()) {
+      return DemoStorage.getStorefrontPagesPreflight(pageKey);
+    }
+    const query = pageKey ? `?page_key=${encodeURIComponent(pageKey)}` : '';
+    return this.request<StorefrontPagesPreflightAuditOut>(`/pages/publish/preflight${query}`);
+  }
+
+  public async publishStorefrontPages(input: {
+    page_key?: StorefrontPageKey | null;
+    expected_revision_id?: string | null;
+    expected_revisions?: Partial<Record<StorefrontPageKey, string>> | null;
+  }): Promise<StorefrontPagesResponse> {
+    if (SessionManager.isDemoActive()) {
+      return DemoStorage.publishStorefrontPages(input);
+    }
+    const body = input.page_key
+      ? { page_key: input.page_key, expected_revision_id: input.expected_revision_id }
+      : { page_key: null, expected_revisions: input.expected_revisions };
+    return this.request<StorefrontPagesResponse>('/pages/publish', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  public async discardStorefrontPageDraft(input: {
+    page_key?: StorefrontPageKey | null;
+    expected_revision_id?: string | null;
+    expected_revisions?: Partial<Record<StorefrontPageKey, string>> | null;
+  }): Promise<StorefrontPagesResponse> {
+    if (SessionManager.isDemoActive()) {
+      return DemoStorage.discardStorefrontPageDraft(input);
+    }
+    const body = input.page_key
+      ? { page_key: input.page_key, expected_revision_id: input.expected_revision_id }
+      : { page_key: null, expected_revisions: input.expected_revisions };
+    return this.request<StorefrontPagesResponse>('/pages/draft/discard', {
+      method: 'POST',
+      body: JSON.stringify(body),
     });
   }
 }

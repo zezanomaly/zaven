@@ -107,6 +107,11 @@ CONSTRAINT_MESSAGES: dict[str, tuple[int, str, str]] = {
     "fk_product_media_color_id": (409, "color_has_dependencies", "No se puede eliminar el color porque está vinculado a variantes o imágenes existentes. Inactívelo en su lugar."),
     "uq_product_variants_product_id_color_id_size_id": (409, "variant_exists", "La variante ya existe."),
     "ux_product_media_cover_per_color": (409, "cover_exists", "Ya hay una portada para ese color."),
+    "ck_storefront_pages_retracto_protected": (
+        422,
+        "protected_section_violation",
+        "La sección protegida Derecho de Retracto (#retracto) es obligatoria y no puede eliminarse ni alterarse su ancla.",
+    ),
 }
 
 PUBLICATION_RE = re.compile(r"violates publication rules: (?P<issues>.+)$")

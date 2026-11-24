@@ -30,7 +30,9 @@ export type AuditedTable =
   | 'product_media'
   | 'leads'
   | 'subscriptions'
-  | 'colors';
+  | 'colors'
+  | 'storefront_settings'
+  | 'storefront_pages';
 
 export type AuditAction = 'INSERT' | 'UPDATE' | 'DELETE';
 

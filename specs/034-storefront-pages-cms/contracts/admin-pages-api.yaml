@@ -1,0 +1,443 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Admin Storefront Pages CMS API
+  version: 1.0.0
+  description: >
+    Superficie administrativa (/admin/v1/pages) para gestionar el ciclo editorial
+    (borrador, verificación previa, descarte y publicación) de las 5 páginas
+    institucionales, comerciales y legales del Storefront de ZEZ Anomaly / ZAVEN,
+    incluyendo protección obligatoria de la sección Derecho de Retracto (#retracto).
+    Protegida por Google OAuth 2.0 OIDC + PKCE (cookie HttpOnly zaven_admin_session)
+    y rol PostgreSQL zaven_admin con trazabilidad inmutable en audit.change_log.
+
+servers:
+  - url: http://localhost:8000
+    description: Entorno local de desarrollo
+  - url: https://api.zez-anomaly.com
+    description: Entorno de producción
+
+security:
+  - AdminSessionCookie: []
+
+paths:
+  /admin/v1/pages:
+    get:
+      operationId: adminListStorefrontPages
+      summary: Obtener configuración completa (borrador y publicado) de las 5 páginas administrables
+      tags: [Admin Storefront Pages CMS]
+      responses:
+        "200":
+          description: Mapa de las 5 páginas con borradores, versiones publicadas y revisiones.
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StorefrontPagesResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /admin/v1/pages/{page_key}:
+    get:
+      operationId: adminGetStorefrontPage
+      summary: Obtener configuración administrativa de una página específica
+      tags: [Admin Storefront Pages CMS]
+      parameters:
+        - $ref: "#/components/parameters/PageKeyParam"
+      responses:
+        "200":
+          description: Estado completo de la página solicitada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StorefrontPageOut"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /admin/v1/pages/{page_key}/draft:
+    put:
+      operationId: adminSaveStorefrontPageDraft
+      summary: Guardar borrador de una página con validación estricta y concurrencia optimista
+      tags: [Admin Storefront Pages CMS]
+      parameters:
+        - $ref: "#/components/parameters/PageKeyParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StorefrontPageDraftUpdateIn"
+      responses:
+        "200":
+          description: >
+            Borrador guardado. Si draft_payload coincide exactamente con published_payload,
+            has_pending_draft retorna false (estado Publicado automático).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StorefrontPageOut"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/ConcurrencyConflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /admin/v1/pages/publish/preflight:
+    get:
+      operationId: adminPagesPreflightAudit
+      summary: Ejecutar verificación previa de publicación y cálculo de diferencias por página
+      tags: [Admin Storefront Pages CMS]
+      parameters:
+        - name: page_key
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/StorefrontPageKey"
+          description: Si se omite, audita las 5 páginas en conjunto.
+      responses:
+        "200":
+          description: Resultado del checklist previo de integridad y diffs por página.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StorefrontPagesPreflightAuditOut"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /admin/v1/pages/publish:
+    post:
+      operationId: adminPublishStorefrontPages
+      summary: Publicar borrador de una página específica o de todas las páginas con borrador pendiente
+      tags: [Admin Storefront Pages CMS]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StorefrontPagePublishIn"
+      responses:
+        "200":
+          description: Páginas promovidas a versión publicada activa y auditoría registrada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StorefrontPagesResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/ConcurrencyConflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /admin/v1/pages/draft/discard:
+    post:
+      operationId: adminDiscardStorefrontPageDraft
+      summary: Descartar borrador de una página específica o de todas las pendientes
+      tags: [Admin Storefront Pages CMS]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StorefrontPageDiscardIn"
+      responses:
+        "200":
+          description: Borradores restablecidos a published_payload y auditoría registrada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StorefrontPagesResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/ConcurrencyConflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+components:
+  securitySchemes:
+    AdminSessionCookie:
+      type: apiKey
+      in: cookie
+      name: zaven_admin_session
+
+  parameters:
+    PageKeyParam:
+      name: page_key
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/StorefrontPageKey"
+
+  schemas:
+    StorefrontPageKey:
+      type: string
+      enum:
+        - nosotros
+        - contacto
+        - preguntas_frecuentes
+        - politica_de_privacidad
+        - terminos_y_condiciones
+
+    StorefrontPageDraftUpdateIn:
+      type: object
+      additionalProperties: false
+      required: [expected_revision_id, draft_payload]
+      properties:
+        expected_revision_id:
+          type: string
+          format: uuid
+          description: Revisión vigente obligatoria para control de concurrencia optimista (FR-013).
+        draft_payload:
+          type: object
+          description: Payload tipado según page_key (validado por PAGE_SCHEMA_MAP con extra=forbid).
+
+    StorefrontPagePublishIn:
+      type: object
+      additionalProperties: false
+      description: >
+        Exige control de concurrencia optimista (FR-013): cuando page_key está definido,
+        expected_revision_id es obligatorio; en publicación masiva (page_key nulo/omitido),
+        expected_revisions con el mapa de revisiones vigentes es obligatorio.
+      properties:
+        page_key:
+          oneOf:
+            - $ref: "#/components/schemas/StorefrontPageKey"
+            - type: "null"
+        expected_revision_id:
+          type: [string, "null"]
+          format: uuid
+          description: Revisión esperada (obligatoria cuando page_key está definido).
+        expected_revisions:
+          type: [object, "null"]
+          minProperties: 1
+          additionalProperties:
+            type: string
+            format: uuid
+          description: Mapa de revisiones esperadas por page_key (obligatorio en publicación masiva).
+      oneOf:
+        - required: [page_key, expected_revision_id]
+          properties:
+            page_key:
+              $ref: "#/components/schemas/StorefrontPageKey"
+            expected_revision_id:
+              type: string
+              format: uuid
+        - required: [expected_revisions]
+          properties:
+            page_key:
+              type: "null"
+            expected_revisions:
+              type: object
+              minProperties: 1
+              additionalProperties:
+                type: string
+                format: uuid
+
+    StorefrontPageDiscardIn:
+      type: object
+      additionalProperties: false
+      description: >
+        Exige control de concurrencia optimista (FR-013): cuando page_key está definido,
+        expected_revision_id es obligatorio; en descarte masivo (page_key nulo/omitido),
+        expected_revisions con el mapa de revisiones vigentes es obligatorio.
+      properties:
+        page_key:
+          oneOf:
+            - $ref: "#/components/schemas/StorefrontPageKey"
+            - type: "null"
+        expected_revision_id:
+          type: [string, "null"]
+          format: uuid
+          description: Revisión esperada (obligatoria cuando page_key está definido).
+        expected_revisions:
+          type: [object, "null"]
+          minProperties: 1
+          additionalProperties:
+            type: string
+            format: uuid
+          description: Mapa de revisiones esperadas por page_key (obligatorio en descarte masivo).
+      oneOf:
+        - required: [page_key, expected_revision_id]
+          properties:
+            page_key:
+              $ref: "#/components/schemas/StorefrontPageKey"
+            expected_revision_id:
+              type: string
+              format: uuid
+        - required: [expected_revisions]
+          properties:
+            page_key:
+              type: "null"
+            expected_revisions:
+              type: object
+              minProperties: 1
+              additionalProperties:
+                type: string
+                format: uuid
+
+    StorefrontPageOut:
+      type: object
+      required:
+        - page_key
+        - draft_payload
+        - published_payload
+        - has_pending_draft
+        - revision_id
+        - updated_at
+        - updated_by
+      properties:
+        page_key:
+          $ref: "#/components/schemas/StorefrontPageKey"
+        draft_payload:
+          type: object
+        published_payload:
+          type: object
+        has_pending_draft:
+          type: boolean
+        revision_id:
+          type: string
+          format: uuid
+        published_at:
+          type: [string, "null"]
+          format: date-time
+        published_by:
+          type: [string, "null"]
+        updated_at:
+          type: string
+          format: date-time
+        updated_by:
+          type: string
+
+    StorefrontPagesResponse:
+      type: object
+      required: [pages, has_any_pending_draft]
+      properties:
+        pages:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/StorefrontPageOut"
+        has_any_pending_draft:
+          type: boolean
+
+    PagePreflightCheckItem:
+      type: object
+      required: [page_key, rule_id, title, description, passed]
+      properties:
+        page_key:
+          $ref: "#/components/schemas/StorefrontPageKey"
+        rule_id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        passed:
+          type: boolean
+        error_message:
+          type: [string, "null"]
+
+    PageDiffItem:
+      type: object
+      required: [page_key, changed_fields, has_changes]
+      properties:
+        page_key:
+          $ref: "#/components/schemas/StorefrontPageKey"
+        changed_fields:
+          type: array
+          items: { type: string }
+        has_changes:
+          type: boolean
+
+    StorefrontPagesPreflightAuditOut:
+      type: object
+      required:
+        - can_publish
+        - total_requirements
+        - passed_requirements
+        - pages_with_changes
+        - checklist
+        - diffs
+      properties:
+        can_publish:
+          type: boolean
+        total_requirements:
+          type: integer
+        passed_requirements:
+          type: integer
+        pages_with_changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/StorefrontPageKey"
+        checklist:
+          type: array
+          items:
+            $ref: "#/components/schemas/PagePreflightCheckItem"
+        diffs:
+          type: array
+          items:
+            $ref: "#/components/schemas/PageDiffItem"
+
+    ErrorOut:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: [object, "null"] }
+        request_id:
+          type: [string, "null"]
+
+  responses:
+    BadRequest:
+      description: Parámetro inválido o page_key no permitido.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorOut" }
+    Unauthorized:
+      description: Sesión administrativa ausente, expirada o revocada.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorOut" }
+    NotFound:
+      description: Página no encontrada.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorOut" }
+    ConcurrencyConflict:
+      description: Conflicto de concurrencia optimista (expected_revision_id obsoleto).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorOut" }
+    ValidationError:
+      description: Error de validación de esquema, formato enriquecido, anclas, teléfono, correo o violación de sección protegida #retracto.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorOut" }
+    ServiceUnavailable:
+      description: Base de datos temporalmente no disponible.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorOut" }

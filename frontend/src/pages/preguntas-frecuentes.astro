@@ -1,113 +1,52 @@
 ---
 import PublicLayout from '../layouts/PublicLayout.astro';
-import { buildGeneralWhatsAppLink } from '../lib/whatsapp';
+import { publicApi } from '../lib/public-api';
+import { DEFAULT_OFFICIAL_WHATSAPP_PHONE, getInitialPageContent } from '../lib/pages-seeds';
+import { buildGeneralWhatsAppLink, normalizePhone } from '../lib/whatsapp';
+import { buildFaqPageSchema } from '../lib/pages-hydrator';
+import type { FaqPagePayload } from '../types/pages';
 
-const whatsappUrl = buildGeneralWhatsAppLink('Hola equipo ZAVEN, tengo una duda que no encontré en las preguntas frecuentes.');
+let page: FaqPagePayload = getInitialPageContent('preguntas_frecuentes');
+let officialPhone = DEFAULT_OFFICIAL_WHATSAPP_PHONE;
 
-const faqs = [
-  {
-    category: "Envíos y Entregas",
-    items: [
-      {
-        q: "¿A qué lugares de Colombia realizan envíos?",
-        a: "Realizamos envíos a todo el territorio nacional colombiano a través de empresas de mensajería certificadas (Coordinadora, Envía o Servientrega). Llegamos a ciudades principales, intermedias y municipios con cobertura terrestre."
-      },
-      {
-        q: "¿Cuáles son los tiempos estimados de entrega?",
-        a: "En ciudades principales (Bogotá, Medellín, Cali, Barranquilla, Bucaramanga) el tiempo de entrega habitual es de 2 a 4 días hábiles una vez confirmado el despacho. Para otros municipios y trayectos especiales, el tiempo oscila entre 4 y 7 días hábiles."
-      },
-      {
-        q: "¿Cómo recibo el número de guía para rastrear mi paquete?",
-        a: "Una vez tu pedido sea entregado a la transportadora, te compartiremos directamente por WhatsApp el número de guía y el enlace de rastreo en tiempo real."
-      }
-    ]
-  },
-  {
-    category: "Compra Asistida por WhatsApp",
-    items: [
-      {
-        q: "¿Cómo funciona la compra asistida?",
-        a: "En ZAVEN la compra es asistida y personalizada. Al seleccionar tu talla y color en el catálogo, haces clic en 'Pedir por WhatsApp'. Se abrirá una conversación con un mensaje precargado con la referencia exacta. Un asesor de nuestro equipo confirmará el inventario en tiempo real, tomará tus datos de envío y te facilitará el medio de pago que prefieras."
-      },
-      {
-        q: "¿Qué medios de pago aceptan?",
-        a: "Aceptamos transferencias directas a través de Bancolombia, Nequi, Daviplata, pasarela PSE y tarjetas de crédito o débito a solicitud."
-      },
-      {
-        q: "¿Es seguro comprar a través de WhatsApp?",
-        a: "Totalmente. Nuestro canal de WhatsApp es verificado y oficial (+57 300 987 6543). Todas las transacciones se realizan mediante canales bancarios colombianos certificados y te expedimos tu comprobante de compra inmediatamente."
-      }
-    ]
-  },
-  {
-    category: "Tallas, Calce y Anatomía",
-    items: [
-      {
-        q: "¿Cuál es la diferencia entre el corte Oversize y el Regular?",
-        a: "El corte Regular ofrece una silueta clásica y entallada al hombro con un largo estándar. El corte Oversize presenta hombros caídos deliberados, mangas más amplias y un torso de mayor amplitud para un estilo urbano y relajado. Ambas opciones están confeccionadas en nuestro tejido pesado de 240 gramos."
-      },
-      {
-        q: "¿Cómo elijo mi talla correcta?",
-        a: "En cada ficha de producto encuentras el botón 'Guía de Medidas'. Te recomendamos medir una camiseta que uses frecuentemente extendida sobre una superficie plana (ancho de pecho de sisa a sisa y largo total) y comparar con nuestra tabla en centímetros."
-      }
-    ]
-  },
-  {
-    category: "Cuidados de la Prenda",
-    items: [
-      {
-        q: "¿Cómo debo lavar mi camiseta ZAVEN para que conserve su color y textura?",
-        a: "Recomendamos lavar la prenda siempre al revés, con agua fría y detergente suave. Evita el uso de blanqueadores o productos abrasivos. No retorcer con fuerza."
-      },
-      {
-        q: "¿Se puede usar secadora o plancha?",
-        a: "Sugerimos secar la prenda a la sombra colgada en gancho para mantener la estructura del cuello de 3 cm. No utilices secadora con calor alto, ya que el algodón puro puede encoger levemente. Para planchar, hazlo siempre al revés y jamás apliques calor directo sobre la ilustración."
-      }
-    ]
-  },
-  {
-    category: "Garantías y Cambios",
-    items: [
-      {
-        q: "¿Qué hago si necesito cambiar mi camiseta por otra talla?",
-        a: "Dispones de hasta 30 días calendario tras recibir tu pedido para solicitar cambio por talla, sujeto a disponibilidad en inventario. La prenda debe encontrarse sin uso, sin lavar y con sus etiquetas y empaques originales intactos."
-      },
-      {
-        q: "¿Cómo opera el Derecho de Retracto?",
-        a: "Conforme al Artículo 47 de la Ley 1480 de 2011 (Estatuto del Consumidor), tienes derecho a retractarte de tu compra dentro de los 5 días hábiles siguientes a la entrega de la prenda, devolviéndola en el mismo estado en que la recibiste. Coordinamos la devolución a través de nuestro WhatsApp."
-      }
-    ]
+try {
+  const remote = await publicApi.getPublicPage('preguntas_frecuentes');
+  if (remote?.content?.seo && Array.isArray(remote.content.categories)) {
+    page = remote.content;
+    officialPhone = normalizePhone(remote.official_whatsapp_phone);
   }
-];
+} catch {
+  // Respaldo institucional sin regresiones
+}
+
+const whatsappUrl = buildGeneralWhatsAppLink(page.cta.whatsapp_message, officialPhone);
+const faqSchema = buildFaqPageSchema(page);
 ---
 
-<PublicLayout
-  title="Preguntas Frecuentes | ZAVEN"
-  description="Resuelve tus dudas sobre compras asistidas por WhatsApp, envíos nacionales en Colombia, guía de tallas, cuidados y garantías de ZAVEN."
->
-  <main id="main-content" class="faq-page">
+<PublicLayout title={page.seo.title} description={page.seo.description} schemaData={faqSchema}>
+  <div class="faq-page">
     <div class="container">
       <header class="faq-header">
-        <span class="hero-tag">Centro de Ayuda</span>
-        <h1 class="page-title">Preguntas Frecuentes</h1>
-        <p class="page-lead">
-          Encuentra respuestas claras y detalladas sobre cómo operamos, el cuidado de nuestras camisetas pesadas y la compra asistida.
-        </p>
+        <span class="hero-tag" data-page-field="header.tag" hidden={!page.header.tag}>
+          {page.header.tag || ''}
+        </span>
+        <h1 class="page-title" data-page-field="header.title">{page.header.title}</h1>
+        <p class="page-lead" data-page-field="header.lead">{page.header.lead}</p>
       </header>
 
-      <div class="faq-sections">
-        {faqs.map((cat) => (
-          <section class="faq-category">
-            <h2 class="category-title">{cat.category}</h2>
+      <div class="faq-sections" data-page-list="categories">
+        {page.categories.map((cat) => (
+          <section class="faq-category" id={cat.anchor_id || undefined}>
+            <h2 class="category-title">{cat.name}</h2>
             <div class="faq-accordion">
               {cat.items.map((item) => (
                 <details class="faq-item">
                   <summary class="faq-question">
-                    <span>{item.q}</span>
+                    <span>{item.question}</span>
                     <span class="faq-toggle-icon" aria-hidden="true">+</span>
                   </summary>
                   <div class="faq-answer">
-                    <p>{item.a}</p>
+                    <p>{item.answer}</p>
                   </div>
                 </details>
               ))}
@@ -117,15 +56,30 @@ const faqs = [
       </div>
 
       <div class="faq-cta">
-        <h3 class="faq-cta-title">¿No encontraste lo que buscabas?</h3>
-        <p class="faq-cta-text">Escríbenos directamente y te asesoramos de inmediato.</p>
-        <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
-          Hablar con un Asesor
+        <h3 class="faq-cta-title" data-page-field="cta.title">{page.cta.title}</h3>
+        <p class="faq-cta-text" data-page-field="cta.description">{page.cta.description}</p>
+        <a
+          href={whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-whatsapp"
+          data-page-field="cta.button"
+        >
+          {page.cta.button_label}
         </a>
       </div>
     </div>
-  </main>
+  </div>
 </PublicLayout>
+
+<script>
+  import { initPublicPageLiveSync } from '../lib/pages-hydrator';
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => void initPublicPageLiveSync('preguntas_frecuentes'));
+  } else {
+    void initPublicPageLiveSync('preguntas_frecuentes');
+  }
+</script>
 
 <style>
   .faq-page {
@@ -133,6 +87,7 @@ const faqs = [
     color: var(--color-text-primary);
     padding: var(--space-12, 48px) 0 var(--space-16, 64px);
     font-family: var(--font-family-base, 'Montserrat', sans-serif);
+    overflow-wrap: anywhere;
     transition: background-color var(--transition-fast, 150ms ease), color var(--transition-fast, 150ms ease);
   }
 
@@ -185,6 +140,7 @@ const faqs = [
   }
 
   .faq-category {
+    scroll-margin-top: calc(var(--header-height, 68px) + 20px);
     border-bottom: 1px solid var(--color-border-subtle);
     padding-bottom: var(--space-8, 32px);
   }

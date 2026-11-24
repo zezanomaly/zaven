@@ -47,6 +47,26 @@ import type {
   PreflightCheckItem,
   SectionDiffItem,
 } from '../types/storefront';
+import type {
+  StorefrontPageKey,
+  StorefrontPageOut,
+  StorefrontPagesResponse,
+  StorefrontPagesPreflightAuditOut,
+  PagePreflightCheckItem,
+  PageDiffItem,
+  PublicStorefrontPageOut,
+  PublicStorefrontPagesOut,
+  StorefrontPagePayloadMap,
+  AboutPagePayload,
+  ContactPagePayload,
+  LegalPagePayload,
+  FaqPagePayload,
+} from '../types/pages';
+import {
+  buildInitialStorefrontPagesSettings,
+  DEFAULT_OFFICIAL_WHATSAPP_PHONE,
+} from './pages-seeds';
+import { validateAnchorId, validateEmail254, validateSafeLinkDestination } from './safe-rich-text';
 
 const KEYS = {
   ACTIVE: 'zaven_demo_active',
@@ -65,6 +85,7 @@ const KEYS = {
   PRINT_TECHNIQUES: 'zaven_demo_print_techniques',
   FABRIC_COMPOSITIONS: 'zaven_demo_fabric_compositions',
   STOREFRONT_SETTINGS: 'zaven:demo:storefront_settings',
+  STOREFRONT_PAGES: 'zaven:demo:storefront_pages',
   INITIALIZED: 'zaven_demo_initialized'
 } as const;
 
@@ -79,11 +100,13 @@ export class DemoStorage {
     if (force && typeof localStorage !== 'undefined') {
       try {
         localStorage.removeItem(KEYS.STOREFRONT_SETTINGS);
+        localStorage.removeItem(KEYS.STOREFRONT_PAGES);
         localStorage.removeItem(KEYS.INITIALIZED);
       } catch {}
     }
 
     const hasLocalStorefront = typeof localStorage !== 'undefined' && localStorage.getItem(KEYS.STOREFRONT_SETTINGS);
+    const hasLocalPages = typeof localStorage !== 'undefined' && localStorage.getItem(KEYS.STOREFRONT_PAGES);
 
     if (!sessionStorage.getItem(KEYS.INITIALIZED) || force) {
       sessionStorage.setItem(KEYS.COLLECTIONS, JSON.stringify(INITIAL_COLLECTIONS));
@@ -105,8 +128,12 @@ export class DemoStorage {
       const initialStorefront = (!force && hasLocalStorefront)
         ? localStorage.getItem(KEYS.STOREFRONT_SETTINGS)!
         : JSON.stringify(buildInitialStorefrontSettings());
+      const initialPages = (!force && hasLocalPages)
+        ? localStorage.getItem(KEYS.STOREFRONT_PAGES)!
+        : JSON.stringify(buildInitialStorefrontPagesSettings());
 
       sessionStorage.setItem(KEYS.STOREFRONT_SETTINGS, initialStorefront);
+      sessionStorage.setItem(KEYS.STOREFRONT_PAGES, initialPages);
       sessionStorage.setItem(KEYS.INITIALIZED, new Date().toISOString());
       sessionStorage.setItem(KEYS.ACTIVE, 'true');
     } else {
@@ -118,6 +145,10 @@ export class DemoStorage {
       if (!sessionStorage.getItem(KEYS.STOREFRONT_SETTINGS)) {
         const stored = hasLocalStorefront ? localStorage.getItem(KEYS.STOREFRONT_SETTINGS)! : JSON.stringify(buildInitialStorefrontSettings());
         sessionStorage.setItem(KEYS.STOREFRONT_SETTINGS, stored);
+      }
+      if (!sessionStorage.getItem(KEYS.STOREFRONT_PAGES)) {
+        const storedPages = hasLocalPages ? localStorage.getItem(KEYS.STOREFRONT_PAGES)! : JSON.stringify(buildInitialStorefrontPagesSettings());
+        sessionStorage.setItem(KEYS.STOREFRONT_PAGES, storedPages);
       }
 
       // Sincronizar campos nuevos en productos de sesión previa existente
@@ -168,8 +199,8 @@ export class DemoStorage {
       const serialized = JSON.stringify(cloned);
       sessionStorage.setItem(key, serialized);
 
-      // Respaldo persistente para configuraciones de Storefront para sobrevivir cierres de sesión y recargas
-      if (key === KEYS.STOREFRONT_SETTINGS && typeof localStorage !== 'undefined') {
+      // Respaldo persistente para configuraciones de Storefront y Páginas para sobrevivir recargas y sincronizar pestañas en Demo
+      if ((key === KEYS.STOREFRONT_SETTINGS || key === KEYS.STOREFRONT_PAGES) && typeof localStorage !== 'undefined') {
         try {
           localStorage.setItem(key, serialized);
         } catch {}
@@ -1356,5 +1387,622 @@ export class DemoStorage {
     settings.has_any_pending_draft = Object.values(settings.sections).some(s => s.has_pending_draft);
     this.setItem(KEYS.STOREFRONT_SETTINGS, settings);
     return settings;
+  }
+
+  // --- Storefront Pages CMS (034) ---
+  private static generateDemoUuid(): string {
+    return '00000000-0000-4000-8000-' + Math.floor(Math.random() * 1000000000000).toString().padStart(12, '0');
+  }
+
+  private static normalizeDemoColombianMobile(raw: string): string {
+    const trimmed = (raw || '').trim();
+    if (!trimmed || trimmed.length > 20 || !/^\+?[0-9 \-]+$/.test(trimmed)) {
+      throw {
+        error: {
+          code: 'invalid_colombian_mobile_phone',
+          message: 'Ingrese un teléfono móvil colombiano válido de 10 dígitos iniciando en 3 o con prefijo +57.',
+        },
+        request_id: 'demo',
+      };
+    }
+    const digits = trimmed.replace(/\D/g, '');
+    if (trimmed.startsWith('+')) {
+      if (digits.length === 12 && digits.startsWith('573')) return digits;
+      throw {
+        error: {
+          code: 'invalid_colombian_mobile_phone',
+          message: 'Con prefijo internacional debe usar +57 seguido de 10 dígitos móviles colombianos iniciando en 3.',
+        },
+        request_id: 'demo',
+      };
+    }
+    if (digits.length === 10 && digits.startsWith('3')) return `57${digits}`;
+    if (digits.length === 12 && digits.startsWith('573')) return digits;
+    throw {
+      error: {
+        code: 'invalid_colombian_mobile_phone',
+        message: 'El número telefónico debe ser un móvil colombiano de 10 dígitos iniciando en 3 o con prefijo +57.',
+      },
+      request_id: 'demo',
+    };
+  }
+
+  private static validateDemoIsoDate(raw: string): void {
+    const trimmed = (raw || '').trim();
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (!match) {
+      throw {
+        error: { code: 'invalid_legal_date', message: 'La fecha legal debe usar formato AAAA-MM-DD.' },
+        request_id: 'demo',
+      };
+    }
+    const y = Number.parseInt(match[1], 10);
+    const m = Number.parseInt(match[2], 10);
+    const d = Number.parseInt(match[3], 10);
+    const probe = new Date(Date.UTC(y, m - 1, d));
+    if (probe.getUTCFullYear() !== y || probe.getUTCMonth() !== m - 1 || probe.getUTCDate() !== d) {
+      throw {
+        error: { code: 'invalid_legal_date', message: `La fecha '${trimmed}' no es una fecha calendario válida.` },
+        request_id: 'demo',
+      };
+    }
+  }
+
+  private static validateDemoLegalLinks(raw: string): void {
+    let i = 0;
+    const n = raw.length;
+    while (i < n) {
+      if (raw[i] === '`') {
+        const end = raw.indexOf('`', i + 1);
+        i = end !== -1 ? end + 1 : i + 1;
+        continue;
+      }
+      if (raw[i] === '[') {
+        const closeBracket = raw.indexOf(']', i + 1);
+        if (closeBracket !== -1 && closeBracket + 1 < n && raw[closeBracket + 1] === '(') {
+          const closeParen = raw.indexOf(')', closeBracket + 2);
+          if (closeParen !== -1) {
+            const label = raw.slice(i + 1, closeBracket).trim();
+            const dest = raw.slice(closeBracket + 2, closeParen).trim();
+            if (label && !validateSafeLinkDestination(dest)) {
+              throw {
+                error: { code: 'invalid_link_destination', message: `Destino de enlace no permitido: ${dest}` },
+                request_id: 'demo',
+              };
+            }
+            i = closeParen + 1;
+            continue;
+          }
+        }
+      }
+      i += 1;
+    }
+  }
+
+  private static validateDemoPagePayload<K extends StorefrontPageKey>(
+    pageKey: K,
+    payload: StorefrontPagePayloadMap[K]
+  ): StorefrontPagePayloadMap[K] {
+    const clone = JSON.parse(JSON.stringify(payload)) as StorefrontPagePayloadMap[K];
+
+    if (pageKey === 'nosotros') {
+      const about = clone as AboutPagePayload;
+      if (!about.seo?.title?.trim() || !about.seo?.description?.trim() || !about.hero?.title?.trim()) {
+        throw {
+          error: { code: 'validation_error', message: 'Los campos obligatorios de SEO y encabezado en Nosotros no pueden estar vacíos.' },
+          request_id: 'demo',
+        };
+      }
+      if (!Array.isArray(about.story?.paragraphs) || about.story.paragraphs.length < 1 || about.story.paragraphs.length > 6) {
+        throw {
+          error: { code: 'validation_error', message: 'Nosotros requiere entre 1 y 6 párrafos narrativos.' },
+          request_id: 'demo',
+        };
+      }
+      if (!Array.isArray(about.ethics?.pillars) || about.ethics.pillars.length < 1 || about.ethics.pillars.length > 6) {
+        throw {
+          error: { code: 'validation_error', message: 'Nosotros requiere entre 1 y 6 pilares éticos.' },
+          request_id: 'demo',
+        };
+      }
+      if (!validateSafeLinkDestination(about.cta?.primary_button?.destination || '')) {
+        throw {
+          error: { code: 'invalid_link_destination', message: 'El botón primario de Nosotros tiene un destino no permitido.' },
+          request_id: 'demo',
+        };
+      }
+      if (about.cta?.secondary_button?.label?.trim()) {
+        if (!validateSafeLinkDestination(about.cta.secondary_button.destination || '')) {
+          throw {
+            error: { code: 'invalid_link_destination', message: 'El botón secundario de Nosotros requiere un destino seguro válido.' },
+            request_id: 'demo',
+          };
+        }
+      }
+    } else if (pageKey === 'contacto') {
+      const contact = clone as ContactPagePayload;
+      contact.whatsapp.phone_e164 = this.normalizeDemoColombianMobile(contact.whatsapp.phone_display);
+      if (!Array.isArray(contact.secondary_channels) || contact.secondary_channels.length < 1 || contact.secondary_channels.length > 6) {
+        throw {
+          error: { code: 'validation_error', message: 'Debe existir entre 1 y 6 canales secundarios en Contacto.' },
+          request_id: 'demo',
+        };
+      }
+      for (const ch of contact.secondary_channels) {
+        if (!validateEmail254(ch.email)) {
+          throw {
+            error: { code: 'invalid_email', message: `Correo electrónico inválido: ${ch.email}` },
+            request_id: 'demo',
+          };
+        }
+        if (ch.shortcut_label?.trim() && !validateSafeLinkDestination(ch.shortcut_destination || '')) {
+          throw {
+            error: { code: 'invalid_link_destination', message: `Destino de acceso rápido no permitido en '${ch.title}'.` },
+            request_id: 'demo',
+          };
+        }
+        if (ch.shortcut_destination?.trim() && !validateSafeLinkDestination(ch.shortcut_destination)) {
+          throw {
+            error: { code: 'invalid_link_destination', message: `Destino de acceso rápido no permitido en '${ch.title}'.` },
+            request_id: 'demo',
+          };
+        }
+      }
+      if (contact.info_card?.visible && (!contact.info_card.title?.trim() || !contact.info_card.text?.trim())) {
+        throw {
+          error: { code: 'missing_conditional_field', message: 'La tarjeta informativa requiere título y texto cuando está visible.' },
+          request_id: 'demo',
+        };
+      }
+    } else if (pageKey === 'preguntas_frecuentes') {
+      const faq = clone as FaqPagePayload;
+      const seenAnchors = new Set<string>();
+      if (!Array.isArray(faq.categories) || faq.categories.length < 1) {
+        throw {
+          error: { code: 'validation_error', message: 'Debe existir al menos una categoría de Preguntas Frecuentes.' },
+          request_id: 'demo',
+        };
+      }
+      for (const cat of faq.categories) {
+        if (!Array.isArray(cat.items) || cat.items.length < 1) {
+          throw {
+            error: { code: 'validation_error', message: `La categoría '${cat.name}' debe contener al menos una pregunta.` },
+            request_id: 'demo',
+          };
+        }
+        if (cat.anchor_id) {
+          if (!validateAnchorId(cat.anchor_id)) {
+            throw {
+              error: { code: 'invalid_anchor_id', message: `Ancla inválida o reservada: ${cat.anchor_id}` },
+              request_id: 'demo',
+            };
+          }
+          const lower = cat.anchor_id.toLowerCase();
+          if (seenAnchors.has(lower)) {
+            throw {
+              error: { code: 'duplicate_anchor_id', message: `Ancla duplicada: ${cat.anchor_id}` },
+              request_id: 'demo',
+            };
+          }
+          seenAnchors.add(lower);
+        }
+      }
+    } else if (pageKey === 'terminos_y_condiciones' || pageKey === 'politica_de_privacidad') {
+      const legal = clone as LegalPagePayload;
+      this.validateDemoIsoDate(legal.header?.last_updated_date || '');
+      if (!Array.isArray(legal.sections) || legal.sections.length < 1 || legal.sections.length > 25) {
+        throw {
+          error: { code: 'validation_error', message: 'El documento legal debe contener entre 1 y 25 cláusulas.' },
+          request_id: 'demo',
+        };
+      }
+      const seenAnchors = new Set<string>();
+      let retractoCount = 0;
+      for (const sec of legal.sections) {
+        const hasBody = (sec.paragraphs?.length || 0) > 0 || (sec.items?.length || 0) > 0;
+        if (!hasBody) {
+          throw {
+            error: { code: 'empty_legal_section', message: `La cláusula '${sec.title}' debe contener al menos un párrafo o un ítem.` },
+            request_id: 'demo',
+          };
+        }
+        for (const p of sec.paragraphs || []) {
+          this.validateDemoLegalLinks(p);
+        }
+        for (const item of sec.items || []) {
+          this.validateDemoLegalLinks(item.content || '');
+        }
+        if (sec.anchor_id) {
+          if (!validateAnchorId(sec.anchor_id)) {
+            throw {
+              error: { code: 'invalid_anchor_id', message: `Ancla inválida o reservada: ${sec.anchor_id}` },
+              request_id: 'demo',
+            };
+          }
+          const lower = sec.anchor_id.toLowerCase();
+          if (seenAnchors.has(lower)) {
+            throw {
+              error: { code: 'duplicate_anchor_id', message: `Ancla duplicada: ${sec.anchor_id}` },
+              request_id: 'demo',
+            };
+          }
+          seenAnchors.add(lower);
+        }
+        if (pageKey === 'politica_de_privacidad' && sec.is_protected) {
+          throw {
+            error: { code: 'protected_section_violation', message: 'Política de Privacidad no admite secciones protegidas.' },
+            request_id: 'demo',
+          };
+        }
+        if (pageKey === 'terminos_y_condiciones') {
+          if (sec.is_protected && sec.anchor_id !== 'retracto') {
+            throw {
+              error: { code: 'protected_section_violation', message: 'Solo la cláusula #retracto puede estar protegida.' },
+              request_id: 'demo',
+            };
+          }
+          if (sec.anchor_id === 'retracto') {
+            retractoCount += 1;
+            if (!sec.is_protected || !sec.title?.trim() || !hasBody) {
+              throw {
+                error: {
+                  code: 'protected_section_violation',
+                  message: 'La sección protegida Derecho de Retracto (#retracto) debe conservar su ancla, título y contenido.',
+                },
+                request_id: 'demo',
+              };
+            }
+          }
+        }
+      }
+      if (pageKey === 'terminos_y_condiciones' && retractoCount !== 1) {
+        throw {
+          error: {
+            code: 'protected_section_violation',
+            message: 'Términos y Condiciones debe incluir exactamente una sección protegida #retracto.',
+          },
+          request_id: 'demo',
+        };
+      }
+    }
+
+    return clone;
+  }
+
+  public static getStorefrontPages(): StorefrontPagesResponse {
+    this.initialize();
+    return this.getItem<StorefrontPagesResponse>(
+      KEYS.STOREFRONT_PAGES,
+      buildInitialStorefrontPagesSettings()
+    );
+  }
+
+  public static getStorefrontPage<K extends StorefrontPageKey>(pageKey: K): StorefrontPageOut<K> {
+    const all = this.getStorefrontPages();
+    const page = all.pages[pageKey];
+    if (!page) {
+      throw { error: { code: 'not_found', message: `Página '${pageKey}' no encontrada.` }, request_id: 'demo' };
+    }
+    return page as StorefrontPageOut<K>;
+  }
+
+  public static getPublicStorefrontPages(): PublicStorefrontPagesOut {
+    this.initialize();
+    const all = this.getStorefrontPages();
+    const pages = {
+      nosotros: all.pages.nosotros.published_payload,
+      contacto: all.pages.contacto.published_payload,
+      preguntas_frecuentes: all.pages.preguntas_frecuentes.published_payload,
+      politica_de_privacidad: all.pages.politica_de_privacidad.published_payload,
+      terminos_y_condiciones: all.pages.terminos_y_condiciones.published_payload,
+    };
+    const officialPhone =
+      pages.contacto?.whatsapp?.phone_e164 || DEFAULT_OFFICIAL_WHATSAPP_PHONE;
+    const latestUpdate = Object.values(all.pages)
+      .map((p) => p.updated_at)
+      .sort()
+      .pop() || new Date().toISOString();
+    return {
+      pages,
+      official_whatsapp_phone: officialPhone,
+      updated_at: latestUpdate,
+    };
+  }
+
+  public static getPublicStorefrontPage<K extends StorefrontPageKey>(
+    pageKey: K
+  ): PublicStorefrontPageOut<K> {
+    const all = this.getPublicStorefrontPages();
+    const meta = this.getStorefrontPage(pageKey);
+    return {
+      page_key: pageKey,
+      content: all.pages[pageKey],
+      official_whatsapp_phone: all.official_whatsapp_phone,
+      updated_at: meta.updated_at,
+    };
+  }
+
+  public static saveStorefrontPageDraft<K extends StorefrontPageKey>(
+    pageKey: K,
+    draftPayload: StorefrontPagePayloadMap[K],
+    expectedRevisionId: string
+  ): StorefrontPageOut<K> {
+    this.initialize();
+    if (!expectedRevisionId) {
+      throw {
+        error: { code: 'missing_revision', message: 'expected_revision_id es obligatorio.' },
+        request_id: 'demo',
+      };
+    }
+
+    const cleaned = this.validateDemoPagePayload(pageKey, draftPayload);
+    const all = this.getStorefrontPages();
+    const existing = all.pages[pageKey];
+    if (!existing) {
+      throw { error: { code: 'not_found', message: `Página '${pageKey}' no encontrada.` }, request_id: 'demo' };
+    }
+
+    if (existing.revision_id !== expectedRevisionId) {
+      throw {
+        error: {
+          code: 'concurrency_conflict',
+          message: `Conflicto de concurrencia en '${pageKey}'. Otro operador guardó cambios más recientes.`,
+          details: { page_key: pageKey, current_revision_id: existing.revision_id },
+        },
+        request_id: 'demo',
+      };
+    }
+
+    const oldSnapshot = JSON.parse(JSON.stringify(existing)) as Record<string, unknown>;
+    const hasPending = JSON.stringify(cleaned) !== JSON.stringify(existing.published_payload);
+    const now = new Date().toISOString();
+    const updated: StorefrontPageOut<K> = {
+      ...existing,
+      page_key: pageKey,
+      draft_payload: cleaned,
+      has_pending_draft: hasPending,
+      revision_id: this.generateDemoUuid(),
+      updated_at: now,
+      updated_by: 'demo:admin',
+    };
+
+    (all.pages as Record<string, StorefrontPageOut>)[pageKey] = updated;
+    all.has_any_pending_draft = Object.values(all.pages).some((p) => p.has_pending_draft);
+    this.setItem(KEYS.STOREFRONT_PAGES, all);
+    this.recordAudit(
+      'storefront_pages',
+      pageKey,
+      'UPDATE',
+      oldSnapshot,
+      JSON.parse(JSON.stringify(updated)) as Record<string, unknown>
+    );
+    return updated;
+  }
+
+  public static getStorefrontPagesPreflight(
+    pageKey?: StorefrontPageKey | null
+  ): StorefrontPagesPreflightAuditOut {
+    this.initialize();
+    const all = this.getStorefrontPages();
+    const keys: StorefrontPageKey[] = pageKey
+      ? [pageKey]
+      : [
+          'nosotros',
+          'contacto',
+          'preguntas_frecuentes',
+          'politica_de_privacidad',
+          'terminos_y_condiciones',
+        ];
+
+    const labels: Record<StorefrontPageKey, [string, string, string]> = {
+      nosotros: ['CHK-PAGE-ABOUT-01', 'Integridad Editorial de Nosotros', 'Metadatos SEO, historia, pilares y CTA válidos.'],
+      contacto: ['CHK-PAGE-CONTACT-02', 'Canales Oficiales y WhatsApp de Contacto', 'Teléfono móvil colombiano oficial y canales válidos.'],
+      preguntas_frecuentes: ['CHK-PAGE-FAQ-03', 'Centro de Ayuda y Categorías FAQ', 'Categorías no vacías con anclas únicas válidas.'],
+      politica_de_privacidad: ['CHK-PAGE-PRIVACY-04', 'Política de Privacidad (Ley 1581)', 'Fecha válida, cláusulas y formato enriquecido seguro.'],
+      terminos_y_condiciones: ['CHK-PAGE-TERMS-05', 'Términos y Condiciones y Cláusula #retracto', 'Cláusula protegida #retracto íntegra y formato seguro.'],
+    };
+
+    const checklist: PagePreflightCheckItem[] = [];
+    const diffs: PageDiffItem[] = [];
+    const pagesWithChanges: StorefrontPageKey[] = [];
+
+    for (const k of keys) {
+      const entry = all.pages[k];
+      const draft = entry.draft_payload as unknown as Record<string, unknown>;
+      const pub = entry.published_payload as unknown as Record<string, unknown>;
+      const fieldKeys = Array.from(new Set([...Object.keys(draft), ...Object.keys(pub)])).sort();
+      const changedFields = fieldKeys.filter((f) => JSON.stringify(draft[f]) !== JSON.stringify(pub[f]));
+      const hasChanges = changedFields.length > 0;
+      if (hasChanges) pagesWithChanges.push(k);
+      diffs.push({ page_key: k, changed_fields: changedFields, has_changes: hasChanges });
+
+      let passed = true;
+      let errMsg: string | null = null;
+      try {
+        this.validateDemoPagePayload(k, entry.draft_payload);
+      } catch (err: any) {
+        passed = false;
+        errMsg = err?.error?.message || 'Error de validación en borrador.';
+      }
+      const [ruleId, title, description] = labels[k];
+      checklist.push({
+        page_key: k,
+        rule_id: ruleId,
+        title,
+        description,
+        passed,
+        error_message: errMsg,
+      });
+    }
+
+    return {
+      can_publish: pagesWithChanges.length > 0 && checklist.every((c) => c.passed),
+      total_requirements: checklist.length,
+      passed_requirements: checklist.filter((c) => c.passed).length,
+      pages_with_changes: pagesWithChanges,
+      checklist,
+      diffs,
+    };
+  }
+
+  public static publishStorefrontPages(input: {
+    page_key?: StorefrontPageKey | null;
+    expected_revision_id?: string | null;
+    expected_revisions?: Partial<Record<StorefrontPageKey, string>> | null;
+  }): StorefrontPagesResponse {
+    this.initialize();
+    const all = this.getStorefrontPages();
+    const now = new Date().toISOString();
+
+    if (input.page_key) {
+      if (!input.expected_revision_id) {
+        throw { error: { code: 'missing_revision', message: 'expected_revision_id es obligatorio.' }, request_id: 'demo' };
+      }
+      const entry = all.pages[input.page_key];
+      if (entry.revision_id !== input.expected_revision_id) {
+        throw {
+          error: {
+            code: 'concurrency_conflict',
+            message: `Conflicto de concurrencia al publicar '${input.page_key}'.`,
+            details: { page_key: input.page_key, current_revision_id: entry.revision_id },
+          },
+          request_id: 'demo',
+        };
+      }
+      const cleaned = this.validateDemoPagePayload(input.page_key, entry.draft_payload);
+      const oldSnapshot = JSON.parse(JSON.stringify(entry)) as Record<string, unknown>;
+      const updated = {
+        ...entry,
+        draft_payload: cleaned,
+        published_payload: JSON.parse(JSON.stringify(cleaned)),
+        has_pending_draft: false,
+        revision_id: this.generateDemoUuid(),
+        published_at: now,
+        published_by: 'demo:admin',
+        updated_at: now,
+        updated_by: 'demo:admin',
+      };
+      (all.pages as Record<string, StorefrontPageOut>)[input.page_key] = updated;
+      this.recordAudit('storefront_pages', input.page_key, 'UPDATE', oldSnapshot, JSON.parse(JSON.stringify(updated)));
+    } else {
+      const revs = input.expected_revisions;
+      if (!revs || Object.keys(revs).length === 0) {
+        throw { error: { code: 'missing_revision', message: 'expected_revisions es obligatorio.' }, request_id: 'demo' };
+      }
+      const pendingKeys = (Object.keys(all.pages) as StorefrontPageKey[]).filter(
+        (k) => all.pages[k].has_pending_draft
+      );
+      for (const k of pendingKeys) {
+        if (revs[k] !== all.pages[k].revision_id) {
+          throw {
+            error: {
+              code: 'concurrency_conflict',
+              message: `Conflicto de concurrencia al publicar '${k}'.`,
+              details: { page_key: k, current_revision_id: all.pages[k].revision_id },
+            },
+            request_id: 'demo',
+          };
+        }
+        this.validateDemoPagePayload(k, all.pages[k].draft_payload);
+      }
+      for (const k of pendingKeys) {
+        const entry = all.pages[k];
+        const cleaned = this.validateDemoPagePayload(k, entry.draft_payload);
+        const oldSnapshot = JSON.parse(JSON.stringify(entry)) as Record<string, unknown>;
+        const updated = {
+          ...entry,
+          draft_payload: cleaned,
+          published_payload: JSON.parse(JSON.stringify(cleaned)),
+          has_pending_draft: false,
+          revision_id: this.generateDemoUuid(),
+          published_at: now,
+          published_by: 'demo:admin',
+          updated_at: now,
+          updated_by: 'demo:admin',
+        };
+        (all.pages as Record<string, StorefrontPageOut>)[k] = updated;
+        this.recordAudit('storefront_pages', k, 'UPDATE', oldSnapshot, JSON.parse(JSON.stringify(updated)));
+      }
+    }
+
+    all.has_any_pending_draft = Object.values(all.pages).some((p) => p.has_pending_draft);
+    this.setItem(KEYS.STOREFRONT_PAGES, all);
+    return all;
+  }
+
+  public static discardStorefrontPageDraft(input: {
+    page_key?: StorefrontPageKey | null;
+    expected_revision_id?: string | null;
+    expected_revisions?: Partial<Record<StorefrontPageKey, string>> | null;
+  }): StorefrontPagesResponse {
+    this.initialize();
+    const all = this.getStorefrontPages();
+    const now = new Date().toISOString();
+
+    if (input.page_key) {
+      if (!input.expected_revision_id) {
+        throw { error: { code: 'missing_revision', message: 'expected_revision_id es obligatorio.' }, request_id: 'demo' };
+      }
+      const entry = all.pages[input.page_key];
+      if (entry.revision_id !== input.expected_revision_id) {
+        throw {
+          error: {
+            code: 'concurrency_conflict',
+            message: `Conflicto de concurrencia al descartar '${input.page_key}'.`,
+            details: { page_key: input.page_key, current_revision_id: entry.revision_id },
+          },
+          request_id: 'demo',
+        };
+      }
+      const oldSnapshot = JSON.parse(JSON.stringify(entry)) as Record<string, unknown>;
+      const updated = {
+        ...entry,
+        draft_payload: JSON.parse(JSON.stringify(entry.published_payload)),
+        has_pending_draft: false,
+        revision_id: this.generateDemoUuid(),
+        updated_at: now,
+        updated_by: 'demo:admin',
+      };
+      (all.pages as Record<string, StorefrontPageOut>)[input.page_key] = updated;
+      this.recordAudit('storefront_pages', input.page_key, 'UPDATE', oldSnapshot, JSON.parse(JSON.stringify(updated)));
+    } else {
+      const revs = input.expected_revisions;
+      if (!revs || Object.keys(revs).length === 0) {
+        throw { error: { code: 'missing_revision', message: 'expected_revisions es obligatorio.' }, request_id: 'demo' };
+      }
+      const pendingKeys = (Object.keys(all.pages) as StorefrontPageKey[]).filter(
+        (k) => all.pages[k].has_pending_draft
+      );
+      for (const k of pendingKeys) {
+        if (revs[k] !== all.pages[k].revision_id) {
+          throw {
+            error: {
+              code: 'concurrency_conflict',
+              message: `Conflicto de concurrencia al descartar '${k}'.`,
+              details: { page_key: k, current_revision_id: all.pages[k].revision_id },
+            },
+            request_id: 'demo',
+          };
+        }
+      }
+      for (const k of pendingKeys) {
+        const entry = all.pages[k];
+        const oldSnapshot = JSON.parse(JSON.stringify(entry)) as Record<string, unknown>;
+        const updated = {
+          ...entry,
+          draft_payload: JSON.parse(JSON.stringify(entry.published_payload)),
+          has_pending_draft: false,
+          revision_id: this.generateDemoUuid(),
+          updated_at: now,
+          updated_by: 'demo:admin',
+        };
+        (all.pages as Record<string, StorefrontPageOut>)[k] = updated;
+        this.recordAudit('storefront_pages', k, 'UPDATE', oldSnapshot, JSON.parse(JSON.stringify(updated)));
+      }
+    }
+
+    all.has_any_pending_draft = Object.values(all.pages).some((p) => p.has_pending_draft);
+    this.setItem(KEYS.STOREFRONT_PAGES, all);
+    return all;
   }
 }

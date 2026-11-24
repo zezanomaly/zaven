@@ -14,6 +14,11 @@ import type {
   UnsubscribeOut,
   PublicStorefrontContent,
 } from '../types/storefront';
+import type {
+  StorefrontPageKey,
+  PublicStorefrontPageOut,
+  PublicStorefrontPagesOut,
+} from '../types/pages';
 
 function getApiBaseUrl(): string {
   // En compilación de Astro (Node/SSG/Vite) o variables de entorno
@@ -132,6 +137,22 @@ class PublicApiClient {
    */
   public async getStorefrontContent(): Promise<PublicStorefrontContent> {
     return this.request<PublicStorefrontContent>('/storefront');
+  }
+
+  /**
+   * Obtiene el contenido publicado de las 5 páginas administrables y el WhatsApp oficial (/v1/pages).
+   */
+  public async getPublicPages(): Promise<PublicStorefrontPagesOut> {
+    return this.request<PublicStorefrontPagesOut>('/pages');
+  }
+
+  /**
+   * Obtiene el contenido publicado de una página específica y el WhatsApp oficial (/v1/pages/{page_key}).
+   */
+  public async getPublicPage<K extends StorefrontPageKey>(
+    pageKey: K
+  ): Promise<PublicStorefrontPageOut<K>> {
+    return this.request<PublicStorefrontPageOut<K>>(`/pages/${encodeURIComponent(pageKey)}`);
   }
 }
 

@@ -6,7 +6,7 @@ import '../styles/global.css';
 
 export interface Props {
   title: string;
-  activeNav?: 'dashboard' | 'collections' | 'products' | 'colors' | 'inventory' | 'leads' | 'audit' | 'storefront' | '';
+  activeNav?: 'dashboard' | 'collections' | 'products' | 'colors' | 'inventory' | 'leads' | 'audit' | 'storefront' | 'pages' | '';
   activePath?: string;
 }
 
@@ -116,6 +116,12 @@ const currentNav = activeNav || (activePath ? activePath.replace('/admin/', '').
             </a>
           </li>
           <li>
+            <a href="/admin/pages" class={`nav-item ${currentNav === 'pages' ? 'active' : ''}`}>
+              <span class="nav-icon" aria-hidden="true">§</span>
+              <span>Páginas</span>
+            </a>
+          </li>
+          <li>
             <a href="/admin/audit" class={`nav-item ${currentNav === 'audit' ? 'active' : ''}`}>
               <span class="nav-icon" aria-hidden="true">⏱</span>
               <span>Auditoría</span>
@@ -170,6 +176,8 @@ const currentNav = activeNav || (activePath ? activePath.replace('/admin/', '').
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
       font-size: 0.85rem;
       color: var(--color-text-primary);
       z-index: 100;

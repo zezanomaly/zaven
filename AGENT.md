@@ -134,6 +134,7 @@ flowchart TD
 - Toda vista debe soportar los 4 estados obligatorios de interfaz: loading/skeleton, success con datos, empty state pedagógico y error tipado.
 - Ergonomía táctil: área táctil mínima de 44px (`--min-touch-target`) y foco visible interactivo (`:focus-visible`).
 - Modo Demostración: aislado enteramente en `sessionStorage` (`zaven:demo:*`) sin generar tráfico externo.
+- CMS de Páginas Institucionales, Comerciales y Legales (`034`): gestionado en `/admin/pages` (sección lateral **"Páginas"**, independiente de `/admin/storefront`), respaldado por migración `0014_storefront_pages` (`zaven.storefront_pages`, `zaven.v_public_storefront_pages`, `zaven.has_valid_retracto_section`), rutas `/admin/v1/pages` y `/v1/pages`, parser `O(n)` anti-XSS (`frontend/src/lib/safe-rich-text.ts`) y propagación global del número oficial de WhatsApp desde Contacto (`whatsapp-sync.ts`).
 
 ### 6.3 Sistema Unificado de Temas y Mitigación Anti-FOUC
 - Conmutación Dark/Light gobernada exclusivamente por el atributo `data-theme` en el elemento `<html>`, con persistencia en `localStorage` y sincronización multi-pestaña mediante el evento `storage`.

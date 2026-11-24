@@ -6,9 +6,10 @@ interface Props {
   product: ProductDetailOut;
   initialColor?: string;
   initialSize?: string;
+  officialPhone?: string;
 }
 
-const { product, initialColor, initialSize } = Astro.props;
+const { product, initialColor, initialSize, officialPhone } = Astro.props;
 
 // Obtener listas únicas
 const colors = product.colors || [];
@@ -41,6 +42,7 @@ const initialWhatsAppUrl = initialVariant
       sku: initialVariant.sku,
       colorName: initialVariant.color_name,
       sizeCode: initialVariant.size_code,
+      phone: officialPhone,
     })
   : '#';
 ---
@@ -585,6 +587,11 @@ const initialWhatsAppUrl = initialVariant
 
 <script>
   import { buildWhatsAppLink, buildVariantQuery, parseVariantParams } from '../../lib/whatsapp';
+  import {
+    getOfficialWhatsAppPhone,
+    syncOfficialWhatsAppPhone,
+    WHATSAPP_PHONE_UPDATED_EVENT,
+  } from '../../lib/whatsapp-sync';
   import { publicApi } from '../../lib/public-api';
   import type { ProductDetailOut, VariantOut } from '../../types/storefront';
 
@@ -761,6 +768,7 @@ const initialWhatsAppUrl = initialVariant
             sku: activeVariant.sku,
             colorName: activeVariant.color_name,
             sizeCode: activeVariant.size_code,
+            phone: getOfficialWhatsAppPhone(),
           });
         } else {
           btnWhatsApp.classList.add('is-hidden');
@@ -789,9 +797,11 @@ const initialWhatsAppUrl = initialVariant
     // Escuchar cambios
     colorRadios.forEach((r) => r.addEventListener('change', updateState));
     sizeRadios.forEach((r) => r.addEventListener('change', updateState));
+    window.addEventListener(WHATSAPP_PHONE_UPDATED_EVENT, updateState);
 
-    // Ejecutar inicialización
+    // Ejecutar inicialización y sincronizar número oficial de WhatsApp desde Contacto (SC-004)
     updateState();
+    void syncOfficialWhatsAppPhone().then(updateState);
   }
 
   document.addEventListener('DOMContentLoaded', initVariantSelector);

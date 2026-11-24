@@ -53,8 +53,19 @@
       "security_definer": false,
       "source_md5": "a785a3dd8b8e5b415a64e5527035318f"
     },
+    "zaven.has_valid_retracto_section(payload jsonb)": {
+      "comment": "Valida en motor que Términos y Condiciones conserve exactamente una sección protegida con anchor_id=retracto, is_protected=true booleano, título no vacío y al menos un párrafo o ítem.",
+      "config": [
+        "search_path=zaven, pg_temp"
+      ],
+      "execute_grantees": [
+        "zaven_admin"
+      ],
+      "security_definer": false,
+      "source_md5": "1230f6d43381e82159684f6d8adec613"
+    },
     "zaven.product_publication_issues(p zaven.products)": {
-      "comment": "Lista de requisitos de publicación incumplidos por una pieza (vacía = publicable). Base de v_admin_product_readiness y de la validación al commit.",
+      "comment": "Lista de requisitos de publicación incumplidos por una pieza (vacía = publicable). Valida Criterio 8 portada por cada color activo diferida al COMMIT.",
       "config": null,
       "execute_grantees": [
         "zaven_admin",
@@ -62,7 +73,7 @@
         "zaven_web"
       ],
       "security_definer": false,
-      "source_md5": "41859c15121ff4abb22119d18cfd211a"
+      "source_md5": "f8ddccdefc5c589a734b2f89fa0a151d"
     },
     "zaven.register_lead(p_email text, p_full_name text, p_purpose text, p_collection_slug text, p_capture_source text, p_consent_policy_version text, p_confirmation_token_hash bytea, p_confirmation_ttl interval)": {
       "comment": "Alta de interesado + autorización. Con p_confirmation_token_hash => doble opt-in (pending); sin él => activa. Devuelve active | pending_confirmation | already_active. Errores con prefijo zaven:.",
@@ -277,6 +288,163 @@
         {
           "definition": "CREATE TRIGGER trg_change_log_before_update_prevent_mutation BEFORE DELETE OR UPDATE ON audit.change_log FOR EACH ROW EXECUTE FUNCTION zaven.tg_prevent_mutation()",
           "name": "trg_change_log_before_update_prevent_mutation"
+        }
+      ]
+    },
+    "zaven.categories": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": "Código alfanumérico inmutable snake_case.",
+          "default": null,
+          "identity": null,
+          "name": "code",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Nombre descriptivo de la categoría mostrado al usuario.",
+          "default": null,
+          "identity": null,
+          "name": "name",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "sort_order",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": "false = no usar en prendas nuevas; las existentes se conservan.",
+          "default": "true",
+          "identity": null,
+          "name": "is_active",
+          "not_null": true,
+          "type": "boolean"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Catálogo controlado de tipologías de prendas (camisetas, buzos, etc.).",
+      "constraints": [
+        {
+          "definition": "CHECK ((code ~ '^[a-z][a-z0-9_]{1,29}$'::text))",
+          "name": "ck_categories_code_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((btrim(name) <> ''::text))",
+          "name": "ck_categories_name_not_blank",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((sort_order >= 0))",
+          "name": "ck_categories_sort_order_non_negative",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_categories",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (code)",
+          "name": "uq_categories_code",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (name)",
+          "name": "uq_categories_name",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_categories ON zaven.categories USING btree (id)",
+          "name": "pk_categories",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_categories_code ON zaven.categories USING btree (code)",
+          "name": "uq_categories_code",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_categories_name ON zaven.categories USING btree (name)",
+          "name": "uq_categories_name",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "REFERENCES"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "TRIGGER"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "TRUNCATE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        },
+        {
+          "grantee": "zaven_web",
+          "privilege": "SELECT"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_categories_before_update_immutable_code BEFORE UPDATE ON zaven.categories FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('code')",
+          "name": "trg_categories_before_update_immutable_code"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_categories_before_update_set_updated_at BEFORE UPDATE ON zaven.categories FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_categories_before_update_set_updated_at"
         }
       ]
     },
@@ -610,6 +778,150 @@
         }
       ]
     },
+    "zaven.fabric_compositions": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": "Código alfanumérico inmutable snake_case.",
+          "default": null,
+          "identity": null,
+          "name": "code",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Denominación de la composición textil.",
+          "default": null,
+          "identity": null,
+          "name": "name",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "false = no usar en prendas nuevas; las existentes se conservan.",
+          "default": "true",
+          "identity": null,
+          "name": "is_active",
+          "not_null": true,
+          "type": "boolean"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Catálogo controlado de composiciones textiles normalizadas.",
+      "constraints": [
+        {
+          "definition": "CHECK ((code ~ '^[a-z][a-z0-9_]{1,29}$'::text))",
+          "name": "ck_fabric_compositions_code_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((btrim(name) <> ''::text))",
+          "name": "ck_fabric_compositions_name_not_blank",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_fabric_compositions",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (code)",
+          "name": "uq_fabric_compositions_code",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (name)",
+          "name": "uq_fabric_compositions_name",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE UNIQUE INDEX pk_fabric_compositions ON zaven.fabric_compositions USING btree (id)",
+          "name": "pk_fabric_compositions",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_fabric_compositions_code ON zaven.fabric_compositions USING btree (code)",
+          "name": "uq_fabric_compositions_code",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_fabric_compositions_name ON zaven.fabric_compositions USING btree (name)",
+          "name": "uq_fabric_compositions_name",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "REFERENCES"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "TRIGGER"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "TRUNCATE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        },
+        {
+          "grantee": "zaven_web",
+          "privilege": "SELECT"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_fabric_compositions_before_update_immutable_code BEFORE UPDATE ON zaven.fabric_compositions FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('code')",
+          "name": "trg_fabric_compositions_before_update_immutable_code"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_fabric_compositions_before_update_set_updated_at BEFORE UPDATE ON zaven.fabric_compositions FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_fabric_compositions_before_update_set_updated_at"
+        }
+      ]
+    },
     "zaven.fit_types": {
       "columns": [
         {
@@ -651,6 +963,14 @@
           "name": "updated_at",
           "not_null": true,
           "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "true",
+          "identity": null,
+          "name": "is_active",
+          "not_null": true,
+          "type": "boolean"
         }
       ],
       "comment": "Tipos de corte/silueta (regular, oversize, u otros que defina el negocio). Sirve de filtro de catálogo.",
@@ -723,6 +1043,10 @@
         {
           "definition": "CREATE TRIGGER trg_fit_types_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.fit_types FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
           "name": "trg_fit_types_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_fit_types_before_update_immutable_code BEFORE UPDATE ON zaven.fit_types FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('code')",
+          "name": "trg_fit_types_before_update_immutable_code"
         },
         {
           "definition": "CREATE TRIGGER trg_fit_types_before_update_set_updated_at BEFORE UPDATE ON zaven.fit_types FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
@@ -1300,6 +1624,14 @@
           "name": "updated_at",
           "not_null": true,
           "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "true",
+          "identity": null,
+          "name": "is_active",
+          "not_null": true,
+          "type": "boolean"
         }
       ],
       "comment": "Técnicas de impresión reales utilizadas (serigrafía, DTF, u otras). Solo se registran técnicas realmente empleadas.",
@@ -1372,6 +1704,10 @@
         {
           "definition": "CREATE TRIGGER trg_print_techniques_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.print_techniques FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
           "name": "trg_print_techniques_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_print_techniques_before_update_immutable_code BEFORE UPDATE ON zaven.print_techniques FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('code')",
+          "name": "trg_print_techniques_before_update_immutable_code"
         },
         {
           "definition": "CREATE TRIGGER trg_print_techniques_before_update_set_updated_at BEFORE UPDATE ON zaven.print_techniques FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
@@ -1866,6 +2202,22 @@
           "name": "updated_at",
           "not_null": true,
           "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "category_id",
+          "not_null": false,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "fabric_composition_id",
+          "not_null": false,
+          "type": "smallint"
         }
       ],
       "comment": "Pieza (camiseta) con nombre conceptual. Pertenece a una colección. No contiene color/talla: eso son variantes.",
@@ -1916,7 +2268,7 @@
           "type": "c"
         },
         {
-          "definition": "CHECK (((status <> 'published'::text) OR ((price_cop IS NOT NULL) AND (size_chart_id IS NOT NULL) AND (fit_type_id IS NOT NULL) AND (print_technique_id IS NOT NULL) AND (fabric_composition IS NOT NULL) AND (care_instructions IS NOT NULL) AND (specs_verified_at IS NOT NULL))))",
+          "definition": "CHECK (((status <> 'published'::text) OR ((price_cop IS NOT NULL) AND (size_chart_id IS NOT NULL) AND (fit_type_id IS NOT NULL) AND (print_technique_id IS NOT NULL) AND ((fabric_composition IS NOT NULL) OR (fabric_composition_id IS NOT NULL)) AND (category_id IS NOT NULL) AND (care_instructions IS NOT NULL) AND (specs_verified_at IS NOT NULL))))",
           "name": "ck_products_published_requires_datasheet",
           "type": "c"
         },
@@ -1936,8 +2288,18 @@
           "type": "t"
         },
         {
+          "definition": "FOREIGN KEY (category_id) REFERENCES zaven.categories(id) ON DELETE RESTRICT",
+          "name": "fk_products_category_id",
+          "type": "f"
+        },
+        {
           "definition": "FOREIGN KEY (collection_id) REFERENCES zaven.collections(id) ON DELETE RESTRICT",
           "name": "fk_products_collection_id",
+          "type": "f"
+        },
+        {
+          "definition": "FOREIGN KEY (fabric_composition_id) REFERENCES zaven.fabric_compositions(id) ON DELETE RESTRICT",
+          "name": "fk_products_fabric_composition_id",
           "type": "f"
         },
         {
@@ -1977,6 +2339,18 @@
         }
       ],
       "indexes": [
+        {
+          "definition": "CREATE INDEX ix_products_category_id ON zaven.products USING btree (category_id)",
+          "name": "ix_products_category_id",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE INDEX ix_products_fabric_composition_id ON zaven.products USING btree (fabric_composition_id)",
+          "name": "ix_products_fabric_composition_id",
+          "primary": false,
+          "unique": false
+        },
         {
           "definition": "CREATE UNIQUE INDEX pk_products ON zaven.products USING btree (id)",
           "name": "pk_products",
@@ -2038,6 +2412,89 @@
           "name": "trg_products_before_update_set_updated_at"
         }
       ]
+    },
+    "zaven.revoked_tokens": {
+      "columns": [
+        {
+          "comment": "Digest SHA-256 en hexadecimal del token JWT de sesión invalidado.",
+          "default": null,
+          "identity": null,
+          "name": "session_id_hash",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Identificador de auditoría del operador que cerró sesión (ej. google:admin@zaven.co).",
+          "default": null,
+          "identity": null,
+          "name": "actor",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Marca temporal exacta de la revocación en UTC.",
+          "default": "clock_timestamp()",
+          "identity": null,
+          "name": "revoked_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Momento de expiración del token original para purga automática.",
+          "default": null,
+          "identity": null,
+          "name": "expires_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Lista de revocación del lado servidor para tokens de sesión de operadores (ZAV-SEC-04).",
+      "constraints": [
+        {
+          "definition": "CHECK ((expires_at > revoked_at))",
+          "name": "ck_revoked_tokens_expiration",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((length(session_id_hash) = 64))",
+          "name": "ck_revoked_tokens_hash_length",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (session_id_hash)",
+          "name": "pk_revoked_tokens",
+          "type": "p"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE INDEX ix_revoked_tokens_expires_at ON zaven.revoked_tokens USING btree (expires_at)",
+          "name": "ix_revoked_tokens_expires_at",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX pk_revoked_tokens ON zaven.revoked_tokens USING btree (session_id_hash)",
+          "name": "pk_revoked_tokens",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        }
+      ],
+      "triggers": []
     },
     "zaven.size_chart_measurements": {
       "columns": [
@@ -2409,6 +2866,275 @@
         {
           "definition": "CREATE TRIGGER trg_sizes_before_update_set_updated_at BEFORE UPDATE ON zaven.sizes FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
           "name": "trg_sizes_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.storefront_pages": {
+      "columns": [
+        {
+          "comment": "Identificador canónico de la página pública administrable.",
+          "default": null,
+          "identity": null,
+          "name": "page_key",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Contenido en estado de borrador editable por administradores autorizados.",
+          "default": null,
+          "identity": null,
+          "name": "draft_payload",
+          "not_null": true,
+          "type": "jsonb"
+        },
+        {
+          "comment": "Contenido publicado activo consumido por el Storefront público.",
+          "default": null,
+          "identity": null,
+          "name": "published_payload",
+          "not_null": true,
+          "type": "jsonb"
+        },
+        {
+          "comment": "Indica si draft_payload difiere de published_payload.",
+          "default": "false",
+          "identity": null,
+          "name": "has_pending_draft",
+          "not_null": true,
+          "type": "boolean"
+        },
+        {
+          "comment": "Token UUID de versión para control de concurrencia optimista en guardar, descartar y publicar.",
+          "default": "gen_random_uuid()",
+          "identity": null,
+          "name": "revision_id",
+          "not_null": true,
+          "type": "uuid"
+        },
+        {
+          "comment": "Marca temporal UTC de la última publicación efectiva.",
+          "default": null,
+          "identity": null,
+          "name": "published_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Identidad de auditoría del operador que realizó la última publicación.",
+          "default": null,
+          "identity": null,
+          "name": "published_by",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": "Marca temporal UTC de la última modificación.",
+          "default": "clock_timestamp()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Identidad de auditoría del último operador que modificó la fila.",
+          "default": "'system'::text",
+          "identity": null,
+          "name": "updated_by",
+          "not_null": true,
+          "type": "text"
+        }
+      ],
+      "comment": "Contenido dinámico versionado (borrador y publicado) de las páginas institucionales, comerciales y legales del Storefront.",
+      "constraints": [
+        {
+          "definition": "CHECK (((jsonb_typeof(draft_payload) = 'object'::text) AND (jsonb_typeof(published_payload) = 'object'::text)))",
+          "name": "ck_storefront_pages_json_objects",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((page_key <> 'terminos_y_condiciones'::text) OR (zaven.has_valid_retracto_section(draft_payload) AND zaven.has_valid_retracto_section(published_payload))))",
+          "name": "ck_storefront_pages_retracto_protected",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((page_key = ANY (ARRAY['nosotros'::text, 'contacto'::text, 'preguntas_frecuentes'::text, 'politica_de_privacidad'::text, 'terminos_y_condiciones'::text])))",
+          "name": "ck_storefront_pages_valid_page_key",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (page_key)",
+          "name": "pk_storefront_pages",
+          "type": "p"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE INDEX ix_storefront_pages_pending ON zaven.storefront_pages USING btree (page_key) WHERE (has_pending_draft = true)",
+          "name": "ix_storefront_pages_pending",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX pk_storefront_pages ON zaven.storefront_pages USING btree (page_key)",
+          "name": "pk_storefront_pages",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_storefront_pages_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.storefront_pages FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('page_key')",
+          "name": "trg_storefront_pages_audit"
+        }
+      ]
+    },
+    "zaven.storefront_settings": {
+      "columns": [
+        {
+          "comment": "Identificador canónico de la sección del inicio o componente estructural.",
+          "default": null,
+          "identity": null,
+          "name": "section_key",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Contenido en estado de borrador editable por operadores.",
+          "default": null,
+          "identity": null,
+          "name": "draft_payload",
+          "not_null": true,
+          "type": "jsonb"
+        },
+        {
+          "comment": "Contenido publicado activo consumido por el Storefront público.",
+          "default": null,
+          "identity": null,
+          "name": "published_payload",
+          "not_null": true,
+          "type": "jsonb"
+        },
+        {
+          "comment": "Bandera de conveniencia que indica si el borrador difiere de la versión publicada.",
+          "default": "false",
+          "identity": null,
+          "name": "has_pending_draft",
+          "not_null": true,
+          "type": "boolean"
+        },
+        {
+          "comment": "Identificador único de versión para control de concurrencia optimista.",
+          "default": "gen_random_uuid()",
+          "identity": null,
+          "name": "revision_id",
+          "not_null": true,
+          "type": "uuid"
+        },
+        {
+          "comment": "Marca de tiempo UTC de la última publicación efectiva.",
+          "default": null,
+          "identity": null,
+          "name": "published_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Identificador de auditoría del operador que publicó la versión activa.",
+          "default": null,
+          "identity": null,
+          "name": "published_by",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": "Marca de tiempo UTC de la última modificación en borrador o publicación.",
+          "default": "clock_timestamp()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Identificador de auditoría del último operador que modificó la fila.",
+          "default": "'system'::text",
+          "identity": null,
+          "name": "updated_by",
+          "not_null": true,
+          "type": "text"
+        }
+      ],
+      "comment": "Configuración centralizada y contenido dinámico de la página de inicio del Storefront ZAVEN.",
+      "constraints": [
+        {
+          "definition": "CHECK (((jsonb_typeof(draft_payload) = 'object'::text) AND (jsonb_typeof(published_payload) = 'object'::text)))",
+          "name": "ck_storefront_settings_json_objects",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((section_key = ANY (ARRAY['branding'::text, 'hero'::text, 'tagline'::text, 'benefits'::text, 'how_it_works'::text, 'drop_gallery'::text, 'social_proof'::text, 'faq'::text, 'final_cta'::text])))",
+          "name": "ck_storefront_settings_valid_section_key",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (section_key)",
+          "name": "storefront_settings_pkey",
+          "type": "p"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE INDEX ix_storefront_settings_pending ON zaven.storefront_settings USING btree (section_key) WHERE (has_pending_draft = true)",
+          "name": "ix_storefront_settings_pending",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX storefront_settings_pkey ON zaven.storefront_settings USING btree (section_key)",
+          "name": "storefront_settings_pkey",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_storefront_settings_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.storefront_settings FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('section_key')",
+          "name": "trg_storefront_settings_audit"
         }
       ]
     },
@@ -3421,6 +4147,86 @@
       ],
       "comment": "Guía de tallas por pieza, limitada a las tallas que la pieza realmente ofrece.",
       "definition": " SELECT p.slug AS product_slug, sc.name AS size_chart_name, sc.tolerance_cm, sz.code AS size_code, sz.label AS size_label, sz.sort_order AS size_sort_order, m.width_cm, m.length_cm FROM ((((zaven.v_live_products lp JOIN zaven.products p ON ((p.id = lp.product_id))) JOIN zaven.size_charts sc ON ((sc.id = p.size_chart_id))) JOIN zaven.size_chart_measurements m ON ((m.size_chart_id = sc.id))) JOIN zaven.sizes sz ON ((sz.id = m.size_id))) WHERE (EXISTS ( SELECT 1 FROM zaven.product_variants v WHERE ((v.product_id = p.id) AND (v.size_id = m.size_id) AND v.is_active)));",
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_web",
+          "privilege": "SELECT"
+        }
+      ]
+    },
+    "zaven.v_public_storefront_pages": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "page_key",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "content",
+          "not_null": false,
+          "type": "jsonb"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "updated_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Vista pública segura de solo lectura para el Storefront, exponiendo exclusivamente contenido publicado de las páginas.",
+      "definition": " SELECT page_key, published_payload AS content, updated_at FROM zaven.storefront_pages;",
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_web",
+          "privilege": "SELECT"
+        }
+      ]
+    },
+    "zaven.v_public_storefront_settings": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "section_key",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "content",
+          "not_null": false,
+          "type": "jsonb"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "updated_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Vista pública segura de sólo lectura para el Storefront, exponiendo exclusivamente contenido publicado.",
+      "definition": " SELECT section_key, published_payload AS content, updated_at FROM zaven.storefront_settings;",
       "privileges": [
         {
           "grantee": "zaven_admin",
