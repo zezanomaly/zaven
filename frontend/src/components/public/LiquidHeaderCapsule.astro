@@ -159,6 +159,23 @@ const navItems = [
 
       <button
         type="button"
+        id="capsule-cart-trigger"
+        class="cart-trigger-btn"
+        data-cart-trigger
+        aria-expanded="false"
+        aria-controls="cart-drawer"
+        aria-label="Abrir carrito de compras"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+          <path d="M3 6h18" />
+          <path d="M16 10a4 4 0 0 1-8 0" />
+        </svg>
+        <span class="cart-trigger-badge" data-cart-badge hidden>0</span>
+      </button>
+
+      <button
+        type="button"
         id="capsule-menu-toggle"
         class="capsule-menu-btn"
         aria-expanded="false"

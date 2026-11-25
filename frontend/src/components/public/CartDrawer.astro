@@ -1,0 +1,107 @@
+---
+/**
+ * Panel deslizable global del Carrito de Compras y Checkout por WhatsApp
+ * (035-shopping-cart-orders · T018 / T023).
+ *
+ * Implementado sobre <dialog> nativo en Top Layer siguiendo Modern Web Guidance
+ * (dialog, forms, accessibility, form-factor-adaptation).
+ */
+---
+
+<dialog id="cart-drawer" class="cart-drawer" aria-labelledby="cart-drawer-title">
+  <div class="cart-drawer__header">
+    <h1 id="cart-drawer-title" class="cart-drawer__title">Tu Carrito</h1>
+    <button
+      type="button"
+      id="cart-drawer-close"
+      class="cart-drawer__close"
+      aria-label="Cerrar carrito"
+      autofocus
+    >
+      <span aria-hidden="true">✕</span>
+    </button>
+  </div>
+
+  <div class="cart-drawer__body">
+    <div id="cart-status-banner" class="cart-banner" role="alert" hidden></div>
+
+    <div id="cart-loading-state" class="cart-banner" role="status" hidden>
+      Validando disponibilidad y precios oficiales…
+    </div>
+
+    <div id="cart-recovery-view" class="cart-banner cart-banner--success" hidden>
+      <p id="cart-recovery-summary" style="margin: 0; font-weight: 700;"></p>
+      <p style="margin: 0; font-size: var(--font-size-xs); color: var(--color-text-secondary);">
+        Si no se abrió WhatsApp automáticamente, puedes retomar tu conversación con tu código de pedido:
+      </p>
+      <a
+        id="cart-recovery-whatsapp"
+        class="cart-checkout-btn"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Reabrir conversación en WhatsApp
+      </a>
+    </div>
+
+    <div id="cart-empty-state" class="cart-empty">
+      <p style="margin: 0; color: var(--color-text-secondary);">
+        Tu carrito está vacío. Explora las piezas numeradas del drop vigente.
+      </p>
+      <a href="/colecciones" class="cart-empty__cta">Explorar colecciones</a>
+    </div>
+
+    <ul id="cart-items-list" class="cart-items-list" role="list" hidden></ul>
+  </div>
+
+  <form id="cart-checkout-form" class="cart-drawer__footer" method="post" action="/v1/checkout/whatsapp" hidden>
+    <div class="cart-honeypot" aria-hidden="true">
+      <label for="cart-hp-website">No completar este campo</label>
+      <input
+        id="cart-hp-website"
+        type="text"
+        name="website"
+        tabindex="-1"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="none"
+        spellcheck="false"
+      />
+    </div>
+
+    <div class="cart-summary-row">
+      <span style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">Total estimado</span>
+      <strong id="cart-total-cop" class="cart-summary-total">$0 COP</strong>
+    </div>
+
+    <button type="submit" id="cart-checkout-submit" class="cart-checkout-btn">
+      Finalizar por WhatsApp
+    </button>
+
+    <button type="button" id="cart-clear-btn" class="cart-clear-btn">
+      Vaciar carrito
+    </button>
+  </form>
+</dialog>
+
+<script>
+  import { initCartDrawerController } from '../../scripts/cart-drawer';
+  import { publicApi } from '../../lib/public-api';
+
+  function bootCartDrawer() {
+    const dialog = document.getElementById('cart-drawer');
+    if (!dialog || (dialog as any).__cartDrawerMounted) return;
+    (dialog as any).__cartDrawerMounted = true;
+
+    initCartDrawerController({
+      createCheckout: (payload) => publicApi.createWhatsAppCheckout(payload),
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootCartDrawer);
+  } else {
+    bootCartDrawer();
+  }
+</script>

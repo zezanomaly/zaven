@@ -1,0 +1,419 @@
+---
+// frontend/src/pages/admin/orders.astro
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminPageHeader from '../../components/admin/AdminPageHeader.astro';
+import AdminCard from '../../components/admin/AdminCard.astro';
+import AdminAlert from '../../components/admin/AdminAlert.astro';
+import AdminButton from '../../components/admin/AdminButton.astro';
+---
+
+<AdminLayout title="Gestión de Pedidos" activeNav="orders" activePath="/admin/orders">
+  <div class="orders-page">
+    <AdminPageHeader
+      title="GESTIÓN DE PEDIDOS"
+      description="Control de pedidos iniciados por WhatsApp, confirmación atómica con el libro mayor de inventario y cumplimiento Ley 1581."
+    />
+
+    <AdminAlert id="orders-error-alert" type="error" hidden={true}>
+      <span id="orders-error-text">Error al cargar el listado de pedidos.</span>
+      <AdminButton slot="action" id="btn-retry-orders" variant="secondary" size="sm">
+        Reintentar
+      </AdminButton>
+    </AdminAlert>
+
+    <AdminCard
+      title="PEDIDOS REGISTRADOS"
+      subtitle="Ordenados por fecha de creación descendente (20 registros por página)."
+    >
+      <search slot="header-action" class="orders-filters-wrap">
+        <form id="orders-filter-form" class="orders-filter-form" method="get" action="/admin/orders">
+          <div class="filter-field">
+            <label for="orders-status-filter" class="visually-hidden">Filtrar por estado</label>
+            <select id="orders-status-filter" name="status" class="form-select">
+              <option value="">Todos los estados</option>
+              <option value="pending">Pendiente</option>
+              <option value="confirmed">Confirmado</option>
+              <option value="paid">Pagado</option>
+              <option value="fulfilled">Completado</option>
+              <option value="cancelled">Cancelado</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="orders-search-input" class="visually-hidden">Buscar por referencia ZVN</label>
+            <input
+              type="search"
+              id="orders-search-input"
+              name="q"
+              maxlength="40"
+              placeholder="Referencia ZVN-XXXXXXXX"
+              autocorrect="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              class="form-input"
+            />
+          </div>
+          <button type="submit" id="orders-search-submit" class="btn btn-secondary btn-sm">
+            Buscar
+          </button>
+        </form>
+      </search>
+
+      <div id="orders-loading-state" class="orders-state-box" role="status" hidden>
+        Cargando pedidos…
+      </div>
+
+      <div id="orders-empty-state" class="orders-state-box" hidden>
+        No se encontraron pedidos con los criterios seleccionados.
+      </div>
+
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="orders-table-caption">
+        <table class="data-table orders-table">
+          <caption id="orders-table-caption" class="visually-hidden">
+            Listado de pedidos comerciales ZAVEN
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Referencia</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Pago</th>
+              <th scope="col">Ítems</th>
+              <th scope="col">Total COP</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="orders-table-body"></tbody>
+        </table>
+      </div>
+
+      <div id="orders-pagination" class="orders-pagination">
+        <button type="button" id="orders-prev-page" class="btn btn-secondary btn-sm">Anterior</button>
+        <span id="orders-page-info" class="orders-page-info">Página 1 de 1</span>
+        <button type="button" id="orders-next-page" class="btn btn-secondary btn-sm">Siguiente</button>
+      </div>
+    </AdminCard>
+
+    <!-- Modal de Detalle y Gestión de Pedido (<dialog> nativo MWG) -->
+    <dialog id="order-detail-modal" class="order-detail-dialog" aria-labelledby="order-detail-title">
+      <div class="order-dialog-header">
+        <h1 id="order-detail-title" class="order-dialog-title">Detalle del Pedido</h1>
+        <button
+          type="button"
+          id="btn-close-order-detail"
+          class="btn btn-secondary btn-sm"
+          aria-label="Cerrar detalle del pedido"
+          autofocus
+        >
+          Cerrar
+        </button>
+      </div>
+
+      <div id="order-detail-alert" class="order-detail-alert" role="alert" hidden></div>
+
+      <div id="order-deficits-container" class="order-deficits-box" hidden>
+        <h2 class="section-subtitle">Déficits de Inventario Detectados</h2>
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Tabla de déficits de inventario">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">SKU</th>
+                <th scope="col">Prenda</th>
+                <th scope="col">Variante</th>
+                <th scope="col">Solicitado</th>
+                <th scope="col">Disponible</th>
+              </tr>
+            </thead>
+            <tbody id="order-deficits-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <section class="detail-block">
+        <h2 class="section-subtitle">Resumen Operativo</h2>
+        <div id="order-detail-meta"></div>
+      </section>
+
+      <section class="detail-block">
+        <h2 class="section-subtitle">Información de Pago (Desacoplada)</h2>
+        <div id="order-payment-panel"></div>
+      </section>
+
+      <section class="detail-block">
+        <h2 class="section-subtitle">Líneas Congeladas del Pedido</h2>
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Líneas del pedido">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">SKU</th>
+                <th scope="col">Prenda</th>
+                <th scope="col">Color / Talla</th>
+                <th scope="col">Cant.</th>
+                <th scope="col">Unitario</th>
+                <th scope="col">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody id="order-items-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="detail-block">
+        <h2 class="section-subtitle">Acciones de Ciclo de Vida</h2>
+        <div id="order-actions-bar" class="order-actions-bar">
+          <button type="button" id="btn-order-confirm" class="btn btn-primary" hidden>
+            Confirmar pedido (descontar inventario)
+          </button>
+
+          <div id="order-pay-box" class="order-pay-box" hidden>
+            <label for="input-payment-intent" class="form-label">Referencia de pago (opcional)</label>
+            <input
+              type="text"
+              id="input-payment-intent"
+              name="payment_intent_id"
+              maxlength="255"
+              placeholder="Ej. NEQ-88442299 o ID de transacción"
+              autocorrect="off"
+              spellcheck="false"
+              class="form-input"
+            />
+            <button type="button" id="btn-order-pay" class="btn btn-primary">
+              Registrar Pago
+            </button>
+          </div>
+
+          <button type="button" id="btn-order-fulfill" class="btn btn-secondary" hidden>
+            Marcar Completado
+          </button>
+
+          <button type="button" id="btn-order-cancel" class="btn btn-danger" hidden>
+            Cancelar Pedido
+          </button>
+        </div>
+      </section>
+
+      <section class="detail-block">
+        <h2 class="section-subtitle">Notas Operativas y Privacidad (Ley 1581)</h2>
+        <form id="order-notes-form" class="notes-form">
+          <label for="input-order-notes" class="form-label">
+            Notas internas en texto plano (máximo 1.000 caracteres)
+          </label>
+          <textarea
+            id="input-order-notes"
+            name="notes"
+            rows="3"
+            maxlength="1000"
+            class="form-input"
+          ></textarea>
+          <div class="notes-form-footer">
+            <span id="order-notes-counter" class="field-hint">0 / 1000</span>
+            <div class="notes-actions">
+              <button type="submit" id="btn-save-order-notes" class="btn btn-secondary btn-sm">
+                Guardar notas
+              </button>
+              <button type="button" id="btn-redact-order-notes" class="btn btn-danger btn-sm">
+                Anonimizar notas (Ley 1581)
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="detail-block">
+        <h2 class="section-subtitle">Movimientos de Inventario Asociados</h2>
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Movimientos de inventario del pedido">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">SKU</th>
+                <th scope="col">Motivo</th>
+                <th scope="col">Delta</th>
+                <th scope="col">Operador</th>
+              </tr>
+            </thead>
+            <tbody id="order-movements-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="detail-block">
+        <h2 class="section-subtitle">Bitácora de Auditoría (Notas Enmascaradas)</h2>
+        <ul id="order-audit-list" class="audit-list"></ul>
+      </section>
+    </dialog>
+
+    <!-- Modal Secundario de Confirmación de Acciones Críticas (Cancelación / Habeas Data) -->
+    <dialog
+      id="order-confirm-action-modal"
+      class="order-confirm-dialog"
+      aria-labelledby="order-confirm-action-title"
+    >
+      <h1 id="order-confirm-action-title" class="order-dialog-title">Confirmar acción</h1>
+      <p id="order-confirm-action-message" class="confirm-msg"></p>
+      <div class="confirm-actions">
+        <button type="button" id="btn-confirm-action-cancel" class="btn btn-secondary" autofocus>
+          Volver
+        </button>
+        <button type="button" id="btn-confirm-action-proceed" class="btn btn-danger">
+          Confirmar
+        </button>
+      </div>
+    </dialog>
+  </div>
+</AdminLayout>
+
+<style>
+  .orders-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .orders-filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .orders-state-box {
+    padding: var(--space-6);
+    text-align: center;
+    color: var(--color-text-secondary);
+  }
+
+  .table-wrapper {
+    overflow: auto;
+    max-inline-size: 100%;
+    container-type: inline-size;
+  }
+
+  .orders-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-block-start: var(--space-4);
+  }
+
+  .orders-page-info {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+  }
+
+  dialog.order-detail-dialog {
+    max-inline-size: 860px;
+    inline-size: min(94vw, 860px);
+    max-block-size: 90dvh;
+    overflow-y: auto;
+  }
+
+  .order-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-block-end: var(--space-4);
+    border-block-end: 1px solid var(--color-border-subtle);
+    padding-block-end: var(--space-3);
+  }
+
+  .order-dialog-title {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    text-wrap: balance;
+  }
+
+  .section-subtitle {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-sm);
+    text-transform: uppercase;
+    letter-spacing: var(--letter-spacing-wider);
+    color: var(--color-text-secondary);
+  }
+
+  .detail-block {
+    margin-block-end: var(--space-5);
+  }
+
+  .order-detail-alert {
+    padding: var(--space-3) var(--space-4);
+    margin-block-end: var(--space-4);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-error);
+    background-color: var(--color-error-bg);
+    color: var(--color-text-primary);
+  }
+
+  .order-deficits-box {
+    padding: var(--space-3);
+    margin-block-end: var(--space-4);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-warning);
+    background-color: var(--color-warning-bg);
+  }
+
+  .order-actions-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+  }
+
+  .order-pay-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-2);
+  }
+
+  .notes-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .notes-form-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .notes-actions,
+  .confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  .audit-list {
+    margin: 0;
+    padding-inline-start: var(--space-5);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+  }
+
+  .confirm-msg {
+    margin-block: var(--space-4);
+    line-height: var(--line-height-normal);
+  }
+</style>
+
+<script>
+  import { initOrdersController } from '../../scripts/orders';
+
+  function bootAdminOrders() {
+    if ((window as any).__zavenOrdersBooted) return;
+    (window as any).__zavenOrdersBooted = true;
+    void initOrdersController();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootAdminOrders);
+  } else {
+    bootAdminOrders();
+  }
+</script>

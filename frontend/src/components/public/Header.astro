@@ -75,6 +75,25 @@ const navItems = [
         <ThemeToggle id="desktop-header-theme-toggle" class="header-toggle" />
       </div>
 
+      <!-- Disparador global del carrito con insignia en vivo y área táctil >= 44px -->
+      <button
+        type="button"
+        id="header-cart-trigger"
+        class="cart-trigger-btn"
+        data-cart-trigger
+        aria-expanded="false"
+        aria-controls="cart-drawer"
+        aria-label="Abrir carrito de compras"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+          <path d="M3 6h18" />
+          <path d="M16 10a4 4 0 0 1-8 0" />
+        </svg>
+        <span class="cart-trigger-label">Carrito</span>
+        <span class="cart-trigger-badge" data-cart-badge hidden>0</span>
+      </button>
+
       <!-- Botón hamburguesa móvil con área táctil >= 44px -->
       <button
         id="mobile-menu-toggle"
@@ -532,7 +551,7 @@ const navItems = [
         capsule.addEventListener('click', (e) => {
           if (!capsule.classList.contains('is-orb')) return;
           const target = e.target as HTMLElement | null;
-          if (target?.closest('#capsule-menu-toggle')) return;
+          if (target?.closest('#capsule-menu-toggle') || target?.closest('[data-cart-trigger]')) return;
           e.preventDefault();
           e.stopPropagation();
           scrollController?.toggleOrbTouch();

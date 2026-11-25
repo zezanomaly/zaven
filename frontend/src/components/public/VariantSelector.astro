@@ -1,6 +1,6 @@
 ---
 import type { ProductDetailOut } from '../../types/storefront';
-import { buildWhatsAppLink } from '../../lib/whatsapp';
+import { buildProductInquiryWhatsAppLink } from '../../lib/whatsapp';
 
 interface Props {
   product: ProductDetailOut;
@@ -35,13 +35,24 @@ function getValidHex(color: { hex_code?: string; hex?: string }): string | undef
   return undefined;
 }
 
-const isAvailable = initialVariant?.availability_status === 'in_stock';
-const initialWhatsAppUrl = initialVariant
-  ? buildWhatsAppLink({
+const initialStatus: string | undefined = initialVariant?.availability_status;
+const isAvailable =
+  initialStatus === 'available' ||
+  initialStatus === 'low_stock' ||
+  initialStatus === 'in_stock';
+const initialPillText =
+  initialStatus === 'low_stock'
+    ? 'Últimas unidades'
+    : isAvailable
+      ? 'Disponible'
+      : 'Agotado';
+
+const initialInquiryUrl = initialVariant
+  ? buildProductInquiryWhatsAppLink({
       productName: product.name,
       sku: initialVariant.sku,
       colorName: initialVariant.color_name,
-      sizeCode: initialVariant.size_code,
+      sizeLabel: initialVariant.size_label || initialVariant.size_code,
       phone: officialPhone,
     })
   : '#';
@@ -117,25 +128,20 @@ const initialWhatsAppUrl = initialVariant
   <div class="variant-status-bar">
     <span class="sku-display">SKU: <strong id="active-sku-display">{initialVariant?.sku || product.code}</strong></span>
     <span id="stock-status-pill" class:list={['status-pill', isAvailable ? 'pill-in-stock' : 'pill-out-of-stock']}>
-      {isAvailable ? 'En Stock' : 'Agotado'}
+      {initialPillText}
     </span>
   </div>
 
-  <!-- 4. Botón de Acción Principal (WhatsApp o Restock) -->
+  <!-- 4. Jerarquía de Acciones: CTA Principal Agregar al Carrito + Enlace Secundario de Consulta (FR-001 / Q2) -->
   <div class="action-btn-wrapper">
-    <a
-      id="btn-whatsapp-action"
-      href={initialWhatsAppUrl}
-      target="_blank"
-      rel="noopener noreferrer"
+    <button
+      type="button"
+      id="btn-add-to-cart"
       class:list={['btn-primary-action', { 'is-hidden': !isAvailable }]}
-      aria-label="Comprar esta combinación por WhatsApp"
+      aria-label="Agregar esta combinación al carrito de compras"
     >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.23 8.23 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.12-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1s.9 2.43 1.03 2.6c.12.17 1.77 2.7 4.28 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.11-.23-.17-.48-.3Z"/>
-      </svg>
-      Comprar por WhatsApp
-    </a>
+      Agregar al carrito
+    </button>
 
     <button
       type="button"
@@ -145,6 +151,18 @@ const initialWhatsAppUrl = initialVariant
     >
       Agotado · Avísame cuando regrese
     </button>
+
+    <div id="add-to-cart-feedback" class="cart-add-feedback is-hidden" role="status" aria-live="polite"></div>
+
+    <a
+      id="btn-whatsapp-inquiry"
+      href={initialInquiryUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="btn-secondary-inquiry"
+    >
+      Consultar dudas por WhatsApp
+    </a>
   </div>
 
   <!-- Formulario Desplegable de Notificación de Reposición (FR-011, US2/AC5) -->
@@ -359,6 +377,9 @@ const initialWhatsAppUrl = initialVariant
 
   .action-btn-wrapper {
     margin-top: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
   }
 
   .btn-primary-action {
@@ -369,8 +390,9 @@ const initialWhatsAppUrl = initialVariant
     width: 100%;
     min-height: 52px;
     padding: 0.875rem 1.5rem;
-    background-color: #25D366; /* Verde oficial WhatsApp para conversión */
-    color: #111110; /* Alto contraste accesible (8.6:1 WCAG AAA) homogéneo con contacto y faqs */
+    background-color: var(--color-action);
+    color: var(--color-on-action);
+    border: 1px solid var(--color-action);
     font-family: var(--font-family-headings, 'Montserrat', sans-serif);
     font-size: 1rem;
     font-weight: 800;
@@ -378,23 +400,51 @@ const initialWhatsAppUrl = initialVariant
     letter-spacing: 0.05em;
     text-decoration: none;
     border-radius: var(--radius-sm, 4px);
+    cursor: pointer;
     transition: background-color 0.15s ease, transform 0.15s ease;
-    box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
   }
 
   .btn-primary-action:hover {
-    background-color: #20BA5A;
+    background-color: var(--color-action-hover);
+    border-color: var(--color-action-hover);
     transform: translateY(-1px);
   }
 
   .btn-primary-action:active {
-    background-color: #1EBE5D;
+    background-color: var(--color-action-pressed);
     transform: translateY(0);
   }
 
   .btn-primary-action:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+
+  .btn-secondary-inquiry {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--min-touch-target, 44px);
+    padding: 0.5rem 1rem;
+    color: var(--color-text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    border-radius: var(--radius-xs, 3px);
+  }
+
+  .btn-secondary-inquiry:hover {
+    color: var(--color-text-primary);
+  }
+
+  .cart-add-feedback {
+    padding: 0.625rem 0.875rem;
+    border-radius: var(--radius-sm, 4px);
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-card);
+    color: var(--color-text-primary);
+    font-size: 0.8125rem;
   }
 
   .btn-restock-action {
@@ -586,12 +636,14 @@ const initialWhatsAppUrl = initialVariant
 </style>
 
 <script>
-  import { buildWhatsAppLink, buildVariantQuery, parseVariantParams } from '../../lib/whatsapp';
+  import { buildProductInquiryWhatsAppLink, buildVariantQuery, parseVariantParams } from '../../lib/whatsapp';
   import {
     getOfficialWhatsAppPhone,
     syncOfficialWhatsAppPhone,
     WHATSAPP_PHONE_UPDATED_EVENT,
   } from '../../lib/whatsapp-sync';
+  import { addItem, requestOpenCartDrawer } from '../../lib/cart-store';
+  import { isVariantPurchasable } from '../../scripts/cart-drawer';
   import { publicApi } from '../../lib/public-api';
   import type { ProductDetailOut, VariantOut } from '../../types/storefront';
 
@@ -613,7 +665,9 @@ const initialWhatsAppUrl = initialVariant
     const selectedSizeLabelEl = document.getElementById('selected-size-label');
     const activeSkuDisplayEl = document.getElementById('active-sku-display');
     const stockStatusPill = document.getElementById('stock-status-pill');
-    const btnWhatsApp = document.getElementById('btn-whatsapp-action') as HTMLAnchorElement | null;
+    const btnAddToCart = document.getElementById('btn-add-to-cart') as HTMLButtonElement | null;
+    const btnWhatsAppInquiry = document.getElementById('btn-whatsapp-inquiry') as HTMLAnchorElement | null;
+    const addFeedbackEl = document.getElementById('add-to-cart-feedback');
     const btnRestock = document.getElementById('btn-restock-action');
     const restockWrapper = document.getElementById('restock-form-wrapper');
     const restockForm = document.getElementById('restock-lead-form') as HTMLFormElement | null;
@@ -751,29 +805,38 @@ const initialWhatsAppUrl = initialVariant
       const sku = activeVariant ? activeVariant.sku : product.code;
       if (activeSkuDisplayEl) activeSkuDisplayEl.textContent = sku;
 
-      const isStockAvailable = activeVariant ? activeVariant.availability_status === 'in_stock' : false;
+      const isStockAvailable = isVariantPurchasable(activeVariant?.availability_status);
 
       if (stockStatusPill) {
-        stockStatusPill.textContent = isStockAvailable ? 'En Stock' : 'Agotado';
+        const statusStr: string | undefined = activeVariant?.availability_status;
+        stockStatusPill.textContent =
+          statusStr === 'low_stock'
+            ? 'Últimas unidades'
+            : isStockAvailable
+              ? 'Disponible'
+              : 'Agotado';
         stockStatusPill.className = `status-pill ${isStockAvailable ? 'pill-in-stock' : 'pill-out-of-stock'}`;
       }
 
-      // Conmutar botones
-      if (btnWhatsApp && btnRestock) {
+      // Conmutar botones y actualizar enlace secundario de consulta sin crear orden
+      if (btnAddToCart && btnRestock) {
         if (isStockAvailable && activeVariant) {
-          btnWhatsApp.classList.remove('is-hidden');
+          btnAddToCart.classList.remove('is-hidden');
           btnRestock.classList.add('is-hidden');
-          btnWhatsApp.href = buildWhatsAppLink({
-            productName: product.name,
-            sku: activeVariant.sku,
-            colorName: activeVariant.color_name,
-            sizeCode: activeVariant.size_code,
-            phone: getOfficialWhatsAppPhone(),
-          });
         } else {
-          btnWhatsApp.classList.add('is-hidden');
+          btnAddToCart.classList.add('is-hidden');
           btnRestock.classList.remove('is-hidden');
         }
+      }
+
+      if (btnWhatsAppInquiry) {
+        btnWhatsAppInquiry.href = buildProductInquiryWhatsAppLink({
+          productName: product.name,
+          sku: activeVariant?.sku,
+          colorName: activeVariant?.color_name || activeColor.name,
+          sizeLabel: activeVariant?.size_label || activeSize,
+          phone: getOfficialWhatsAppPhone(),
+        });
       }
 
       // Sincronizar URL reactivamente sin recarga (history.replaceState) (FR-020)
@@ -792,6 +855,60 @@ const initialWhatsAppUrl = initialVariant
           detail: { color: activeColor.code, size: activeSize, variant: activeVariant },
         })
       );
+    }
+
+    // Acción principal: Agregar variante activa al carrito y abrir el panel lateral
+    if (btnAddToCart) {
+      btnAddToCart.addEventListener('click', () => {
+        const activeColor = getSelectedColor();
+        const activeSize = getSelectedSize();
+        const activeVariant = variants.find(
+          (v) => v.color_code === activeColor.code && v.size_code === activeSize
+        );
+        if (!activeVariant || !isVariantPurchasable(activeVariant.availability_status)) {
+          return;
+        }
+
+        const mediaForColor =
+          product.media?.find((m) => m.color_code === activeColor.code && m.role === 'cover') ||
+          product.media?.find((m) => m.role === 'cover') ||
+          product.media?.[0];
+        const coverUrl =
+          (mediaForColor as any)?.public_url ||
+          (mediaForColor?.storage_key ? `/media/${mediaForColor.storage_key}` : '/assets/prototipo_zaven.jpeg');
+        const coverAlt = mediaForColor?.alt_text || product.name;
+
+        const res = addItem({
+          sku: activeVariant.sku,
+          product_slug: product.slug,
+          product_name: product.name,
+          color_code: activeVariant.color_code,
+          color_name: activeVariant.color_name || activeColor.name,
+          size_code: activeVariant.size_code,
+          size_label: activeVariant.size_label || activeVariant.size_code,
+          cover_url: coverUrl,
+          cover_alt: coverAlt,
+          unit_price_cop: product.price_cop,
+          quantity: 1,
+        });
+
+        if (addFeedbackEl) {
+          if (!res.ok && res.reason === 'MAX_LINES_EXCEEDED') {
+            addFeedbackEl.textContent =
+              'Alcanzaste el máximo de 20 prendas distintas por pedido. Finaliza o ajusta tu carrito.';
+            addFeedbackEl.classList.remove('is-hidden');
+            return;
+          }
+          if (res.cappedAtMaxUnits) {
+            addFeedbackEl.textContent = 'Máximo 10 unidades por combinación en el mismo pedido.';
+            addFeedbackEl.classList.remove('is-hidden');
+          } else {
+            addFeedbackEl.classList.add('is-hidden');
+          }
+        }
+
+        requestOpenCartDrawer(btnAddToCart);
+      });
     }
 
     // Escuchar cambios

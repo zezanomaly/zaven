@@ -87,6 +87,33 @@ ZAVEN_ERRORS: dict[str, tuple[int, str]] = {
     "consent_required": (422, "Se requiere la autorización expresa del titular."),
     "invalid_purpose": (422, "Finalidad no válida."),
     "collection_not_available": (404, "La colección no está disponible."),
+    "order_price_changed": (
+        409,
+        "El precio oficial de una o más prendas cambió. Revise el total actualizado y confirme para continuar.",
+    ),
+    "order_items_unavailable": (
+        409,
+        "Una o más variantes seleccionadas ya no cuentan con disponibilidad suficiente.",
+    ),
+    "invalid_order_transition": (
+        409,
+        "La transición de estado solicitada no está permitida para este pedido.",
+    ),
+    "version_conflict": (
+        409,
+        "El pedido fue modificado por otro operador. Recargue antes de continuar.",
+    ),
+    "idempotency_key_expired": (
+        409,
+        "La clave de intento de compra ya fue utilizada fuera de la ventana de idempotencia.",
+    ),
+    "invalid_idempotency_key": (422, "Clave de idempotencia con formato no válido."),
+    "invalid_cart_payload": (422, "El contenido del carrito no tiene un formato válido."),
+    "invalid_cart_bounds": (
+        422,
+        "El carrito debe contener entre 1 y 20 líneas y de 1 a 10 unidades por prenda.",
+    ),
+    "duplicate_cart_sku": (422, "El carrito no puede repetir el mismo SKU en líneas distintas."),
 }
 
 # Restricciones con mensaje propio (el resto usa un mensaje genérico por tipo).
@@ -111,6 +138,31 @@ CONSTRAINT_MESSAGES: dict[str, tuple[int, str, str]] = {
         422,
         "protected_section_violation",
         "La sección protegida Derecho de Retracto (#retracto) es obligatoria y no puede eliminarse ni alterarse su ancla.",
+    ),
+    "ck_orders_paid_status_consistency": (
+        409,
+        "payment_status_mismatch",
+        "El estado Pagado exige estado de cobro acreditado (paid) y fecha de pago.",
+    ),
+    "ck_orders_payment_paid_requires_paid_at": (
+        409,
+        "payment_status_mismatch",
+        "Un cobro marcado como pagado requiere fecha de acreditación (paid_at).",
+    ),
+    "ux_inventory_movements_order_reason_variant": (
+        409,
+        "duplicate_order_movement",
+        "Ya existe un movimiento contable registrado con ese motivo para esta variante y pedido.",
+    ),
+    "uq_orders_order_code": (
+        409,
+        "duplicate_order_code",
+        "La referencia de pedido ya está registrada.",
+    ),
+    "ux_orders_checkout_idempotency_key": (
+        409,
+        "idempotency_conflict",
+        "Ya existe un pedido asociado a esa clave de intento de compra.",
     ),
 }
 
@@ -166,6 +218,16 @@ def map_db_error(e: psycopg.Error) -> ApiError:
 
 
 def _body(request: Request, err: ApiError) -> dict[str, Any]:
+    if err.code in ("price_changed", "items_unavailable", "order_price_changed", "order_items_unavailable"):
+        public_code = "price_changed" if "price_changed" in err.code else "items_unavailable"
+        err_payload: dict[str, Any] = {"code": public_code, "message": err.message}
+        if isinstance(err.details, dict) and "cart_state" in err.details:
+            err_payload["cart_state"] = err.details["cart_state"]
+        return {
+            "error": err_payload,
+            "request_id": getattr(request.state, "request_id", None),
+        }
+
     details = err.details
     if details and not request.url.path.startswith("/admin"):
         details = None  # el público no ve nombres de restricciones

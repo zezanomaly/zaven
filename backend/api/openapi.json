@@ -284,6 +284,508 @@
         "title": "AdminMovementRowOut",
         "type": "object"
       },
+      "AdminOrderAuditEntryOut": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "INSERT",
+              "UPDATE"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_columns": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed Columns"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "new_values": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Values"
+          },
+          "old_values": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Values"
+          }
+        },
+        "required": [
+          "id",
+          "changed_at",
+          "actor",
+          "action"
+        ],
+        "title": "AdminOrderAuditEntryOut",
+        "type": "object"
+      },
+      "AdminOrderDetailOut": {
+        "additionalProperties": false,
+        "properties": {
+          "audit_trail": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderAuditEntryOut"
+            },
+            "title": "Audit Trail",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "has_notes": {
+            "title": "Has Notes",
+            "type": "boolean"
+          },
+          "item_count": {
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderMovementOut"
+            },
+            "title": "Movements",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "notes_redacted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Redacted At"
+          },
+          "order_code": {
+            "pattern": "^ZVN-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$",
+            "title": "Order Code",
+            "type": "string"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "payment_intent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Intent Id"
+          },
+          "payment_method": {
+            "enum": [
+              "whatsapp",
+              "stripe",
+              "mercadopago"
+            ],
+            "title": "Payment Method",
+            "type": "string"
+          },
+          "payment_status": {
+            "enum": [
+              "pending",
+              "paid",
+              "failed"
+            ],
+            "title": "Payment Status",
+            "type": "string"
+          },
+          "public_id": {
+            "format": "uuid",
+            "title": "Public Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "confirmed",
+              "paid",
+              "fulfilled",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_cop": {
+            "title": "Total Cop",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "public_id",
+          "order_code",
+          "status",
+          "payment_method",
+          "payment_status",
+          "paid_at",
+          "total_cop",
+          "item_count",
+          "has_notes",
+          "notes_redacted_at",
+          "version",
+          "created_at",
+          "updated_at",
+          "items",
+          "movements",
+          "audit_trail"
+        ],
+        "title": "AdminOrderDetailOut",
+        "type": "object"
+      },
+      "AdminOrderItemOut": {
+        "additionalProperties": false,
+        "properties": {
+          "color_code": {
+            "title": "Color Code",
+            "type": "string"
+          },
+          "color_name": {
+            "title": "Color Name",
+            "type": "string"
+          },
+          "line_number": {
+            "title": "Line Number",
+            "type": "integer"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "product_slug": {
+            "title": "Product Slug",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "size_code": {
+            "title": "Size Code",
+            "type": "string"
+          },
+          "size_label": {
+            "title": "Size Label",
+            "type": "string"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          },
+          "subtotal_cop": {
+            "title": "Subtotal Cop",
+            "type": "integer"
+          },
+          "unit_price_cop": {
+            "title": "Unit Price Cop",
+            "type": "integer"
+          },
+          "variant_id": {
+            "title": "Variant Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "line_number",
+          "variant_id",
+          "sku",
+          "product_slug",
+          "product_name",
+          "color_code",
+          "color_name",
+          "size_code",
+          "size_label",
+          "quantity",
+          "unit_price_cop",
+          "subtotal_cop"
+        ],
+        "title": "AdminOrderItemOut",
+        "type": "object"
+      },
+      "AdminOrderMovementOut": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "quantity_delta": {
+            "title": "Quantity Delta",
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "cart_confirm",
+              "cart_cancel"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sku",
+          "quantity_delta",
+          "reason",
+          "reference",
+          "created_at",
+          "created_by"
+        ],
+        "title": "AdminOrderMovementOut",
+        "type": "object"
+      },
+      "AdminOrderPageOut": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderSummaryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "AdminOrderPageOut",
+        "type": "object"
+      },
+      "AdminOrderSummaryOut": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "has_notes": {
+            "title": "Has Notes",
+            "type": "boolean"
+          },
+          "item_count": {
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "notes_redacted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Redacted At"
+          },
+          "order_code": {
+            "pattern": "^ZVN-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$",
+            "title": "Order Code",
+            "type": "string"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "payment_method": {
+            "enum": [
+              "whatsapp",
+              "stripe",
+              "mercadopago"
+            ],
+            "title": "Payment Method",
+            "type": "string"
+          },
+          "payment_status": {
+            "enum": [
+              "pending",
+              "paid",
+              "failed"
+            ],
+            "title": "Payment Status",
+            "type": "string"
+          },
+          "public_id": {
+            "format": "uuid",
+            "title": "Public Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "confirmed",
+              "paid",
+              "fulfilled",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_cop": {
+            "title": "Total Cop",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "public_id",
+          "order_code",
+          "status",
+          "payment_method",
+          "payment_status",
+          "paid_at",
+          "total_cop",
+          "item_count",
+          "has_notes",
+          "notes_redacted_at",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AdminOrderSummaryOut",
+        "type": "object"
+      },
       "AdminSizeChartOut": {
         "additionalProperties": false,
         "properties": {
@@ -422,6 +924,91 @@
           "file"
         ],
         "title": "Body_upload_media_admin_v1_media_upload_post",
+        "type": "object"
+      },
+      "CartLineIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_unit_price_cop": {
+            "minimum": 1.0,
+            "title": "Expected Unit Price Cop",
+            "type": "integer"
+          },
+          "quantity": {
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "sku": {
+            "pattern": "^ZVN-[A-Z0-9]{2,8}-[A-Z0-9]{2,4}-[A-Z0-9]{1,4}$",
+            "title": "Sku",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sku",
+          "quantity",
+          "expected_unit_price_cop"
+        ],
+        "title": "CartLineIn",
+        "type": "object"
+      },
+      "CartValidateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CartLineIn"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CartValidateIn",
+        "type": "object"
+      },
+      "CartValidateOut": {
+        "additionalProperties": false,
+        "properties": {
+          "authoritative_total_cop": {
+            "minimum": 0.0,
+            "title": "Authoritative Total Cop",
+            "type": "integer"
+          },
+          "has_price_changes": {
+            "title": "Has Price Changes",
+            "type": "boolean"
+          },
+          "has_unavailable_items": {
+            "title": "Has Unavailable Items",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ValidatedCartLineOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "valid_for_checkout": {
+            "title": "Valid For Checkout",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid_for_checkout",
+          "has_price_changes",
+          "has_unavailable_items",
+          "items",
+          "authoritative_total_cop"
+        ],
+        "title": "CartValidateOut",
         "type": "object"
       },
       "ChangeLogEntryOut": {
@@ -1927,7 +2514,9 @@
               "initial_stock",
               "restock",
               "adjustment",
-              "write_off"
+              "write_off",
+              "cart_confirm",
+              "cart_cancel"
             ],
             "title": "Reason",
             "type": "string"
@@ -2097,6 +2686,152 @@
           "name"
         ],
         "title": "NamedRefOut",
+        "type": "object"
+      },
+      "OrderConfirmIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "required": [
+          "expected_version"
+        ],
+        "title": "OrderConfirmIn",
+        "type": "object"
+      },
+      "OrderNotesPatchIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "required": [
+          "expected_version"
+        ],
+        "title": "OrderNotesPatchIn",
+        "type": "object"
+      },
+      "OrderRedactNotesOut": {
+        "additionalProperties": false,
+        "properties": {
+          "notes_redacted_at": {
+            "format": "date-time",
+            "title": "Notes Redacted At",
+            "type": "string"
+          },
+          "order_code": {
+            "pattern": "^ZVN-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$",
+            "title": "Order Code",
+            "type": "string"
+          },
+          "redacted": {
+            "title": "Redacted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "order_code",
+          "redacted",
+          "notes_redacted_at"
+        ],
+        "title": "OrderRedactNotesOut",
+        "type": "object"
+      },
+      "OrderTransitionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "payment_intent_id": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Intent Id"
+          },
+          "payment_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending",
+                  "paid",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Status"
+          },
+          "target_status": {
+            "enum": [
+              "paid",
+              "fulfilled",
+              "cancelled"
+            ],
+            "title": "Target Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_status",
+          "expected_version"
+        ],
+        "title": "OrderTransitionIn",
         "type": "object"
       },
       "PageDiffItem": {
@@ -3656,6 +4391,59 @@
         "title": "PublicHeroOut",
         "type": "object"
       },
+      "PublicOrderLineOut": {
+        "additionalProperties": false,
+        "properties": {
+          "color_name": {
+            "title": "Color Name",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "product_slug": {
+            "title": "Product Slug",
+            "type": "string"
+          },
+          "quantity": {
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "size_label": {
+            "title": "Size Label",
+            "type": "string"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          },
+          "subtotal_cop": {
+            "minimum": 1.0,
+            "title": "Subtotal Cop",
+            "type": "integer"
+          },
+          "unit_price_cop": {
+            "minimum": 1.0,
+            "title": "Unit Price Cop",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sku",
+          "product_slug",
+          "product_name",
+          "color_name",
+          "size_label",
+          "quantity",
+          "unit_price_cop",
+          "subtotal_cop"
+        ],
+        "title": "PublicOrderLineOut",
+        "type": "object"
+      },
       "PublicStorefrontContentOut": {
         "properties": {
           "benefits": {
@@ -4776,6 +5564,112 @@
         "title": "UnsubscribeResult",
         "type": "object"
       },
+      "ValidatedCartLineOut": {
+        "additionalProperties": false,
+        "properties": {
+          "availability_status": {
+            "enum": [
+              "available",
+              "low_stock",
+              "sold_out"
+            ],
+            "title": "Availability Status",
+            "type": "string"
+          },
+          "can_fulfill_requested_quantity": {
+            "title": "Can Fulfill Requested Quantity",
+            "type": "boolean"
+          },
+          "color_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color Name"
+          },
+          "current_unit_price_cop": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Unit Price Cop"
+          },
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "price_changed": {
+            "title": "Price Changed",
+            "type": "boolean"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "product_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Slug"
+          },
+          "size_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Label"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          },
+          "subtotal_cop": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtotal Cop"
+          }
+        },
+        "required": [
+          "sku",
+          "is_published",
+          "availability_status",
+          "can_fulfill_requested_quantity",
+          "current_unit_price_cop",
+          "price_changed"
+        ],
+        "title": "ValidatedCartLineOut",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -4890,6 +5784,103 @@
           "is_active"
         ],
         "title": "VariantPatch",
+        "type": "object"
+      },
+      "WhatsAppCheckoutIn": {
+        "additionalProperties": false,
+        "properties": {
+          "checkout_idempotency_key": {
+            "pattern": "^[A-Za-z0-9_-]{16,128}$",
+            "title": "Checkout Idempotency Key",
+            "type": "string"
+          },
+          "confirm_price_change": {
+            "default": false,
+            "title": "Confirm Price Change",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CartLineIn"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          }
+        },
+        "required": [
+          "checkout_idempotency_key",
+          "items"
+        ],
+        "title": "WhatsAppCheckoutIn",
+        "type": "object"
+      },
+      "WhatsAppCheckoutOut": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicOrderLineOut"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "order_code": {
+            "pattern": "^ZVN-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$",
+            "title": "Order Code",
+            "type": "string"
+          },
+          "public_id": {
+            "format": "uuid",
+            "title": "Public Id",
+            "type": "string"
+          },
+          "status": {
+            "const": "pending",
+            "default": "pending",
+            "title": "Status",
+            "type": "string"
+          },
+          "total_cop": {
+            "minimum": 1.0,
+            "title": "Total Cop",
+            "type": "integer"
+          },
+          "whatsapp_url": {
+            "maxLength": 2000,
+            "title": "Whatsapp Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "public_id",
+          "order_code",
+          "total_cop",
+          "whatsapp_url",
+          "created_at",
+          "items"
+        ],
+        "title": "WhatsAppCheckoutOut",
         "type": "object"
       }
     },
@@ -6549,6 +7540,377 @@
         "summary": "Qué le falta a cada pieza para publicarse (Q14)",
         "tags": [
           "Admin · Operación y auditoría"
+        ]
+      }
+    },
+    "/admin/v1/orders": {
+      "get": {
+        "operationId": "list_admin_orders_admin_v1_orders_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "confirmed",
+                    "paid",
+                    "fulfilled",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lista paginada de pedidos ordenada por fecha descendente con filtro y búsqueda",
+        "tags": [
+          "Admin · Pedidos"
+        ]
+      }
+    },
+    "/admin/v1/orders/{order_code}": {
+      "get": {
+        "operationId": "get_admin_order_detail_admin_v1_orders__order_code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_code",
+            "required": true,
+            "schema": {
+              "pattern": "^ZVN-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$",
+              "title": "Order Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Obtiene el detalle íntegro de un pedido, sus movimientos de inventario y su auditoría",
+        "tags": [
+          "Admin · Pedidos"
+        ]
+      }
+    },
+    "/admin/v1/orders/{order_code}/confirm": {
+      "patch": {
+        "operationId": "confirm_admin_order_admin_v1_orders__order_code__confirm_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_code",
+            "required": true,
+            "schema": {
+              "pattern": "^ZVN-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$",
+              "title": "Order Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirma atómicamente un pedido pendiente descontando inventario vía libro mayor",
+        "tags": [
+          "Admin · Pedidos"
+        ]
+      }
+    },
+    "/admin/v1/orders/{order_code}/notes": {
+      "patch": {
+        "operationId": "update_admin_order_notes_admin_v1_orders__order_code__notes_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_code",
+            "required": true,
+            "schema": {
+              "pattern": "^ZVN-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$",
+              "title": "Order Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderNotesPatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Actualiza de forma auditada las notas operativas del pedido (incluso en estados finales)",
+        "tags": [
+          "Admin · Pedidos"
+        ]
+      }
+    },
+    "/admin/v1/orders/{order_code}/redact-notes": {
+      "post": {
+        "operationId": "redact_admin_order_notes_admin_v1_orders__order_code__redact_notes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_code",
+            "required": true,
+            "schema": {
+              "pattern": "^ZVN-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$",
+              "title": "Order Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderRedactNotesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Suprime irreversiblemente datos personales de las notas del pedido (Ley 1581 Habeas Data)",
+        "tags": [
+          "Admin · Pedidos"
+        ]
+      }
+    },
+    "/admin/v1/orders/{order_code}/status": {
+      "patch": {
+        "operationId": "transition_admin_order_status_admin_v1_orders__order_code__status_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_code",
+            "required": true,
+            "schema": {
+              "pattern": "^ZVN-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$",
+              "title": "Order Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderTransitionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ejecuta transiciones controladas hacia paid, fulfilled o cancelled (con reintegro condicional)",
+        "tags": [
+          "Admin · Pedidos"
         ]
       }
     },
@@ -8711,6 +10073,88 @@
         "summary": "Readiness (verifica ambos pools)",
         "tags": [
           "Operación"
+        ]
+      }
+    },
+    "/v1/cart/validate": {
+      "post": {
+        "operationId": "validate_public_cart_v1_cart_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartValidateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartValidateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Valida líneas del carrito contra el catálogo publicado vigente sin crear pedido",
+        "tags": [
+          "Storefront · Carrito"
+        ]
+      }
+    },
+    "/v1/checkout/whatsapp": {
+      "post": {
+        "operationId": "create_whatsapp_checkout_v1_checkout_whatsapp_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsAppCheckoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppCheckoutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Valida el carrito, crea pedido pendiente y genera enlace codificado de WhatsApp",
+        "tags": [
+          "Storefront · Checkout"
         ]
       }
     },

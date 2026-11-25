@@ -36,8 +36,22 @@ import {
   INITIAL_FIT_TYPES,
   INITIAL_PRINT_TECHNIQUES,
   INITIAL_FABRIC_COMPOSITIONS,
+  INITIAL_ORDERS,
   buildInitialStorefrontSettings,
 } from './demo-seeds';
+import type {
+  AdminOrderAuditEntryOut,
+  AdminOrderDetailOut,
+  AdminOrderMovementOut,
+  AdminOrderPageOut,
+  AdminOrderSummaryOut,
+  OrderConfirmIn,
+  OrderNotesPatchIn,
+  OrderRedactNotesOut,
+  OrderStatus,
+  OrderTransitionIn,
+  StockDeficitItem,
+} from '../types/orders';
 import type {
   StorefrontSectionKey,
   StorefrontSettingsResponse,
@@ -86,6 +100,7 @@ const KEYS = {
   FABRIC_COMPOSITIONS: 'zaven_demo_fabric_compositions',
   STOREFRONT_SETTINGS: 'zaven:demo:storefront_settings',
   STOREFRONT_PAGES: 'zaven:demo:storefront_pages',
+  ORDERS: 'zaven_demo_orders',
   INITIALIZED: 'zaven_demo_initialized'
 } as const;
 
@@ -123,6 +138,7 @@ export class DemoStorage {
       sessionStorage.setItem(KEYS.FIT_TYPES, JSON.stringify(INITIAL_FIT_TYPES));
       sessionStorage.setItem(KEYS.PRINT_TECHNIQUES, JSON.stringify(INITIAL_PRINT_TECHNIQUES));
       sessionStorage.setItem(KEYS.FABRIC_COMPOSITIONS, JSON.stringify(INITIAL_FABRIC_COMPOSITIONS));
+      sessionStorage.setItem(KEYS.ORDERS, JSON.stringify(INITIAL_ORDERS));
 
       // Si no es un reset forzado y hay datos persistentes en localStorage, recuperarlos
       const initialStorefront = (!force && hasLocalStorefront)
@@ -142,6 +158,7 @@ export class DemoStorage {
       if (!sessionStorage.getItem(KEYS.FIT_TYPES)) sessionStorage.setItem(KEYS.FIT_TYPES, JSON.stringify(INITIAL_FIT_TYPES));
       if (!sessionStorage.getItem(KEYS.PRINT_TECHNIQUES)) sessionStorage.setItem(KEYS.PRINT_TECHNIQUES, JSON.stringify(INITIAL_PRINT_TECHNIQUES));
       if (!sessionStorage.getItem(KEYS.FABRIC_COMPOSITIONS)) sessionStorage.setItem(KEYS.FABRIC_COMPOSITIONS, JSON.stringify(INITIAL_FABRIC_COMPOSITIONS));
+      if (!sessionStorage.getItem(KEYS.ORDERS)) sessionStorage.setItem(KEYS.ORDERS, JSON.stringify(INITIAL_ORDERS));
       if (!sessionStorage.getItem(KEYS.STOREFRONT_SETTINGS)) {
         const stored = hasLocalStorefront ? localStorage.getItem(KEYS.STOREFRONT_SETTINGS)! : JSON.stringify(buildInitialStorefrontSettings());
         sessionStorage.setItem(KEYS.STOREFRONT_SETTINGS, stored);
@@ -763,13 +780,13 @@ export class DemoStorage {
       throw { error: { code: 'invalid_movement', message: 'La cantidad delta no puede ser cero.' }, request_id: 'demo' };
     }
 
-    const validReasons = ['initial_stock', 'restock', 'adjustment', 'write_off'];
+    const validReasons = ['initial_stock', 'restock', 'adjustment', 'write_off', 'cart_confirm', 'cart_cancel'];
     if (!input.reason || !validReasons.includes(input.reason)) {
       throw { error: { code: 'invalid_movement', message: 'Motivo contable no válido.' }, request_id: 'demo' };
     }
 
-    if (((input.reason === 'initial_stock' || input.reason === 'restock') && input.quantity_delta < 0) ||
-        (input.reason === 'write_off' && input.quantity_delta > 0)) {
+    if (((input.reason === 'initial_stock' || input.reason === 'restock' || input.reason === 'cart_cancel') && input.quantity_delta < 0) ||
+        ((input.reason === 'write_off' || input.reason === 'cart_confirm') && input.quantity_delta > 0)) {
       throw { error: { code: 'invalid_movement', message: 'El signo de la cantidad no corresponde al motivo.' }, request_id: 'demo' };
     }
 
@@ -2004,5 +2021,518 @@ export class DemoStorage {
     all.has_any_pending_draft = Object.values(all.pages).some((p) => p.has_pending_draft);
     this.setItem(KEYS.STOREFRONT_PAGES, all);
     return all;
+  }
+
+  // --- Gestión Administrativa de Pedidos (035) ---
+  private static toOrderSummary(detail: AdminOrderDetailOut): AdminOrderSummaryOut {
+    return {
+      public_id: detail.public_id,
+      order_code: detail.order_code,
+      status: detail.status,
+      payment_method: detail.payment_method,
+      payment_status: detail.payment_status,
+      paid_at: detail.paid_at,
+      total_cop: detail.total_cop,
+      item_count: detail.item_count,
+      has_notes: Boolean(detail.notes && detail.notes.trim().length > 0),
+      notes_redacted_at: detail.notes_redacted_at,
+      version: detail.version,
+      created_at: detail.created_at,
+      updated_at: detail.updated_at,
+    };
+  }
+
+  public static getOrders(params?: {
+    status?: OrderStatus;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  }): AdminOrderPageOut {
+    this.initialize();
+    let orders = this.getItem<AdminOrderDetailOut[]>(KEYS.ORDERS, [...INITIAL_ORDERS]);
+
+    if (params?.status) {
+      orders = orders.filter((o) => o.status === params.status);
+    }
+    if (params?.q && params.q.trim()) {
+      const needle = params.q.trim().toUpperCase();
+      orders = orders.filter((o) => o.order_code.toUpperCase().includes(needle));
+    }
+
+    orders = orders.toSorted((a, b) => b.created_at.localeCompare(a.created_at));
+    const total = orders.length;
+    const limit = Math.min(Math.max(params?.limit ?? 20, 1), 100);
+    const offset = Math.max(params?.offset ?? 0, 0);
+    const slice = orders.slice(offset, offset + limit).map((o) => this.toOrderSummary(o));
+
+    return {
+      items: slice,
+      total,
+      limit,
+      offset,
+    };
+  }
+
+  public static getOrderDetail(orderCode: string): AdminOrderDetailOut {
+    this.initialize();
+    const target = (orderCode || '').trim().toUpperCase();
+    const orders = this.getItem<AdminOrderDetailOut[]>(KEYS.ORDERS, [...INITIAL_ORDERS]);
+    const found = orders.find((o) => o.order_code === target);
+    if (!found) {
+      throw {
+        error: { code: 'not_found', message: `Pedido '${target}' no encontrado.` },
+        request_id: 'demo',
+      };
+    }
+    return found;
+  }
+
+  public static confirmOrder(orderCode: string, input: OrderConfirmIn): AdminOrderDetailOut {
+    this.initialize();
+    const target = (orderCode || '').trim().toUpperCase();
+    const orders = this.getItem<AdminOrderDetailOut[]>(KEYS.ORDERS, [...INITIAL_ORDERS]);
+    const idx = orders.findIndex((o) => o.order_code === target);
+    if (idx === -1) {
+      throw {
+        error: { code: 'not_found', message: `Pedido '${target}' no encontrado.` },
+        request_id: 'demo',
+      };
+    }
+
+    const current = orders[idx];
+    // Reintento idempotente: ya está confirmado y la versión previa coincide
+    if (
+      current.status === 'confirmed' &&
+      (input.expected_version === current.version || input.expected_version === current.version - 1)
+    ) {
+      return current;
+    }
+
+    if (input.expected_version !== current.version) {
+      throw {
+        error: {
+          code: 'version_conflict',
+          message: 'El pedido fue actualizado por otro operador. Recargue antes de continuar.',
+          details: { current_status: current.status, current_version: current.version },
+        },
+        request_id: 'demo',
+      };
+    }
+
+    if (current.status !== 'pending') {
+      throw {
+        error: {
+          code: 'invalid_order_transition',
+          message: `No se puede confirmar un pedido en estado '${current.status}'.`,
+          details: { current_status: current.status, current_version: current.version },
+        },
+        request_id: 'demo',
+      };
+    }
+
+    if (input.notes !== undefined && input.notes !== null && input.notes.length > 1000) {
+      throw {
+        error: { code: 'validation_error', message: 'Las notas no pueden superar 1.000 caracteres.' },
+        request_id: 'demo',
+      };
+    }
+
+    const levels = this.getInventoryLevels();
+    const deficits: StockDeficitItem[] = [];
+
+    for (const item of current.items) {
+      const lvl = levels.find((l) => l.sku === item.sku || l.variant_id === item.variant_id);
+      const available = lvl ? lvl.on_hand : 0;
+      if (available < item.quantity) {
+        deficits.push({
+          sku: item.sku,
+          product_name: item.product_name,
+          color_name: item.color_name,
+          size_label: item.size_label,
+          requested_qty: item.quantity,
+          available_qty: available,
+        });
+      }
+    }
+
+    if (deficits.length > 0) {
+      throw {
+        error: {
+          code: 'insufficient_stock',
+          message: 'Existencias insuficientes para confirmar todas las líneas del pedido.',
+          details: {
+            current_status: current.status,
+            current_version: current.version,
+            deficits,
+          },
+        },
+        request_id: 'demo',
+      };
+    }
+
+    const now = new Date().toISOString();
+    const allMovements = this.getMovements();
+    const orderMovements: AdminOrderMovementOut[] = [...current.movements];
+    const nextLevels = levels.map((l) => ({ ...l }));
+
+    let movIdSeed = Date.now();
+    const addedGlobalMovements: InventoryMovement[] = [];
+
+    for (const item of current.items) {
+      const lvlIdx = nextLevels.findIndex((l) => l.sku === item.sku || l.variant_id === item.variant_id);
+      const targetLvl = nextLevels[lvlIdx];
+      const nextStock = targetLvl.on_hand - item.quantity;
+      nextLevels[lvlIdx] = {
+        ...targetLvl,
+        on_hand: nextStock,
+        is_low_stock: nextStock <= targetLvl.low_stock_threshold,
+      };
+      movIdSeed += 1;
+      const noteText = `Confirmación administrativa de pedido ${current.order_code}`;
+      addedGlobalMovements.push({
+        id: movIdSeed,
+        variant_id: item.variant_id,
+        sku: item.sku,
+        quantity_delta: -item.quantity,
+        reason: 'cart_confirm',
+        reference: current.order_code,
+        notes: noteText,
+        created_by: 'demo@zaven.co',
+        created_at: now,
+      });
+      orderMovements.push({
+        id: movIdSeed,
+        sku: item.sku,
+        quantity_delta: -item.quantity,
+        reason: 'cart_confirm',
+        reference: current.order_code,
+        note: noteText,
+        created_at: now,
+        created_by: 'demo@zaven.co',
+      });
+    }
+
+    this.setItem(KEYS.INVENTORY_LEVELS, nextLevels);
+    this.setItem(KEYS.MOVEMENTS, [...addedGlobalMovements, ...allMovements]);
+
+    const nextNotes =
+      input.notes !== undefined ? (input.notes?.trim() ? input.notes.trim() : null) : (current.notes ?? null);
+    const auditEntry: AdminOrderAuditEntryOut = {
+      id: movIdSeed + 10,
+      changed_at: now,
+      actor: 'demo@zaven.co',
+      action: 'UPDATE',
+      changed_columns: nextNotes !== current.notes ? ['notes', 'status', 'version'] : ['status', 'version'],
+      old_values: {
+        status: current.status,
+        version: current.version,
+        ...(current.notes ? { notes: '[redacted]' } : {}),
+      },
+      new_values: {
+        status: 'confirmed',
+        version: current.version + 1,
+        ...(nextNotes ? { notes: '[redacted]' } : {}),
+      },
+    };
+
+    const updated: AdminOrderDetailOut = {
+      ...current,
+      status: 'confirmed',
+      notes: nextNotes,
+      has_notes: Boolean(nextNotes),
+      version: current.version + 1,
+      updated_at: now,
+      movements: orderMovements,
+      audit_trail: [auditEntry, ...current.audit_trail],
+    };
+
+    orders[idx] = updated;
+    this.setItem(KEYS.ORDERS, orders);
+    this.recordAudit('orders', current.order_code, 'UPDATE', auditEntry.old_values ?? null, auditEntry.new_values ?? null);
+    return updated;
+  }
+
+  public static transitionOrderStatus(orderCode: string, input: OrderTransitionIn): AdminOrderDetailOut {
+    this.initialize();
+    const target = (orderCode || '').trim().toUpperCase();
+    const orders = this.getItem<AdminOrderDetailOut[]>(KEYS.ORDERS, [...INITIAL_ORDERS]);
+    const idx = orders.findIndex((o) => o.order_code === target);
+    if (idx === -1) {
+      throw {
+        error: { code: 'not_found', message: `Pedido '${target}' no encontrado.` },
+        request_id: 'demo',
+      };
+    }
+
+    const current = orders[idx];
+    if (
+      current.status === input.target_status &&
+      (input.expected_version === current.version || input.expected_version === current.version - 1)
+    ) {
+      return current;
+    }
+
+    if (input.expected_version !== current.version) {
+      throw {
+        error: {
+          code: 'version_conflict',
+          message: 'El pedido fue actualizado por otro operador. Recargue antes de continuar.',
+          details: { current_status: current.status, current_version: current.version },
+        },
+        request_id: 'demo',
+      };
+    }
+
+    const allowed: Record<OrderStatus, readonly OrderStatus[]> = {
+      pending: ['cancelled'],
+      confirmed: ['paid', 'fulfilled', 'cancelled'],
+      paid: ['fulfilled', 'cancelled'],
+      fulfilled: [],
+      cancelled: [],
+    };
+
+    if (!allowed[current.status].includes(input.target_status)) {
+      throw {
+        error: {
+          code: 'invalid_order_transition',
+          message: `Transición no permitida de '${current.status}' a '${input.target_status}'.`,
+          details: { current_status: current.status, current_version: current.version },
+        },
+        request_id: 'demo',
+      };
+    }
+
+    if (input.target_status === 'paid' && input.payment_status && input.payment_status !== 'paid') {
+      throw {
+        error: {
+          code: 'payment_status_mismatch',
+          message: 'El estado operativo Pagado exige payment_status = paid.',
+          details: { current_status: current.status, current_version: current.version },
+        },
+        request_id: 'demo',
+      };
+    }
+
+    const now = new Date().toISOString();
+    const orderMovements: AdminOrderMovementOut[] = [...current.movements];
+
+    // Reintegro condicional de stock únicamente al cancelar desde confirmed o paid
+    if (input.target_status === 'cancelled' && (current.status === 'confirmed' || current.status === 'paid')) {
+      const levels = this.getInventoryLevels().map((l) => ({ ...l }));
+      const allMovements = this.getMovements();
+      const addedMovements: InventoryMovement[] = [];
+      let movSeed = Date.now();
+
+      for (const item of current.items) {
+        const lvlIdx = levels.findIndex((l) => l.sku === item.sku || l.variant_id === item.variant_id);
+        if (lvlIdx !== -1) {
+          const nextStock = levels[lvlIdx].on_hand + item.quantity;
+          levels[lvlIdx] = {
+            ...levels[lvlIdx],
+            on_hand: nextStock,
+            is_low_stock: nextStock <= levels[lvlIdx].low_stock_threshold,
+          };
+        }
+        movSeed += 1;
+        const noteText = `Reintegro por cancelación de pedido ${current.order_code}`;
+        addedMovements.push({
+          id: movSeed,
+          variant_id: item.variant_id,
+          sku: item.sku,
+          quantity_delta: item.quantity,
+          reason: 'cart_cancel',
+          reference: current.order_code,
+          notes: noteText,
+          created_by: 'demo@zaven.co',
+          created_at: now,
+        });
+        orderMovements.push({
+          id: movSeed,
+          sku: item.sku,
+          quantity_delta: item.quantity,
+          reason: 'cart_cancel',
+          reference: current.order_code,
+          note: noteText,
+          created_at: now,
+          created_by: 'demo@zaven.co',
+        });
+      }
+
+      this.setItem(KEYS.INVENTORY_LEVELS, levels);
+      this.setItem(KEYS.MOVEMENTS, [...addedMovements, ...allMovements]);
+    }
+
+    const nextPaymentStatus =
+      input.target_status === 'paid' ? 'paid' : (input.payment_status ?? current.payment_status);
+    const nextPaidAt =
+      nextPaymentStatus === 'paid' ? (current.paid_at ?? now) : current.paid_at;
+    const nextIntent =
+      input.payment_intent_id !== undefined
+        ? (input.payment_intent_id?.trim() || null)
+        : (current.payment_intent_id ?? null);
+    const nextNotes =
+      input.notes !== undefined ? (input.notes?.trim() ? input.notes.trim() : null) : (current.notes ?? null);
+
+    const auditEntry: AdminOrderAuditEntryOut = {
+      id: Date.now() + 50,
+      changed_at: now,
+      actor: 'demo@zaven.co',
+      action: 'UPDATE',
+      changed_columns: ['status', 'version'],
+      old_values: {
+        status: current.status,
+        payment_status: current.payment_status,
+        version: current.version,
+        ...(current.notes ? { notes: '[redacted]' } : {}),
+      },
+      new_values: {
+        status: input.target_status,
+        payment_status: nextPaymentStatus,
+        version: current.version + 1,
+        ...(nextNotes ? { notes: '[redacted]' } : {}),
+      },
+    };
+
+    const updated: AdminOrderDetailOut = {
+      ...current,
+      status: input.target_status,
+      payment_status: nextPaymentStatus,
+      payment_intent_id: nextIntent,
+      paid_at: nextPaidAt,
+      notes: nextNotes,
+      has_notes: Boolean(nextNotes),
+      version: current.version + 1,
+      updated_at: now,
+      movements: orderMovements,
+      audit_trail: [auditEntry, ...current.audit_trail],
+    };
+
+    orders[idx] = updated;
+    this.setItem(KEYS.ORDERS, orders);
+    this.recordAudit('orders', current.order_code, 'UPDATE', auditEntry.old_values ?? null, auditEntry.new_values ?? null);
+    return updated;
+  }
+
+  public static updateOrderNotes(orderCode: string, input: OrderNotesPatchIn): AdminOrderDetailOut {
+    this.initialize();
+    const target = (orderCode || '').trim().toUpperCase();
+    const orders = this.getItem<AdminOrderDetailOut[]>(KEYS.ORDERS, [...INITIAL_ORDERS]);
+    const idx = orders.findIndex((o) => o.order_code === target);
+    if (idx === -1) {
+      throw {
+        error: { code: 'not_found', message: `Pedido '${target}' no encontrado.` },
+        request_id: 'demo',
+      };
+    }
+
+    const current = orders[idx];
+    if (input.expected_version !== current.version) {
+      throw {
+        error: {
+          code: 'version_conflict',
+          message: 'El pedido fue actualizado por otro operador. Recargue antes de continuar.',
+          details: { current_status: current.status, current_version: current.version },
+        },
+        request_id: 'demo',
+      };
+    }
+
+    if (input.notes !== null && input.notes.length > 1000) {
+      throw {
+        error: { code: 'validation_error', message: 'Las notas operativas no pueden superar 1.000 caracteres.' },
+        request_id: 'demo',
+      };
+    }
+
+    const cleanNotes = input.notes && input.notes.trim() ? input.notes.trim() : null;
+    const now = new Date().toISOString();
+    const auditEntry: AdminOrderAuditEntryOut = {
+      id: Date.now() + 70,
+      changed_at: now,
+      actor: 'demo@zaven.co',
+      action: 'UPDATE',
+      changed_columns: ['notes', 'version'],
+      old_values: {
+        version: current.version,
+        notes: current.notes ? '[redacted]' : null,
+      },
+      new_values: {
+        version: current.version + 1,
+        notes: cleanNotes ? '[redacted]' : null,
+      },
+    };
+
+    const updated: AdminOrderDetailOut = {
+      ...current,
+      notes: cleanNotes,
+      has_notes: Boolean(cleanNotes),
+      version: current.version + 1,
+      updated_at: now,
+      audit_trail: [auditEntry, ...current.audit_trail],
+    };
+
+    orders[idx] = updated;
+    this.setItem(KEYS.ORDERS, orders);
+    this.recordAudit('orders', current.order_code, 'UPDATE', auditEntry.old_values ?? null, auditEntry.new_values ?? null);
+    return updated;
+  }
+
+  public static redactOrderNotes(orderCode: string): OrderRedactNotesOut {
+    this.initialize();
+    const target = (orderCode || '').trim().toUpperCase();
+    const orders = this.getItem<AdminOrderDetailOut[]>(KEYS.ORDERS, [...INITIAL_ORDERS]);
+    const idx = orders.findIndex((o) => o.order_code === target);
+    if (idx === -1) {
+      throw {
+        error: { code: 'not_found', message: `Pedido '${target}' no encontrado.` },
+        request_id: 'demo',
+      };
+    }
+
+    const current = orders[idx];
+    if (current.notes === null && current.notes_redacted_at !== null) {
+      return {
+        order_code: current.order_code,
+        redacted: false,
+        notes_redacted_at: current.notes_redacted_at,
+      };
+    }
+
+    const now = new Date().toISOString();
+    const auditEntry: AdminOrderAuditEntryOut = {
+      id: Date.now() + 90,
+      changed_at: now,
+      actor: 'demo@zaven.co',
+      action: 'UPDATE',
+      changed_columns: ['notes', 'notes_redacted_at', 'version'],
+      old_values: {
+        version: current.version,
+        notes: current.notes ? '[redacted]' : null,
+      },
+      new_values: {
+        version: current.version + 1,
+        notes: null,
+        notes_redacted_at: now,
+      },
+    };
+
+    const updated: AdminOrderDetailOut = {
+      ...current,
+      notes: null,
+      has_notes: false,
+      notes_redacted_at: now,
+      version: current.version + 1,
+      updated_at: now,
+      audit_trail: [auditEntry, ...current.audit_trail],
+    };
+
+    orders[idx] = updated;
+    this.setItem(KEYS.ORDERS, orders);
+    this.recordAudit('orders', current.order_code, 'UPDATE', auditEntry.old_values ?? null, auditEntry.new_values ?? null);
+    return {
+      order_code: current.order_code,
+      redacted: true,
+      notes_redacted_at: now,
+    };
   }
 }

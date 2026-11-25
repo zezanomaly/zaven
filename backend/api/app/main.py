@@ -100,6 +100,7 @@ def create_app(settings: Settings | None = None, mailer: Mailer | None = None) -
     app.state.admin_api_limiter = RateLimiter(60, 60)
     app.state.public_api_limiter = RateLimiter(100, 60)
     app.state.general_api_limiter = RateLimiter(60, 60)
+    app.state.checkout_limiter = RateLimiter(limit=5, window_s=60.0)
 
     if settings.cors_origins:
         app.add_middleware(

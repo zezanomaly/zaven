@@ -1,4 +1,10 @@
-export type MovementReason = 'initial_stock' | 'restock' | 'adjustment' | 'write_off';
+export type MovementReason =
+  | 'initial_stock'
+  | 'restock'
+  | 'adjustment'
+  | 'write_off'
+  | 'cart_confirm'
+  | 'cart_cancel';
 
 export interface InventoryLevel {
   variant_id: number;

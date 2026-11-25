@@ -33,6 +33,15 @@ import type {
   StorefrontPagesPreflightAuditOut,
   StorefrontPagePayloadMap,
 } from '../types/pages';
+import type {
+  AdminOrderDetailOut,
+  AdminOrderPageOut,
+  OrderConfirmIn,
+  OrderNotesPatchIn,
+  OrderRedactNotesOut,
+  OrderStatus,
+  OrderTransitionIn,
+} from '../types/orders';
 import { SessionManager } from './session';
 import { DemoStorage } from './demo-storage';
 
@@ -859,6 +868,78 @@ class ApiClient {
       method: 'POST',
       body: JSON.stringify(body),
     });
+  }
+
+  // --- Gestión Administrativa de Pedidos (035) ---
+  public async getOrders(params?: {
+    status?: OrderStatus;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<AdminOrderPageOut> {
+    if (SessionManager.isDemoActive()) {
+      return DemoStorage.getOrders(params);
+    }
+    const qs = new URLSearchParams();
+    if (params?.status) qs.set('status', params.status);
+    if (params?.q && params.q.trim()) qs.set('q', params.q.trim());
+    if (params?.limit !== undefined) qs.set('limit', String(params.limit));
+    if (params?.offset !== undefined) qs.set('offset', String(params.offset));
+    const query = qs.toString();
+    return this.request<AdminOrderPageOut>(`/orders${query ? `?${query}` : ''}`);
+  }
+
+  public async getOrderDetail(orderCode: string): Promise<AdminOrderDetailOut> {
+    if (SessionManager.isDemoActive()) {
+      return DemoStorage.getOrderDetail(orderCode);
+    }
+    return this.request<AdminOrderDetailOut>(`/orders/${encodeURIComponent(orderCode)}`);
+  }
+
+  public async confirmOrder(orderCode: string, input: OrderConfirmIn): Promise<AdminOrderDetailOut> {
+    if (SessionManager.isDemoActive()) {
+      return DemoStorage.confirmOrder(orderCode, input);
+    }
+    return this.request<AdminOrderDetailOut>(`/orders/${encodeURIComponent(orderCode)}/confirm`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  }
+
+  public async transitionOrderStatus(
+    orderCode: string,
+    input: OrderTransitionIn
+  ): Promise<AdminOrderDetailOut> {
+    if (SessionManager.isDemoActive()) {
+      return DemoStorage.transitionOrderStatus(orderCode, input);
+    }
+    return this.request<AdminOrderDetailOut>(`/orders/${encodeURIComponent(orderCode)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  }
+
+  public async updateOrderNotes(
+    orderCode: string,
+    input: OrderNotesPatchIn
+  ): Promise<AdminOrderDetailOut> {
+    if (SessionManager.isDemoActive()) {
+      return DemoStorage.updateOrderNotes(orderCode, input);
+    }
+    return this.request<AdminOrderDetailOut>(`/orders/${encodeURIComponent(orderCode)}/notes`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  }
+
+  public async redactOrderNotes(orderCode: string): Promise<OrderRedactNotesOut> {
+    if (SessionManager.isDemoActive()) {
+      return DemoStorage.redactOrderNotes(orderCode);
+    }
+    return this.request<OrderRedactNotesOut>(
+      `/orders/${encodeURIComponent(orderCode)}/redact-notes`,
+      { method: 'POST' }
+    );
   }
 }
 

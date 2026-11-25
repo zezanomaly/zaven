@@ -32,7 +32,8 @@ export type AuditedTable =
   | 'subscriptions'
   | 'colors'
   | 'storefront_settings'
-  | 'storefront_pages';
+  | 'storefront_pages'
+  | 'orders';
 
 export type AuditAction = 'INSERT' | 'UPDATE' | 'DELETE';
 

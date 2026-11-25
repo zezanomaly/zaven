@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator, field_valida
 SLUG = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 Status = Literal["draft", "published", "archived"]
 MediaRole = Literal["cover", "gallery", "fabric_detail", "print_detail", "fit_reference"]
-MovementReason = Literal["initial_stock", "restock", "adjustment", "write_off"]
+MovementReason = Literal["initial_stock", "restock", "adjustment", "write_off", "cart_confirm", "cart_cancel"]
 
 
 class In(BaseModel):

@@ -42,6 +42,17 @@
       "security_definer": true,
       "source_md5": "49c512646f1a0b305359850a2c34d1f8"
     },
+    "zaven.create_whatsapp_order(p_items jsonb, p_idempotency_key text, p_confirm_price_change boolean)": {
+      "comment": "Registra de forma atómica e idempotente (ventana 60s) un pedido pendiente con precios autoritativos de servidor sin descontar inventario (SECURITY DEFINER).",
+      "config": [
+        "search_path=pg_catalog, zaven, pg_temp"
+      ],
+      "execute_grantees": [
+        "zaven_web"
+      ],
+      "security_definer": true,
+      "source_md5": "94e3ff25867bc2b81028086b7d802739"
+    },
     "zaven.current_actor()": {
       "comment": "Identidad del autor de un cambio: setting zaven.actor o, en su defecto, session_user.",
       "config": null,
@@ -52,6 +63,17 @@
       ],
       "security_definer": false,
       "source_md5": "a785a3dd8b8e5b415a64e5527035318f"
+    },
+    "zaven.generate_order_code()": {
+      "comment": "Genera referencia pública ZVN-XXXXXXXX (40 bits de entropía CSPRNG vía gen_random_uuid sin caracteres ambiguos).",
+      "config": [
+        "search_path=pg_catalog, zaven, pg_temp"
+      ],
+      "execute_grantees": [
+        "zaven_admin"
+      ],
+      "security_definer": false,
+      "source_md5": "b23f5ddc1119710d1830ebce6f8d9a7b"
     },
     "zaven.has_valid_retracto_section(payload jsonb)": {
       "comment": "Valida en motor que Términos y Condiciones conserve exactamente una sección protegida con anchor_id=retracto, is_protected=true booleano, título no vacío y al menos un párrafo o ítem.",
@@ -74,6 +96,17 @@
       ],
       "security_definer": false,
       "source_md5": "f8ddccdefc5c589a734b2f89fa0a151d"
+    },
+    "zaven.redact_order_notes(p_order_code text)": {
+      "comment": "Suprime irreversiblemente datos personales de notes en un pedido dejando constancia enmascarada en audit.change_log (SECURITY DEFINER).",
+      "config": [
+        "search_path=pg_catalog, zaven, pg_temp"
+      ],
+      "execute_grantees": [
+        "zaven_admin"
+      ],
+      "security_definer": true,
+      "source_md5": "ecca710eb5b8511e4b3b04493a1abda3"
     },
     "zaven.register_lead(p_email text, p_full_name text, p_purpose text, p_collection_slug text, p_capture_source text, p_consent_policy_version text, p_confirmation_token_hash bytea, p_confirmation_ttl interval)": {
       "comment": "Alta de interesado + autorización. Con p_confirmation_token_hash => doble opt-in (pending); sin él => activa. Devuelve active | pending_confirmation | already_active. Errores con prefijo zaven:.",
@@ -108,6 +141,15 @@
       "execute_grantees": [],
       "security_definer": true,
       "source_md5": "6f8bb61828ef9235ee2353bedbc1c4cc"
+    },
+    "zaven.tg_orders_enforce_state_machine()": {
+      "comment": "Trigger BEFORE UPDATE en orders: impone en motor el grafo permitido de estados y monotonicidad de version.",
+      "config": [
+        "search_path=pg_catalog, zaven, pg_temp"
+      ],
+      "execute_grantees": [],
+      "security_definer": false,
+      "source_md5": "8abfc76dc4a26e955dcdb7615694ba5c"
     },
     "zaven.tg_prevent_mutation()": {
       "comment": "Trigger BEFORE UPDATE/DELETE/TRUNCATE: bloquea la mutación de tablas append-only.",
@@ -150,6 +192,18 @@
       ],
       "security_definer": true,
       "source_md5": "99f44d37a61d978ea41db46e99cf2d6a"
+    },
+    "zaven.validate_public_cart(p_items jsonb)": {
+      "comment": "Valida estado publicado, suficiencia booleana de existencias y precios oficiales en COP sin exponer on_hand ni IDs internos (SECURITY DEFINER).",
+      "config": [
+        "search_path=pg_catalog, zaven, pg_temp"
+      ],
+      "execute_grantees": [
+        "zaven_admin",
+        "zaven_web"
+      ],
+      "security_definer": true,
+      "source_md5": "7643c8ec36e5bddb166fe1d2a11afc46"
     }
   },
   "tables": {
@@ -1164,7 +1218,7 @@
           "type": "integer"
         },
         {
-          "comment": "initial_stock | restock | adjustment | write_off (pedidos añadirán sale/return en la fase de comercio).",
+          "comment": "initial_stock | restock | adjustment | write_off | cart_confirm | cart_cancel.",
           "default": null,
           "identity": null,
           "name": "reason",
@@ -1217,12 +1271,12 @@
           "type": "c"
         },
         {
-          "definition": "CHECK ((((reason = ANY (ARRAY['initial_stock'::text, 'restock'::text])) AND (quantity_delta > 0)) OR ((reason = 'write_off'::text) AND (quantity_delta < 0)) OR (reason = 'adjustment'::text)))",
+          "definition": "CHECK ((((reason = ANY (ARRAY['initial_stock'::text, 'restock'::text, 'cart_cancel'::text])) AND (quantity_delta > 0)) OR ((reason = ANY (ARRAY['write_off'::text, 'cart_confirm'::text])) AND (quantity_delta < 0)) OR (reason = 'adjustment'::text)))",
           "name": "ck_inventory_movements_reason_matches_sign",
           "type": "c"
         },
         {
-          "definition": "CHECK ((reason = ANY (ARRAY['initial_stock'::text, 'restock'::text, 'adjustment'::text, 'write_off'::text])))",
+          "definition": "CHECK ((reason = ANY (ARRAY['initial_stock'::text, 'restock'::text, 'adjustment'::text, 'write_off'::text, 'cart_confirm'::text, 'cart_cancel'::text])))",
           "name": "ck_inventory_movements_reason_valid",
           "type": "c"
         },
@@ -1244,6 +1298,12 @@
       ],
       "indexes": [
         {
+          "definition": "CREATE INDEX ix_inventory_movements_reference ON zaven.inventory_movements USING btree (reference) WHERE (reference IS NOT NULL)",
+          "name": "ix_inventory_movements_reference",
+          "primary": false,
+          "unique": false
+        },
+        {
           "definition": "CREATE INDEX ix_inventory_movements_variant_id_created_at ON zaven.inventory_movements USING btree (variant_id, created_at DESC)",
           "name": "ix_inventory_movements_variant_id_created_at",
           "primary": false,
@@ -1253,6 +1313,12 @@
           "definition": "CREATE UNIQUE INDEX pk_inventory_movements ON zaven.inventory_movements USING btree (id)",
           "name": "pk_inventory_movements",
           "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX ux_inventory_movements_order_reason_variant ON zaven.inventory_movements USING btree (variant_id, reason, reference) WHERE (reason = ANY (ARRAY['cart_confirm'::text, 'cart_cancel'::text]))",
+          "name": "ux_inventory_movements_order_reason_variant",
+          "primary": false,
           "unique": true
         }
       ],
@@ -1580,6 +1646,507 @@
         {
           "definition": "CREATE TRIGGER trg_media_assets_before_update_immutable_file BEFORE UPDATE ON zaven.media_assets FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('storage_key', 'mime_type', 'width_px', 'height_px', 'byte_size', 'checksum_sha256')",
           "name": "trg_media_assets_before_update_immutable_file"
+        }
+      ]
+    },
+    "zaven.order_items": {
+      "columns": [
+        {
+          "comment": "Clave primaria interna de la línea.",
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Pedido padre (ON DELETE RESTRICT).",
+          "default": null,
+          "identity": null,
+          "name": "order_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Variante física referenciada (ON DELETE RESTRICT impide borrar variantes con historial comercial).",
+          "default": null,
+          "identity": null,
+          "name": "variant_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Posición correlativa dentro del pedido (1..20).",
+          "default": null,
+          "identity": null,
+          "name": "line_number",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": "Instantánea del SKU oficial al momento del checkout.",
+          "default": null,
+          "identity": null,
+          "name": "sku",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Instantánea del slug público de la prenda al momento del checkout.",
+          "default": null,
+          "identity": null,
+          "name": "product_slug",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Instantánea del nombre comercial de la prenda al momento del checkout.",
+          "default": null,
+          "identity": null,
+          "name": "product_name",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Instantánea del código de color al momento del checkout.",
+          "default": null,
+          "identity": null,
+          "name": "color_code",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Instantánea del nombre legible del color al momento del checkout.",
+          "default": null,
+          "identity": null,
+          "name": "color_name",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Instantánea del código de talla al momento del checkout.",
+          "default": null,
+          "identity": null,
+          "name": "size_code",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Instantánea de la etiqueta de talla al momento del checkout.",
+          "default": null,
+          "identity": null,
+          "name": "size_label",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Cantidad entera solicitada (1..10).",
+          "default": null,
+          "identity": null,
+          "name": "quantity",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": "Precio unitario oficial vigente en COP al momento de registrar el pedido.",
+          "default": null,
+          "identity": null,
+          "name": "unit_price_cop",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Subtotal entero exacto en COP (quantity * unit_price_cop).",
+          "default": null,
+          "identity": null,
+          "name": "subtotal_cop",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Marca temporal UTC de creación de la línea.",
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Instantánea histórica inmutable (append-only) de las líneas comercializadas en cada pedido.",
+      "constraints": [
+        {
+          "definition": "CHECK (((line_number >= 1) AND (line_number <= 20)))",
+          "name": "ck_order_items_line_number_bounds",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((quantity >= 1) AND (quantity <= 10)))",
+          "name": "ck_order_items_quantity_bounds",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((unit_price_cop > 0) AND (subtotal_cop = ((quantity)::bigint * unit_price_cop))))",
+          "name": "ck_order_items_subtotal_exact",
+          "type": "c"
+        },
+        {
+          "definition": "FOREIGN KEY (order_id) REFERENCES zaven.orders(id) ON DELETE RESTRICT",
+          "name": "fk_order_items_order_id",
+          "type": "f"
+        },
+        {
+          "definition": "FOREIGN KEY (variant_id) REFERENCES zaven.product_variants(id) ON DELETE RESTRICT",
+          "name": "fk_order_items_variant_id",
+          "type": "f"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_order_items",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (order_id, line_number)",
+          "name": "uq_order_items_order_id_line_number",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (order_id, variant_id)",
+          "name": "uq_order_items_order_id_variant_id",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE INDEX ix_order_items_variant_id ON zaven.order_items USING btree (variant_id)",
+          "name": "ix_order_items_variant_id",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX pk_order_items ON zaven.order_items USING btree (id)",
+          "name": "pk_order_items",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_order_items_order_id_line_number ON zaven.order_items USING btree (order_id, line_number)",
+          "name": "uq_order_items_order_id_line_number",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_order_items_order_id_variant_id ON zaven.order_items USING btree (order_id, variant_id)",
+          "name": "uq_order_items_order_id_variant_id",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_order_items_before_truncate_prevent_mutation BEFORE TRUNCATE ON zaven.order_items FOR EACH STATEMENT EXECUTE FUNCTION zaven.tg_prevent_mutation()",
+          "name": "trg_order_items_before_truncate_prevent_mutation"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_order_items_before_update_prevent_mutation BEFORE DELETE OR UPDATE ON zaven.order_items FOR EACH ROW EXECUTE FUNCTION zaven.tg_prevent_mutation()",
+          "name": "trg_order_items_before_update_prevent_mutation"
+        }
+      ]
+    },
+    "zaven.orders": {
+      "columns": [
+        {
+          "comment": "Clave primaria interna (nunca expuesta en contratos públicos).",
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Identificador público opaco único (UUID v4) inmutable.",
+          "default": "gen_random_uuid()",
+          "identity": null,
+          "name": "public_id",
+          "not_null": true,
+          "type": "uuid"
+        },
+        {
+          "comment": "Referencia legible no predecible ZVN-XXXXXXXX (12 caracteres sin ambiguos), inmutable.",
+          "default": null,
+          "identity": null,
+          "name": "order_code",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Vínculo opcional reservado para cuentas futuras de comprador sin migración destructiva.",
+          "default": null,
+          "identity": null,
+          "name": "user_public_id",
+          "not_null": false,
+          "type": "uuid"
+        },
+        {
+          "comment": "Estado operativo del pedido: pending | confirmed | paid | fulfilled | cancelled.",
+          "default": "'pending'::text",
+          "identity": null,
+          "name": "status",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Método comercial de pago desacoplado: whatsapp | stripe | mercadopago.",
+          "default": "'whatsapp'::text",
+          "identity": null,
+          "name": "payment_method",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Estado del cobro: pending | paid | failed.",
+          "default": "'pending'::text",
+          "identity": null,
+          "name": "payment_status",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Identificador externo opcional de transacción para pasarelas futuras (1..255 caracteres).",
+          "default": null,
+          "identity": null,
+          "name": "payment_intent_id",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": "Marca temporal de acreditación efectiva del pago (obligatoria cuando payment_status = paid).",
+          "default": null,
+          "identity": null,
+          "name": "paid_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Monto total entero exacto en pesos colombianos (COP), igual a la suma de subtotales.",
+          "default": null,
+          "identity": null,
+          "name": "total_cop",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Cantidad de líneas distintas en el pedido (1..20).",
+          "default": null,
+          "identity": null,
+          "name": "item_count",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": "Notas operativas internas en texto plano (<= 1000 caracteres), enmascaradas en auditoría y anonimizables.",
+          "default": null,
+          "identity": null,
+          "name": "notes",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": "Marca temporal de supresión/anonimización irreversible de notas bajo Ley 1581 de 2012.",
+          "default": null,
+          "identity": null,
+          "name": "notes_redacted_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Clave de deduplicación de intento de checkout público (16..128 caracteres).",
+          "default": null,
+          "identity": null,
+          "name": "checkout_idempotency_key",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": "Contador monótono (>= 1) para control de concurrencia optimista e idempotencia.",
+          "default": "1",
+          "identity": null,
+          "name": "version",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": "Marca temporal UTC de registro inicial del pedido.",
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Marca temporal UTC de última actualización del pedido.",
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Pedidos comerciales originados en el checkout público de WhatsApp y gestionados desde el backoffice.",
+      "constraints": [
+        {
+          "definition": "CHECK (((checkout_idempotency_key IS NULL) OR (checkout_idempotency_key ~ '^[A-Za-z0-9_-]{16,128}$'::text)))",
+          "name": "ck_orders_idempotency_key_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((item_count >= 1) AND (item_count <= 20)))",
+          "name": "ck_orders_item_count_bounds",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((notes IS NULL) OR (char_length(notes) <= 1000)))",
+          "name": "ck_orders_notes_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((order_code ~ '^ZVN-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$'::text))",
+          "name": "ck_orders_order_code_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((status <> 'paid'::text) OR ((payment_status = 'paid'::text) AND (paid_at IS NOT NULL))))",
+          "name": "ck_orders_paid_status_consistency",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((payment_intent_id IS NULL) OR ((char_length(btrim(payment_intent_id)) >= 1) AND (char_length(btrim(payment_intent_id)) <= 255))))",
+          "name": "ck_orders_payment_intent_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((payment_method = ANY (ARRAY['whatsapp'::text, 'stripe'::text, 'mercadopago'::text])))",
+          "name": "ck_orders_payment_method_valid",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((payment_status <> 'paid'::text) OR (paid_at IS NOT NULL)))",
+          "name": "ck_orders_payment_paid_requires_paid_at",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((payment_status = ANY (ARRAY['pending'::text, 'paid'::text, 'failed'::text])))",
+          "name": "ck_orders_payment_status_valid",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'confirmed'::text, 'paid'::text, 'fulfilled'::text, 'cancelled'::text])))",
+          "name": "ck_orders_status_valid",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((total_cop > 0))",
+          "name": "ck_orders_total_cop_positive",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((version >= 1))",
+          "name": "ck_orders_version_positive",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_orders",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (order_code)",
+          "name": "uq_orders_order_code",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (public_id)",
+          "name": "uq_orders_public_id",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE INDEX ix_orders_created_at_desc ON zaven.orders USING btree (created_at DESC, id DESC)",
+          "name": "ix_orders_created_at_desc",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE INDEX ix_orders_status_created_at_desc ON zaven.orders USING btree (status, created_at DESC, id DESC)",
+          "name": "ix_orders_status_created_at_desc",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX pk_orders ON zaven.orders USING btree (id)",
+          "name": "pk_orders",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_orders_order_code ON zaven.orders USING btree (order_code)",
+          "name": "uq_orders_order_code",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_orders_public_id ON zaven.orders USING btree (public_id)",
+          "name": "uq_orders_public_id",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX ux_orders_checkout_idempotency_key ON zaven.orders USING btree (checkout_idempotency_key) WHERE (checkout_idempotency_key IS NOT NULL)",
+          "name": "ux_orders_checkout_idempotency_key",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_orders_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.orders FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id', 'notes')",
+          "name": "trg_orders_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_orders_before_update_immutable_identity BEFORE UPDATE ON zaven.orders FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('public_id', 'order_code', 'total_cop', 'item_count', 'checkout_idempotency_key', 'created_at')",
+          "name": "trg_orders_before_update_immutable_identity"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_orders_before_update_set_updated_at BEFORE UPDATE ON zaven.orders FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_orders_before_update_set_updated_at"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_orders_before_update_state_machine BEFORE UPDATE ON zaven.orders FOR EACH ROW EXECUTE FUNCTION zaven.tg_orders_enforce_state_machine()",
+          "name": "trg_orders_before_update_state_machine"
         }
       ]
     },
@@ -3403,7 +3970,7 @@
         }
       ],
       "comment": "Invariantes que los CHECK no pueden garantizar de forma continua. Debe estar vacía; se consulta en la auditoría periódica.",
-      "definition": " SELECT 'published_product_violates_rules'::text AS issue_type, (p.id)::text AS subject_id, array_to_string(i.issues, ', '::text) AS detail FROM (zaven.products p CROSS JOIN LATERAL ( SELECT zaven.product_publication_issues(p.*) AS issues) i) WHERE ((p.status = 'published'::text) AND (cardinality(i.issues) > 0)) UNION ALL SELECT 'inventory_ledger_mismatch'::text AS issue_type, (l.variant_id)::text AS subject_id, format('on_hand=%s ledger_sum=%s'::text, l.on_hand, COALESCE(m.total, (0)::bigint)) AS detail FROM (zaven.inventory_levels l LEFT JOIN ( SELECT inventory_movements.variant_id, sum(inventory_movements.quantity_delta) AS total FROM zaven.inventory_movements GROUP BY inventory_movements.variant_id) m ON ((m.variant_id = l.variant_id))) WHERE (l.on_hand <> COALESCE(m.total, (0)::bigint)) UNION ALL SELECT 'variant_without_inventory_level'::text AS issue_type, (v.id)::text AS subject_id, v.sku AS detail FROM (zaven.product_variants v LEFT JOIN zaven.inventory_levels l ON ((l.variant_id = v.id))) WHERE (l.variant_id IS NULL);",
+      "definition": " SELECT 'published_product_violates_rules'::text AS issue_type, (p.id)::text AS subject_id, array_to_string(i.issues, ', '::text) AS detail FROM (zaven.products p CROSS JOIN LATERAL ( SELECT zaven.product_publication_issues(p.*) AS issues) i) WHERE ((p.status = 'published'::text) AND (cardinality(i.issues) > 0)) UNION ALL SELECT 'inventory_ledger_mismatch'::text AS issue_type, (l.variant_id)::text AS subject_id, format('on_hand=%s ledger_sum=%s'::text, l.on_hand, COALESCE(m.total, (0)::bigint)) AS detail FROM (zaven.inventory_levels l LEFT JOIN ( SELECT inventory_movements.variant_id, sum(inventory_movements.quantity_delta) AS total FROM zaven.inventory_movements GROUP BY inventory_movements.variant_id) m ON ((m.variant_id = l.variant_id))) WHERE (l.on_hand <> COALESCE(m.total, (0)::bigint)) UNION ALL SELECT 'variant_without_inventory_level'::text AS issue_type, (v.id)::text AS subject_id, v.sku AS detail FROM (zaven.product_variants v LEFT JOIN zaven.inventory_levels l ON ((l.variant_id = v.id))) WHERE (l.variant_id IS NULL) UNION ALL SELECT 'order_total_mismatch'::text AS issue_type, o.order_code AS subject_id, format('total_cop=%s items_sum=%s item_count=%s rows=%s'::text, o.total_cop, COALESCE(agg.sum_subtotals, (0)::bigint), o.item_count, COALESCE(agg.row_count, (0)::bigint)) AS detail FROM (zaven.orders o LEFT JOIN ( SELECT order_items.order_id, (sum(order_items.subtotal_cop))::bigint AS sum_subtotals, count(*) AS row_count FROM zaven.order_items GROUP BY order_items.order_id) agg ON ((agg.order_id = o.id))) WHERE ((o.total_cop <> COALESCE(agg.sum_subtotals, (0)::bigint)) OR (o.item_count <> COALESCE(agg.row_count, (0)::bigint))) UNION ALL SELECT 'confirmed_order_missing_movements'::text AS issue_type, o.order_code AS subject_id, format('sku=%s expected_delta=%s actual_delta=%s'::text, oi.sku, (- oi.quantity), COALESCE(mv.delta_sum, (0)::bigint)) AS detail FROM ((zaven.orders o JOIN zaven.order_items oi ON ((oi.order_id = o.id))) LEFT JOIN ( SELECT inventory_movements.variant_id, inventory_movements.reference, sum(inventory_movements.quantity_delta) AS delta_sum FROM zaven.inventory_movements WHERE (inventory_movements.reason = 'cart_confirm'::text) GROUP BY inventory_movements.variant_id, inventory_movements.reference) mv ON (((mv.variant_id = oi.variant_id) AND (mv.reference = o.order_code)))) WHERE ((o.status = ANY (ARRAY['confirmed'::text, 'paid'::text, 'fulfilled'::text])) AND (COALESCE(mv.delta_sum, (0)::bigint) <> (- oi.quantity))) UNION ALL SELECT 'cancelled_confirmed_order_unbalanced'::text AS issue_type, o.order_code AS subject_id, format('net_order_delta=%s'::text, mv.net_delta) AS detail FROM (zaven.orders o JOIN ( SELECT inventory_movements.reference, count(*) FILTER (WHERE (inventory_movements.reason = 'cart_confirm'::text)) AS confirm_rows, sum(inventory_movements.quantity_delta) AS net_delta FROM zaven.inventory_movements WHERE ((inventory_movements.reason = ANY (ARRAY['cart_confirm'::text, 'cart_cancel'::text])) AND (inventory_movements.reference IS NOT NULL)) GROUP BY inventory_movements.reference) mv ON ((mv.reference = o.order_code))) WHERE ((o.status = 'cancelled'::text) AND (mv.confirm_rows > 0) AND (mv.net_delta <> 0));",
       "privileges": [
         {
           "grantee": "zaven_admin",

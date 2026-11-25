@@ -1,0 +1,552 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Admin Orders & Inventory Sync API
+  version: 1.0.0
+  description: >
+    Contratos administrativos (/admin/v1/orders) protegidos por require_admin (sesión OIDC
+    zaven_admin_session) y ejecutados bajo db.admin(actor.audit_name) con Cache-Control: no-store.
+
+security:
+  - adminSessionCookie: []
+
+paths:
+  /admin/v1/orders:
+    get:
+      summary: Lista paginada de pedidos ordenada por fecha descendente con filtro y búsqueda
+      operationId: listAdminOrders
+      tags:
+        - Admin · Pedidos
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+        - name: q
+          in: query
+          required: false
+          description: Búsqueda exacta o parcial insensible a mayúsculas por order_code (ZVN-XXXXXXXX)
+          schema:
+            type: string
+            maxLength: 40
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Página de órdenes y conteo total
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderPageOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/v1/orders/{order_code}:
+    parameters:
+      - $ref: '#/components/parameters/OrderCodeParam'
+    get:
+      summary: Obtiene el detalle íntegro de un pedido, sus movimientos de inventario y su auditoría
+      operationId: getAdminOrderDetail
+      tags:
+        - Admin · Pedidos
+      responses:
+        '200':
+          description: Detalle completo del pedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetailOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/orders/{order_code}/confirm:
+    parameters:
+      - $ref: '#/components/parameters/OrderCodeParam'
+    patch:
+      summary: Confirma atómicamente un pedido pendiente descontando inventario vía libro mayor
+      operationId: confirmAdminOrder
+      tags:
+        - Admin · Pedidos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderConfirmIn'
+      responses:
+        '200':
+          description: Pedido confirmado (o reintento idempotente exitoso sin doble descuento)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetailOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Stock insuficiente (lista completa de déficits), conflicto de versión o estado incompatible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderConflictOut'
+
+  /admin/v1/orders/{order_code}/status:
+    parameters:
+      - $ref: '#/components/parameters/OrderCodeParam'
+    patch:
+      summary: Ejecuta transiciones controladas hacia paid, fulfilled o cancelled (con reintegro condicional)
+      operationId: transitionAdminOrderStatus
+      tags:
+        - Admin · Pedidos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderTransitionIn'
+      responses:
+        '200':
+          description: Estado actualizado de forma atómica (o reintento idempotente exitoso)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetailOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Transición inválida, inconsistencia de pago o conflicto de concurrencia
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderConflictOut'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /admin/v1/orders/{order_code}/notes:
+    parameters:
+      - $ref: '#/components/parameters/OrderCodeParam'
+    patch:
+      summary: Actualiza de forma auditada las notas operativas del pedido (incluso en estados finales)
+      operationId: updateAdminOrderNotes
+      tags:
+        - Admin · Pedidos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderNotesPatchIn'
+      responses:
+        '200':
+          description: Notas operativas actualizadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetailOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Conflicto de versión optimista
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderConflictOut'
+
+  /admin/v1/orders/{order_code}/redact-notes:
+    parameters:
+      - $ref: '#/components/parameters/OrderCodeParam'
+    post:
+      summary: Suprime irreversiblemente datos personales de las notas del pedido (Ley 1581 Habeas Data)
+      operationId: redactAdminOrderNotes
+      tags:
+        - Admin · Pedidos
+      responses:
+        '200':
+          description: Notas operativas redactadas/anonimizadas preservando totales e inventario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderRedactNotesOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    adminSessionCookie:
+      type: apiKey
+      in: cookie
+      name: zaven_admin_session
+
+  parameters:
+    OrderCodeParam:
+      name: order_code
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^ZVN-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$'
+
+  schemas:
+    OrderStatus:
+      type: string
+      enum: [pending, confirmed, paid, fulfilled, cancelled]
+
+    PaymentMethod:
+      type: string
+      enum: [whatsapp, stripe, mercadopago]
+
+    PaymentStatus:
+      type: string
+      enum: [pending, paid, failed]
+
+    AdminOrderSummaryOut:
+      type: object
+      additionalProperties: false
+      required:
+        - public_id
+        - order_code
+        - status
+        - payment_method
+        - payment_status
+        - paid_at
+        - total_cop
+        - item_count
+        - has_notes
+        - notes_redacted_at
+        - version
+        - created_at
+        - updated_at
+      properties:
+        public_id:
+          type: string
+          format: uuid
+        order_code:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethod'
+        payment_status:
+          $ref: '#/components/schemas/PaymentStatus'
+        paid_at:
+          type: [string, 'null']
+          format: date-time
+        total_cop:
+          type: integer
+        item_count:
+          type: integer
+        has_notes:
+          type: boolean
+        notes_redacted_at:
+          type: [string, 'null']
+          format: date-time
+        version:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AdminOrderPageOut:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - total
+        - limit
+        - offset
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminOrderSummaryOut'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+        offset:
+          type: integer
+
+    AdminOrderItemOut:
+      type: object
+      additionalProperties: false
+      required:
+        - line_number
+        - variant_id
+        - sku
+        - product_slug
+        - product_name
+        - color_code
+        - color_name
+        - size_code
+        - size_label
+        - quantity
+        - unit_price_cop
+        - subtotal_cop
+      properties:
+        line_number:
+          type: integer
+        variant_id:
+          type: integer
+        sku:
+          type: string
+        product_slug:
+          type: string
+        product_name:
+          type: string
+        color_code:
+          type: string
+        color_name:
+          type: string
+        size_code:
+          type: string
+        size_label:
+          type: string
+        quantity:
+          type: integer
+        unit_price_cop:
+          type: integer
+        subtotal_cop:
+          type: integer
+
+    AdminOrderMovementOut:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - sku
+        - quantity_delta
+        - reason
+        - reference
+        - created_at
+        - created_by
+      properties:
+        id:
+          type: integer
+        sku:
+          type: string
+        quantity_delta:
+          type: integer
+        reason:
+          type: string
+          enum: [cart_confirm, cart_cancel]
+        reference:
+          type: string
+        note:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+
+    AdminOrderAuditEntryOut:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - changed_at
+        - actor
+        - action
+      properties:
+        id:
+          type: integer
+        changed_at:
+          type: string
+          format: date-time
+        actor:
+          type: string
+        action:
+          type: string
+          enum: [INSERT, UPDATE]
+        changed_columns:
+          type: [array, 'null']
+          items:
+            type: string
+        old_values:
+          type: [object, 'null']
+        new_values:
+          type: [object, 'null']
+
+    AdminOrderDetailOut:
+      allOf:
+        - $ref: '#/components/schemas/AdminOrderSummaryOut'
+        - type: object
+          required:
+            - items
+            - movements
+            - audit_trail
+          properties:
+            payment_intent_id:
+              type: [string, 'null']
+            notes:
+              type: [string, 'null']
+              maxLength: 1000
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminOrderItemOut'
+            movements:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminOrderMovementOut'
+            audit_trail:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminOrderAuditEntryOut'
+
+    OrderConfirmIn:
+      type: object
+      additionalProperties: false
+      required:
+        - expected_version
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        notes:
+          type: [string, 'null']
+          maxLength: 1000
+
+    OrderTransitionIn:
+      type: object
+      additionalProperties: false
+      required:
+        - target_status
+        - expected_version
+      properties:
+        target_status:
+          type: string
+          enum: [paid, fulfilled, cancelled]
+        expected_version:
+          type: integer
+          minimum: 1
+        payment_status:
+          $ref: '#/components/schemas/PaymentStatus'
+        payment_intent_id:
+          type: [string, 'null']
+          maxLength: 255
+        notes:
+          type: [string, 'null']
+          maxLength: 1000
+
+    OrderNotesPatchIn:
+      type: object
+      additionalProperties: false
+      required:
+        - expected_version
+        - notes
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        notes:
+          type: [string, 'null']
+          maxLength: 1000
+
+    StockDeficitItem:
+      type: object
+      additionalProperties: false
+      required:
+        - sku
+        - product_name
+        - color_name
+        - size_label
+        - requested_qty
+        - available_qty
+      properties:
+        sku:
+          type: string
+        product_name:
+          type: string
+        color_name:
+          type: string
+        size_label:
+          type: string
+        requested_qty:
+          type: integer
+        available_qty:
+          type: integer
+
+    AdminOrderConflictOut:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              enum:
+                - insufficient_stock
+                - version_conflict
+                - invalid_order_transition
+                - payment_status_mismatch
+            message:
+              type: string
+            details:
+              type: object
+              properties:
+                current_status:
+                  $ref: '#/components/schemas/OrderStatus'
+                current_version:
+                  type: integer
+                deficits:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/StockDeficitItem'
+        request_id:
+          type: [string, 'null']
+
+    OrderRedactNotesOut:
+      type: object
+      additionalProperties: false
+      required:
+        - order_code
+        - redacted
+        - notes_redacted_at
+      properties:
+        order_code:
+          type: string
+        redacted:
+          type: boolean
+        notes_redacted_at:
+          type: string
+          format: date-time
+
+  responses:
+    Unauthorized:
+      description: Sesión administrativa ausente, expirada o revocada
+    NotFound:
+      description: Pedido no encontrado
+    ValidationError:
+      description: Error de validación de esquema de entrada

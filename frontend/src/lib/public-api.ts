@@ -19,6 +19,34 @@ import type {
   PublicStorefrontPageOut,
   PublicStorefrontPagesOut,
 } from '../types/pages';
+import type {
+  CartLineIn,
+  CartValidateOut,
+  WhatsAppCheckoutIn,
+  WhatsAppCheckoutOut,
+} from '../types/orders';
+
+export class PublicCheckoutApiError extends Error {
+  public readonly status: number;
+  public readonly code: string;
+  public readonly cartState?: CartValidateOut;
+  public readonly retryAfterSeconds?: number;
+
+  constructor(params: {
+    status: number;
+    code: string;
+    message: string;
+    cartState?: CartValidateOut;
+    retryAfterSeconds?: number;
+  }) {
+    super(params.message);
+    this.name = 'PublicCheckoutApiError';
+    this.status = params.status;
+    this.code = params.code;
+    this.cartState = params.cartState;
+    this.retryAfterSeconds = params.retryAfterSeconds;
+  }
+}
 
 function getApiBaseUrl(): string {
   // En compilación de Astro (Node/SSG/Vite) o variables de entorno
@@ -153,6 +181,62 @@ class PublicApiClient {
     pageKey: K
   ): Promise<PublicStorefrontPageOut<K>> {
     return this.request<PublicStorefrontPageOut<K>>(`/pages/${encodeURIComponent(pageKey)}`);
+  }
+
+  /**
+   * Valida disponibilidad booleana y precios oficiales vigentes del carrito sin crear orden (/v1/cart/validate).
+   */
+  public async validateCart(items: readonly CartLineIn[]): Promise<CartValidateOut> {
+    return this.request<CartValidateOut>('/cart/validate', {
+      method: 'POST',
+      cache: 'no-store',
+      body: JSON.stringify({ items }),
+    });
+  }
+
+  /**
+   * Registra un pedido pendiente con precios autoritativos de servidor y retorna el enlace oficial de WhatsApp (/v1/checkout/whatsapp).
+   */
+  public async createWhatsAppCheckout(payload: WhatsAppCheckoutIn): Promise<WhatsAppCheckoutOut> {
+    const url = `${this.baseUrl}/checkout/whatsapp`;
+    const response = await fetch(url, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      if (response.status === 429 || data?.error === 'rate_limited') {
+        const retryHeader = response.headers.get('Retry-After');
+        const retryAfter =
+          typeof data?.retry_after === 'number'
+            ? data.retry_after
+            : retryHeader
+              ? Number.parseInt(retryHeader, 10) || 60
+              : 60;
+        throw new PublicCheckoutApiError({
+          status: 429,
+          code: 'rate_limited',
+          message: 'Demasiados intentos seguidos. Intenta nuevamente en unos segundos.',
+          retryAfterSeconds: retryAfter,
+        });
+      }
+
+      const errObj = typeof data?.error === 'object' && data.error !== null ? data.error : null;
+      throw new PublicCheckoutApiError({
+        status: response.status,
+        code: errObj?.code || 'checkout_error',
+        message: errObj?.message || data?.message || `Error HTTP ${response.status}`,
+        cartState: errObj?.cart_state,
+      });
+    }
+
+    return response.json();
   }
 }
 

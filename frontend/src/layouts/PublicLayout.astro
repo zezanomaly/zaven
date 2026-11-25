@@ -1,6 +1,7 @@
 ---
 import Header from '../components/public/Header.astro';
 import Footer from '../components/public/Footer.astro';
+import CartDrawer from '../components/public/CartDrawer.astro';
 import { getFullUrl, resolveTwitterCardType } from '../lib/seo';
 import type { BrandingSectionPayload } from '../types/storefront';
 import '../styles/global.css';
@@ -157,6 +158,7 @@ const twitterCard = resolveTwitterCardType(pathname);
     </main>
 
     <Footer branding={branding} />
+    <CartDrawer />
 
     <!-- Inicialización de Control de Tema, Sincronización Multi-Pestaña e Hidratación de Branding CMS -->
     <script>

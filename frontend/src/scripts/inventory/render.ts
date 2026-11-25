@@ -12,6 +12,8 @@ export function formatReason(reason: MovementReason): string {
     case 'restock': return 'Reabastecimiento Taller';
     case 'adjustment': return 'Ajuste Físico';
     case 'write_off': return 'Baja / Merma';
+    case 'cart_confirm': return 'Confirmación Pedido';
+    case 'cart_cancel': return 'Reintegro Cancelación';
     default: return reason;
   }
 }
