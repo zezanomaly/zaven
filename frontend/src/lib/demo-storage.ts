@@ -300,6 +300,9 @@ export class DemoStorage {
       throw err;
     }
 
+    const coverUrl =
+      input.cover_media_id != null ? this.resolveDemoUploadedUrl(input.cover_media_id) : null;
+
     const newCol: Collection = {
       id: Date.now(),
       slug: input.slug,
@@ -307,6 +310,9 @@ export class DemoStorage {
       description: input.description || null,
       status: input.status,
       launch_at: input.launch_at || null,
+      cover_media_id: input.cover_media_id ?? null,
+      cover_mobile_media_id: input.cover_mobile_media_id ?? null,
+      cover_image_url: coverUrl,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -324,9 +330,20 @@ export class DemoStorage {
     }
 
     const current = collections[idx];
+    const nextCoverMediaId =
+      updates.cover_media_id !== undefined ? updates.cover_media_id : (current.cover_media_id ?? null);
+    const nextCoverImageUrl =
+      updates.cover_image_url !== undefined
+        ? updates.cover_image_url
+        : updates.cover_media_id !== undefined
+          ? (nextCoverMediaId != null ? this.resolveDemoUploadedUrl(nextCoverMediaId) : null)
+          : (current.cover_image_url ?? null);
+
     const updated: Collection = {
       ...current,
       ...updates,
+      cover_media_id: nextCoverMediaId,
+      cover_image_url: nextCoverImageUrl,
       updated_at: new Date().toISOString()
     };
 
@@ -337,6 +354,11 @@ export class DemoStorage {
     this.setItem(KEYS.COLLECTIONS, collections.map((c, i) => i === idx ? updated : c));
     this.recordAudit('collections', String(updated.id), 'UPDATE', current as unknown as Record<string, unknown>, updated as unknown as Record<string, unknown>);
     return updated;
+  }
+
+  private static resolveDemoUploadedUrl(mediaAssetId: number): string | null {
+    const uploads = this.getItem<Record<string, string>>('zaven_demo_uploaded_assets', {});
+    return uploads[String(mediaAssetId)] || '/assets/prototipo_zaven.jpeg';
   }
 
   // --- Productos ---
@@ -840,6 +862,10 @@ export class DemoStorage {
         // Fallback para entornos sin soporte de Blob nativo
       }
     }
+
+    const uploads = this.getItem<Record<string, string>>('zaven_demo_uploaded_assets', {});
+    uploads[String(assetId)] = previewUrl;
+    this.setItem('zaven_demo_uploaded_assets', uploads);
 
     return {
       id: assetId,

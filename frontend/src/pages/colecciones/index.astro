@@ -153,25 +153,28 @@ const upcomingCollections = collections.filter((c) => c.launch_phase === 'upcomi
     </section>
 
     <!-- Sección de Próximos Lanzamientos (FR-007, FR-008) -->
-    {upcomingCollections.length > 0 && (
-      <section class="upcoming-section" aria-labelledby="upcoming-heading">
-        <div class="upcoming-section-header">
-          <span class="upcoming-tag">En Producción</span>
-          <h2 id="upcoming-heading" class="upcoming-section-title">
-            Próximos Lanzamientos y Drops
-          </h2>
-          <p class="upcoming-section-subtitle">
-            Regístrate voluntariamente en cada colección para recibir acceso prioritario antes del lanzamiento oficial.
-          </p>
-        </div>
+    <section
+      id="upcoming-section"
+      class="upcoming-section"
+      aria-labelledby="upcoming-heading"
+      hidden={upcomingCollections.length === 0}
+    >
+      <div class="upcoming-section-header">
+        <span class="upcoming-tag">En Producción</span>
+        <h2 id="upcoming-heading" class="upcoming-section-title">
+          Próximos Lanzamientos y Drops
+        </h2>
+        <p class="upcoming-section-subtitle">
+          Regístrate voluntariamente en cada colección para recibir acceso prioritario antes del lanzamiento oficial.
+        </p>
+      </div>
 
-        <div class="upcoming-cards-stack">
-          {upcomingCollections.map((col) => (
-            <UpcomingCollectionCard collection={col} />
-          ))}
-        </div>
-      </section>
-    )}
+      <div id="upcoming-cards-stack" class="upcoming-cards-stack">
+        {upcomingCollections.map((col) => (
+          <UpcomingCollectionCard collection={col} />
+        ))}
+      </div>
+    </section>
   </div>
 </PublicLayout>
 
@@ -264,6 +267,10 @@ const upcomingCollections = collections.filter((c) => c.launch_phase === 'upcomi
     margin-top: 6rem;
     padding-top: 4rem;
     border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .upcoming-section[hidden] {
+    display: none !important;
   }
 
   .upcoming-section-header {

@@ -423,6 +423,38 @@ COLLECTION_CANONICAL_COLUMNS = frozenset({
     "cover_media_id", "cover_mobile_media_id",
 })
 
+COLLECTION_SELECT = """
+SELECT c.id, c.slug, c.name, c.description, c.status, c.launch_at,
+       c.cover_media_id, c.cover_mobile_media_id,
+       COALESCE(cm.storage_key, pm_fallback.storage_key) AS cover_storage_key,
+       c.created_at, c.updated_at
+  FROM zaven.collections c
+  LEFT JOIN zaven.media_assets cm ON cm.id = c.cover_media_id
+  LEFT JOIN LATERAL (
+    SELECT ma.storage_key
+      FROM zaven.products p
+      JOIN zaven.product_media pm ON pm.product_id = p.id
+      JOIN zaven.media_assets ma ON ma.id = pm.media_asset_id
+     WHERE p.collection_id = c.id
+       AND p.status = 'published'
+     ORDER BY p.sort_order ASC,
+              p.id ASC,
+              CASE WHEN pm.role = 'cover' THEN 0 ELSE 1 END,
+              pm.color_id NULLS FIRST,
+              pm.position ASC,
+              pm.id ASC
+     LIMIT 1
+  ) pm_fallback ON c.cover_media_id IS NULL
+"""
+
+
+def _format_collection_row(row: dict[str, Any]) -> dict[str, Any]:
+    """Proyecta cover_image_url desde cover_storage_key y descarta la clave cruda antes de validar AdminCollectionOut."""
+    out = dict(row)
+    cover_storage_key = out.pop("cover_storage_key", None)
+    out["cover_image_url"] = resolve_media_public_url(cover_storage_key)
+    return out
+
 
 def _clean_collection_data(data: dict[str, Any]) -> dict[str, Any]:
     cleaned = dict(data)
@@ -434,12 +466,20 @@ def _clean_collection_data(data: dict[str, Any]) -> dict[str, Any]:
 
 
 async def list_collections(conn: Any) -> list[dict[str, Any]]:
-    return await fetch_all(conn, "SELECT * FROM zaven.collections ORDER BY launch_at DESC NULLS FIRST, name")
+    rows = await fetch_all(conn, COLLECTION_SELECT + " ORDER BY c.launch_at DESC NULLS FIRST, c.name")
+    return [_format_collection_row(r) for r in rows]
+
+
+async def get_collection(conn: Any, slug: str) -> dict[str, Any] | None:
+    row = await fetch_one(conn, COLLECTION_SELECT + " WHERE c.slug = %s", [slug])
+    return _format_collection_row(row) if row else None
 
 
 async def create_collection(conn: Any, data: dict[str, Any]) -> dict[str, Any]:
     sanitized = _clean_collection_data(data)
-    return await insert_row(conn, "collections", sanitized)
+    row = await insert_row(conn, "collections", sanitized)
+    hydrated = await get_collection(conn, row["slug"])
+    return hydrated if hydrated is not None else _format_collection_row(row)
 
 
 async def patch_collection(conn: Any, slug: str, data: dict[str, Any]) -> dict[str, Any]:
@@ -447,7 +487,8 @@ async def patch_collection(conn: Any, slug: str, data: dict[str, Any]) -> dict[s
     row = await update_row(conn, "collections", "slug", slug, sanitized)
     if not row:
         raise not_found("Colección")
-    return row
+    hydrated = await get_collection(conn, row["slug"])
+    return hydrated if hydrated is not None else _format_collection_row(row)
 
 
 # ------------------------------------------------------------------ guías de tallas

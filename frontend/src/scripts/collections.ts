@@ -19,10 +19,12 @@ export {
   openCreateModal,
   openEditModal,
   renderCollectionRow,
+  renderCollectionThumbnail,
   renderTable,
   setCurrentCollections,
   setTableController,
   shouldShowUpcomingWarning,
+  syncCollectionCoverPreview,
 } from './collections/index';
 
 initViewLifecycle({

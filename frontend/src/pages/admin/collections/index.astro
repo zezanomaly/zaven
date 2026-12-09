@@ -155,6 +155,44 @@ import Toast from '../../../components/Toast.astro';
           ></textarea>
         </div>
 
+        <div class="form-group">
+          <label for="collection-cover-file" class="form-label">Portada de la Colección (Teaser / Drop)</label>
+          <input type="hidden" id="collection-cover-media-id" name="cover_media_id" />
+
+          <div id="collection-cover-preview-wrap" class="cover-preview-wrap hidden">
+            <img
+              id="collection-cover-preview"
+              src=""
+              alt="Vista previa de la portada de colección"
+              class="cover-preview-img"
+            />
+            <div class="cover-preview-meta">
+              <span id="collection-cover-status" class="field-hint">Portada configurada.</span>
+              <AdminButton type="button" id="btn-clear-collection-cover" variant="secondary" size="sm">
+                Quitar portada
+              </AdminButton>
+            </div>
+          </div>
+
+          <input
+            type="file"
+            id="collection-cover-file"
+            accept="image/webp,image/avif,image/jpeg,image/png"
+            class="form-input"
+          />
+          <input
+            type="text"
+            id="collection-cover-alt"
+            maxlength="300"
+            class="form-input"
+            placeholder="Descripción accesible de la portada (opcional)"
+            aria-label="Texto alternativo para la portada de colección"
+          />
+          <span class="field-hint">
+            Formatos permitidos: WebP, AVIF, JPEG o PNG (máx. 10 MB). Si no se sube portada dedicada, el storefront usará automáticamente la portada de la primera pieza publicada de la colección.
+          </span>
+        </div>
+
         <div id="modal-form-error" class="form-error-msg hidden" role="alert"></div>
 
         <div class="modal-form-actions">
@@ -239,6 +277,65 @@ import Toast from '../../../components/Toast.astro';
     margin-top: var(--space-4);
     border-top: 1px solid var(--color-border-divider);
     padding-top: var(--space-4);
+  }
+
+  .cover-preview-wrap {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3);
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+  }
+
+  .cover-preview-wrap.hidden {
+    display: none;
+  }
+
+  .cover-preview-img {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--color-border-subtle);
+    flex-shrink: 0;
+  }
+
+  .cover-preview-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  :global(.collection-title-cell) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  :global(.collection-thumb-img) {
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--color-border-subtle);
+    flex-shrink: 0;
+    display: block;
+  }
+
+  :global(.collection-thumb-placeholder) {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
   }
 
   .skeleton-box {

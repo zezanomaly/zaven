@@ -119,5 +119,35 @@ describe('collections lifecycle helpers & modal contract', () => {
     expect(source).toContain('<AdminAlert');
     expect(source).toContain('id="upcoming-warning"');
     expect(source).not.toContain('id="upcoming-warning" class="banner banner-warning');
+
+    // Controles de portada en el modal de colecciones
+    expect(source).toContain('id="collection-cover-file"');
+    expect(source).toContain('id="collection-cover-media-id"');
+    expect(source).toContain('id="collection-cover-preview"');
+    expect(source).toContain('id="btn-clear-collection-cover"');
+  });
+
+  it('renderCollectionRow renderiza miniatura cuando existe cover_image_url y placeholder seguro cuando falta', () => {
+    const withCover: Collection = {
+      id: 10,
+      title: 'Anomaly Graphics',
+      slug: 'ilustracion-ornamental',
+      status: 'published',
+      description: 'Teaser',
+      launch_at: '2026-12-10T01:20:00Z',
+      cover_media_id: 5,
+      cover_image_url: 'https://res.cloudinary.com/demo/image/upload/anomaly.webp',
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-01T00:00:00Z',
+    };
+
+    const htmlWithCover = renderCollectionRow(withCover);
+    expect(htmlWithCover).toContain('collection-thumb-img');
+    expect(htmlWithCover).toContain('https://res.cloudinary.com/demo/image/upload/anomaly.webp');
+
+    const withoutCover: Collection = { ...withCover, id: 11, cover_media_id: null, cover_image_url: null };
+    const htmlWithoutCover = renderCollectionRow(withoutCover);
+    expect(htmlWithoutCover).toContain('collection-thumb-placeholder');
+    expect(htmlWithoutCover).not.toContain('collection-thumb-img');
   });
 });

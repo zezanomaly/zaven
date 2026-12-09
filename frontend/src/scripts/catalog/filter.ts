@@ -6,6 +6,7 @@
 import { publicApi } from '../../lib/public-api';
 import { escapeHtml } from '../../lib/html';
 import { formatCOP } from '../../lib/format';
+import { syncUpcomingSection } from './upcoming';
 import type { CollectionOut, ProductCardOut, FitTypeCode } from '../../types/storefront';
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -482,14 +483,17 @@ export async function initCatalogFilters(): Promise<void> {
   // Sincronizar dinámicamente colecciones desde PostgreSQL (/v1/collections) y aplicar filtro real
   try {
     const remoteCollections = await publicApi.getCollections();
-    if (remoteCollections && remoteCollections.length > 0) {
-      const currentSelected = collectionSelect.value.trim();
-      const { liveSlugs } = syncCollectionSelectOptions(
-        collectionSelect,
-        remoteCollections,
-        currentSelected
-      );
-      knownLiveSlugs = liveSlugs;
+    if (Array.isArray(remoteCollections)) {
+      syncUpcomingSection(remoteCollections);
+      if (remoteCollections.length > 0) {
+        const currentSelected = collectionSelect.value.trim();
+        const { liveSlugs } = syncCollectionSelectOptions(
+          collectionSelect,
+          remoteCollections,
+          currentSelected
+        );
+        knownLiveSlugs = liveSlugs;
+      }
     }
   } catch {
     // Conservar colecciones renderizadas en servidor si falla la red

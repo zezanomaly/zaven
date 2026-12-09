@@ -39,6 +39,17 @@
       "AdminCollectionOut": {
         "additionalProperties": false,
         "properties": {
+          "cover_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Image Url"
+          },
           "cover_media_id": {
             "anyOf": [
               {

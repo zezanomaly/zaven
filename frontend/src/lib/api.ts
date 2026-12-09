@@ -202,14 +202,25 @@ class ApiClient {
     if (SessionManager.isDemoActive()) {
       return DemoStorage.createCollection(input);
     }
-    const payload = {
-      ...input,
-      name: (input as any).name || input.title,
+    const payload: Record<string, unknown> = {
+      slug: input.slug,
+      name: (input as { name?: string }).name || input.title,
+      status: input.status,
     };
-    return this.request<Collection>('/collections', {
+    if (input.description !== undefined) payload.description = input.description;
+    if (input.launch_at !== undefined) payload.launch_at = input.launch_at;
+    if (input.cover_media_id !== undefined) payload.cover_media_id = input.cover_media_id;
+    if (input.cover_mobile_media_id !== undefined) payload.cover_mobile_media_id = input.cover_mobile_media_id;
+
+    const c = await this.request<any>('/collections', {
       method: 'POST',
       body: JSON.stringify(payload)
     });
+    return {
+      ...c,
+      title: c.title || c.name,
+      name: c.name || c.title,
+    };
   }
 
   public async updateCollection(idOrSlug: string | number, updates: Partial<Collection>): Promise<Collection> {
@@ -220,14 +231,25 @@ class ApiClient {
     if (SessionManager.isDemoActive()) {
       return DemoStorage.updateCollection(slug, updates);
     }
-    const payload = {
-      ...updates,
-      ...(updates.title ? { name: updates.title } : {}),
-    };
-    return this.request<Collection>(`/collections/${slug}`, {
+    const payload: Record<string, unknown> = {};
+    if (updates.slug !== undefined) payload.slug = updates.slug;
+    const resolvedName = (updates as { name?: string }).name ?? updates.title;
+    if (resolvedName !== undefined) payload.name = resolvedName;
+    if (updates.description !== undefined) payload.description = updates.description;
+    if (updates.status !== undefined) payload.status = updates.status;
+    if (updates.launch_at !== undefined) payload.launch_at = updates.launch_at;
+    if (updates.cover_media_id !== undefined) payload.cover_media_id = updates.cover_media_id;
+    if (updates.cover_mobile_media_id !== undefined) payload.cover_mobile_media_id = updates.cover_mobile_media_id;
+
+    const c = await this.request<any>(`/collections/${slug}`, {
       method: 'PATCH',
       body: JSON.stringify(payload)
     });
+    return {
+      ...c,
+      title: c.title || c.name,
+      name: c.name || c.title,
+    };
   }
 
   // --- Productos ---

@@ -8,6 +8,9 @@ export interface Collection {
   description: string | null;
   status: CollectionStatus;
   launch_at: string | null;
+  cover_media_id?: number | null;
+  cover_mobile_media_id?: number | null;
+  cover_image_url?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -18,6 +21,8 @@ export interface CollectionCreateInput {
   description?: string;
   status: CollectionStatus;
   launch_at?: string | null;
+  cover_media_id?: number | null;
+  cover_mobile_media_id?: number | null;
 }
 
 export type ProductStatus = 'draft' | 'published' | 'archived';

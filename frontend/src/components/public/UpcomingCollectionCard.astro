@@ -10,10 +10,13 @@ interface Props {
 const { collection } = Astro.props;
 
 const coverSrc = collection.cover_public_url || collection.cover_storage_key || '/assets/prototipo_zaven.jpeg';
-const formattedDate = formatDate(collection.launch_at);
+const formattedDate = collection.launch_at ? formatDate(collection.launch_at) : '';
+const dateLabel = formattedDate && formattedDate !== '—'
+  ? `Lanzamiento estimado: ${formattedDate}`
+  : 'Próximamente en 2026';
 ---
 
-<article class="upcoming-card" aria-label={`Próxima Colección: ${collection.name}`}>
+<article class="upcoming-card" data-collection-slug={collection.slug} aria-label={`Próxima Colección: ${collection.name}`}>
   <div class="upcoming-media">
     <CloudinaryImage
       src={coverSrc}
@@ -36,7 +39,7 @@ const formattedDate = formatDate(collection.launch_at);
         <line x1="8" y1="2" x2="8" y2="6"></line>
         <line x1="3" y1="10" x2="21" y2="10"></line>
       </svg>
-      {formattedDate ? `Lanzamiento estimado: ${formattedDate}` : 'Próximamente en 2026'}
+      {dateLabel}
     </div>
 
     <h3 class="upcoming-title">{collection.name}</h3>
@@ -91,7 +94,7 @@ const formattedDate = formatDate(collection.launch_at);
   </div>
 </article>
 
-<style>
+<style is:global>
   .upcoming-card {
     background-color: var(--color-surface-card);
     border: 1px solid var(--color-border-subtle);
@@ -103,26 +106,26 @@ const formattedDate = formatDate(collection.launch_at);
     transition: background-color var(--transition-fast, 150ms ease), border-color var(--transition-fast, 150ms ease);
   }
 
-  .upcoming-media {
+  .upcoming-card .upcoming-media {
     position: relative;
     background-color: var(--color-surface-sunken);
     min-height: 280px;
   }
 
-  .upcoming-img {
+  .upcoming-card .upcoming-img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
   }
 
-  .media-overlay {
+  .upcoming-card .media-overlay {
     position: absolute;
     top: 1rem;
     left: 1rem;
   }
 
-  .upcoming-badge {
+  .upcoming-card .upcoming-badge {
     display: inline-block;
     padding: 0.35rem 0.75rem;
     background-color: var(--primitive-graphite);
@@ -136,7 +139,7 @@ const formattedDate = formatDate(collection.launch_at);
     border-radius: var(--radius-xs, 3px);
   }
 
-  .upcoming-body {
+  .upcoming-card .upcoming-body {
     padding: 2.25rem 2rem;
     display: flex;
     flex-direction: column;
@@ -144,7 +147,7 @@ const formattedDate = formatDate(collection.launch_at);
     background-color: var(--color-surface-card);
   }
 
-  .date-tag {
+  .upcoming-card .date-tag {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -154,7 +157,7 @@ const formattedDate = formatDate(collection.launch_at);
     margin-bottom: 0.5rem;
   }
 
-  .upcoming-title {
+  .upcoming-card .upcoming-title {
     font-family: var(--font-family-headings, 'Montserrat', sans-serif);
     font-size: 1.5rem;
     font-weight: 800;
@@ -162,21 +165,21 @@ const formattedDate = formatDate(collection.launch_at);
     margin: 0 0 0.75rem;
   }
 
-  .upcoming-desc {
+  .upcoming-card .upcoming-desc {
     font-size: 0.9375rem;
     line-height: 1.6;
     color: var(--color-text-secondary);
     margin: 0 0 1.5rem;
   }
 
-  .upcoming-lead-form {
+  .upcoming-card .upcoming-lead-form {
     background-color: var(--color-surface-sunken);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-sm, 4px);
     padding: 1.25rem;
   }
 
-  .form-title {
+  .upcoming-card .form-title {
     font-family: var(--font-family-headings, 'Montserrat', sans-serif);
     font-size: 0.8125rem;
     font-weight: 700;
@@ -186,13 +189,13 @@ const formattedDate = formatDate(collection.launch_at);
     margin: 0 0 0.85rem;
   }
 
-  .form-input-row {
+  .upcoming-card .form-input-row {
     display: flex;
     gap: 0.5rem;
     margin-bottom: 0.75rem;
   }
 
-  .lead-input {
+  .upcoming-card .lead-input {
     flex: 1 1 auto;
     min-height: var(--min-touch-target, 44px);
     background-color: var(--color-canvas-base);
@@ -204,17 +207,17 @@ const formattedDate = formatDate(collection.launch_at);
     transition: border-color var(--transition-fast, 150ms ease);
   }
 
-  .lead-input:user-invalid {
+  .upcoming-card .lead-input:user-invalid {
     border-color: var(--color-error);
   }
 
-  .lead-input:focus {
+  .upcoming-card .lead-input:focus {
     border-color: var(--color-field-border-focus);
     outline: 2px solid var(--color-focus);
     outline-offset: 1px;
   }
 
-  .lead-input:disabled {
+  .upcoming-card .lead-input:disabled {
     background-color: var(--color-action-disabled);
     color: var(--color-text-muted);
     border-color: var(--color-border-subtle);
@@ -222,7 +225,7 @@ const formattedDate = formatDate(collection.launch_at);
     opacity: 0.7;
   }
 
-  .btn-subscribe {
+  .upcoming-card .btn-subscribe {
     min-height: var(--min-touch-target, 44px);
     padding: 0 1.25rem;
     background-color: var(--color-action);
@@ -238,20 +241,20 @@ const formattedDate = formatDate(collection.launch_at);
     transition: background-color var(--transition-fast, 150ms ease);
   }
 
-  .btn-subscribe:hover {
+  .upcoming-card .btn-subscribe:hover {
     background-color: var(--color-action-hover);
   }
 
-  .btn-subscribe:active {
+  .upcoming-card .btn-subscribe:active {
     background-color: var(--color-action-pressed);
   }
 
-  .btn-subscribe:focus-visible {
+  .upcoming-card .btn-subscribe:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 
-  .btn-subscribe:disabled {
+  .upcoming-card .btn-subscribe:disabled {
     background-color: var(--color-action-disabled);
     color: var(--color-text-muted);
     cursor: not-allowed;
@@ -259,7 +262,7 @@ const formattedDate = formatDate(collection.launch_at);
     opacity: 0.6;
   }
 
-  .consent-checkbox-label {
+  .upcoming-card .consent-checkbox-label {
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
@@ -269,19 +272,19 @@ const formattedDate = formatDate(collection.launch_at);
     line-height: 1.4;
   }
 
-  .consent-input {
+  .upcoming-card .consent-input {
     margin-top: 2px;
     accent-color: var(--color-action);
   }
 
-  .consent-text a {
+  .upcoming-card .consent-text a {
     color: var(--color-action-text, var(--color-action));
     text-decoration: underline;
     text-decoration-color: var(--color-action);
     text-decoration-thickness: 2px;
   }
 
-  .form-feedback {
+  .upcoming-card .form-feedback {
     margin-top: 0.75rem;
     padding: 0.75rem;
     border-radius: var(--radius-xs, 3px);
@@ -291,13 +294,13 @@ const formattedDate = formatDate(collection.launch_at);
     color: var(--color-success);
   }
 
-  .form-feedback.is-error {
+  .upcoming-card .form-feedback.is-error {
     background-color: var(--color-error-bg);
     border: 1px solid var(--color-error);
     color: var(--color-error);
   }
 
-  .is-hidden {
+  .upcoming-card .is-hidden {
     display: none !important;
   }
 
@@ -309,51 +312,17 @@ const formattedDate = formatDate(collection.launch_at);
 </style>
 
 <script>
-  import { publicApi } from '../../lib/public-api';
-  import { resolveLeadFeedback } from '../../lib/lead-capture';
+  import { bindUpcomingLeadForms } from '../../scripts/catalog/upcoming';
 
-  function setupUpcomingLeadForms() {
-    const forms = document.querySelectorAll<HTMLFormElement>('.upcoming-lead-form');
-
-    forms.forEach((form) => {
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const collectionSlug = form.dataset.collection;
-        const emailInput = form.querySelector<HTMLInputElement>('input[name="email"]');
-        const hpInput = form.querySelector<HTMLInputElement>('input[name="website"]');
-        const consentInput = form.querySelector<HTMLInputElement>('input[name="consent"]');
-        const feedback = form.querySelector<HTMLElement>('.form-feedback');
-
-        if (!emailInput || !consentInput) return;
-
-        try {
-          await publicApi.registerLead({
-            email: emailInput.value.trim().toLowerCase(),
-            purpose: 'launch_notification',
-            collection_slug: collectionSlug,
-            consent: consentInput.checked,
-            website: hpInput?.value || undefined,
-            source: 'upcoming_card',
-          });
-
-          if (feedback) {
-            feedback.textContent = '✓ ¡Solicitud registrada! Revisa tu bandeja de entrada en las próximas 48 horas para validar tu suscripción.';
-            feedback.classList.remove('is-hidden', 'is-error');
-          }
-          emailInput.disabled = true;
-          consentInput.disabled = true;
-          const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-          if (submitBtn) submitBtn.disabled = true;
-        } catch (err: unknown) {
-          if (feedback) {
-            feedback.textContent = `⚠ ${resolveLeadFeedback(err)}`;
-            feedback.classList.add('is-error');
-            feedback.classList.remove('is-hidden');
-          }
-        }
-      });
-    });
+  function bootUpcomingForms() {
+    bindUpcomingLeadForms();
   }
 
-  document.addEventListener('DOMContentLoaded', setupUpcomingLeadForms);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootUpcomingForms);
+  } else {
+    bootUpcomingForms();
+  }
+
+  document.addEventListener('astro:page-load', bootUpcomingForms);
 </script>

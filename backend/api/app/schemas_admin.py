@@ -175,6 +175,7 @@ class AdminCollectionOut(Out):
     launch_at: datetime | None
     cover_media_id: int | None
     cover_mobile_media_id: int | None
+    cover_image_url: str | None = None
     created_at: datetime
     updated_at: datetime
 
