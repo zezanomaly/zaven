@@ -20,7 +20,7 @@ export const INITIAL_COLLECTIONS: Collection[] = [
     slug: 'ideas-en-movimiento',
     title: 'Drop 02 · Ideas en Movimiento',
     description: 'El pensamiento convertido en creación tangible. Edición limitada.',
-    status: 'upcoming',
+    status: 'published',
     launch_at: new Date(Date.now() + 7 * 86400000).toISOString(),
     created_at: new Date(Date.now() - 10 * 86400000).toISOString(),
     updated_at: new Date(Date.now() - 2 * 86400000).toISOString()

@@ -2,6 +2,7 @@ import { api } from '../../lib/api';
 import { generateLaunchListCsv, downloadCsv } from '../../lib/csv';
 import { TableController } from '../../lib/table-controller';
 import { showToast } from '../../lib/toast';
+import { isUpcomingCollection } from '../collections/render';
 import type { LaunchListRow, LeadStatusFilter } from '../../types/leads';
 import {
   setCurrentCollections,
@@ -35,7 +36,7 @@ export async function initLeadsPage(): Promise<void> {
 
     if (collections.length > 0) {
       const preferred =
-        collections.find((c) => c.status === 'upcoming') ||
+        collections.find((c) => isUpcomingCollection(c)) ||
         collections.find((c) => c.status === 'published') ||
         collections[0];
       const slug = preferred.slug;

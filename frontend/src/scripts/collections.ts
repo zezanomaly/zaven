@@ -9,10 +9,12 @@ import { init } from './collections/init';
 export {
   collectionsStore,
   getCurrentCollections,
+  getEffectiveCollectionStatus,
   getStatusBadgeClass,
   getStatusLabel,
   getTableController,
   init,
+  isUpcomingCollection,
   loadCollections,
   openCreateModal,
   openEditModal,
@@ -20,6 +22,7 @@ export {
   renderTable,
   setCurrentCollections,
   setTableController,
+  shouldShowUpcomingWarning,
 } from './collections/index';
 
 initViewLifecycle({

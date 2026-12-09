@@ -1,4 +1,5 @@
-export type CollectionStatus = 'draft' | 'upcoming' | 'published' | 'archived';
+export type CollectionStatus = 'draft' | 'published' | 'archived';
+export type CollectionDisplayStatus = CollectionStatus | 'upcoming';
 
 export interface Collection {
   id: number;

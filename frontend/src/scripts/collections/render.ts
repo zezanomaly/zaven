@@ -1,7 +1,38 @@
 import { escapeHtml } from '../../lib/html';
-import type { Collection, CollectionStatus } from '../../types/catalog';
+import type { Collection, CollectionDisplayStatus, CollectionStatus } from '../../types/catalog';
 
-export function getStatusBadgeClass(status: CollectionStatus): string {
+/** Determina si una colección publicada tiene fecha de lanzamiento futura (fase Próximo). */
+export function isUpcomingCollection(
+  col: { status: string; launch_at?: string | null },
+  nowMs: number = Date.now(),
+): boolean {
+  if (col.status !== 'published' || !col.launch_at) return false;
+  const launchMs = new Date(col.launch_at).getTime();
+  return Number.isFinite(launchMs) && launchMs > nowMs;
+}
+
+/** Obtiene el estado efectivo de visualización ('upcoming' si está publicada a futuro). */
+export function getEffectiveCollectionStatus(
+  col: { status: CollectionStatus; launch_at?: string | null },
+  nowMs: number = Date.now(),
+): CollectionDisplayStatus {
+  return isUpcomingCollection(col, nowMs) ? 'upcoming' : col.status;
+}
+
+/** Indica si el formulario debe mostrar la advertencia de exposición como Próximo. */
+export function shouldShowUpcomingWarning(
+  status: string,
+  launchVal: string | null | undefined,
+  nowMs: number = Date.now(),
+): boolean {
+  if (status !== 'published') return false;
+  const trimmed = launchVal?.trim();
+  if (!trimmed) return false;
+  const launchMs = new Date(trimmed).getTime();
+  return Number.isFinite(launchMs) && launchMs > nowMs;
+}
+
+export function getStatusBadgeClass(status: CollectionDisplayStatus): string {
   switch (status) {
     case 'published':
       return 'badge-success';
@@ -15,7 +46,7 @@ export function getStatusBadgeClass(status: CollectionStatus): string {
   }
 }
 
-export function getStatusLabel(status: CollectionStatus): string {
+export function getStatusLabel(status: CollectionDisplayStatus): string {
   switch (status) {
     case 'draft': return 'Borrador';
     case 'upcoming': return 'Próximo';
@@ -26,6 +57,7 @@ export function getStatusLabel(status: CollectionStatus): string {
 }
 
 export function renderCollectionRow(col: Collection): string {
+  const effectiveStatus = getEffectiveCollectionStatus(col);
   const launchFormatted = col.launch_at
     ? new Date(col.launch_at).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })
     : '<span style="color: var(--color-gris-500);">Sin fecha programada</span>';
@@ -42,7 +74,7 @@ export function renderCollectionRow(col: Collection): string {
         </code>
       </td>
       <td>
-        <span class="badge ${getStatusBadgeClass(col.status)}">${getStatusLabel(col.status)}</span>
+        <span class="badge ${getStatusBadgeClass(effectiveStatus)}">${getStatusLabel(effectiveStatus)}</span>
       </td>
       <td>${launchFormatted}</td>
       <td style="text-align: right;">
@@ -110,11 +142,7 @@ export function openEditModal(col: Collection): void {
   }
   if (statusSelect) {
     statusSelect.value = col.status;
-    if (col.status === 'upcoming') {
-      warning?.classList.remove('hidden');
-    } else {
-      warning?.classList.add('hidden');
-    }
+    warning?.classList.toggle('hidden', !isUpcomingCollection(col));
   }
   if (launchInput) {
     if (col.launch_at) {

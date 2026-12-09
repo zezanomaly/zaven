@@ -49,7 +49,7 @@ import Toast from '../../../components/Toast.astro';
             <select id="filter-status" class="form-select" data-tooltip="Filtrar por estado del ciclo de vida editorial">
               <option value="">Todos los estados</option>
               <option value="draft">Borrador</option>
-              <option value="upcoming">Próximo</option>
+              <option value="upcoming">Próximo (programado)</option>
               <option value="published">Publicado</option>
               <option value="archived">Archivado</option>
             </select>
@@ -118,21 +118,30 @@ import Toast from '../../../components/Toast.astro';
           <label for="collection-status" class="form-label">Estado del Ciclo de Vida *</label>
           <select id="collection-status" name="status" class="form-select" required>
             <option value="draft">Borrador (draft)</option>
-            <option value="upcoming">Próximo (upcoming)</option>
             <option value="published">Publicado (published)</option>
             <option value="archived">Archivado (archived)</option>
           </select>
         </div>
 
-        <!-- Advertencia condicional para estado 'upcoming' (§FR-005) -->
-        <div id="upcoming-warning" class="banner banner-warning hidden" role="note">
-          <strong>Advertencia de Exposición:</strong> Las colecciones en estado <em>Próximo</em> no se muestran al público en la vitrina comercial hasta alcanzar el estado <em>Publicado</em> o su fecha efectiva de lanzamiento.
-        </div>
+        <!-- Advertencia condicional cuando la colección publicada tiene lanzamiento futuro (§FR-005) -->
+        <AdminAlert
+          id="upcoming-warning"
+          type="warning"
+          title="Advertencia de Exposición"
+          role="note"
+          hidden={true}
+          class="upcoming-warning-alert"
+        >
+          <p class="upcoming-warning-text">
+            Con estado <strong>Publicado</strong> y fecha de lanzamiento futura, la colección se exhibirá como
+            <em>Próximo</em> (teaser) y sus prendas permanecerán ocultas en la vitrina comercial hasta alcanzar la fecha programada.
+          </p>
+        </AdminAlert>
 
         <div class="form-group">
           <label for="collection-launch-at" class="form-label">Fecha y Hora de Lanzamiento</label>
           <input type="datetime-local" id="collection-launch-at" name="launch_at" class="form-input" />
-          <span class="field-hint">Obligatorio si el estado es 'Publicado'.</span>
+          <span class="field-hint">Obligatorio si el estado es 'Publicado'. Una fecha futura publica la colección como Próximo (teaser).</span>
         </div>
 
         <div class="form-group">
@@ -212,6 +221,15 @@ import Toast from '../../../components/Toast.astro';
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
+  }
+
+  .upcoming-warning-alert {
+    margin-bottom: 0;
+  }
+
+  .upcoming-warning-text {
+    margin: 0;
+    line-height: 1.5;
   }
 
   .modal-form-actions {

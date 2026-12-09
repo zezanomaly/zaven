@@ -9,10 +9,12 @@ import {
   setTableController,
 } from './state';
 import {
+  getEffectiveCollectionStatus,
   renderCollectionRow,
   renderTable,
   openCreateModal,
   openEditModal,
+  shouldShowUpcomingWarning,
 } from './render';
 
 export async function loadCollections(): Promise<void> {
@@ -74,7 +76,7 @@ export function init(): void {
         return dir === 'asc' ? res : -res;
       },
       status: (a, b, dir) => {
-        const res = a.status.localeCompare(b.status);
+        const res = getEffectiveCollectionStatus(a).localeCompare(getEffectiveCollectionStatus(b));
         return dir === 'asc' ? res : -res;
       },
       launch_at: (a, b, dir) => {
@@ -92,7 +94,7 @@ export function init(): void {
       return title.includes(q) || slug.includes(q) || desc.includes(q);
     },
     filterPredicate: (col, filters) => {
-      if (filters.status && col.status !== filters.status) return false;
+      if (filters.status && getEffectiveCollectionStatus(col) !== filters.status) return false;
       return true;
     },
     rowRenderer: renderCollectionRow,
@@ -120,16 +122,17 @@ export function init(): void {
     if (col) openEditModal(col);
   });
 
-  // Advertencia reactiva de estado 'upcoming'
+  // Advertencia reactiva cuando 'published' tiene lanzamiento futuro (fase Próximo)
   const formStatusSelect = document.getElementById('collection-status') as HTMLSelectElement | null;
+  const formLaunchInput = document.getElementById('collection-launch-at') as HTMLInputElement | null;
   const upcomingWarning = document.getElementById('upcoming-warning');
-  formStatusSelect?.addEventListener('change', () => {
-    if (formStatusSelect.value === 'upcoming') {
-      upcomingWarning?.classList.remove('hidden');
-    } else {
-      upcomingWarning?.classList.add('hidden');
-    }
-  });
+  const syncUpcomingWarning = (): void => {
+    const show = shouldShowUpcomingWarning(formStatusSelect?.value || '', formLaunchInput?.value);
+    upcomingWarning?.classList.toggle('hidden', !show);
+  };
+  formStatusSelect?.addEventListener('change', syncUpcomingWarning);
+  formLaunchInput?.addEventListener('input', syncUpcomingWarning);
+  formLaunchInput?.addEventListener('change', syncUpcomingWarning);
 
   // Manejo de envío de formulario
   const form = document.getElementById('form-collection') as HTMLFormElement | null;
@@ -173,12 +176,24 @@ export function init(): void {
       (document.getElementById('modal-collection') as HTMLDialogElement | null)?.close();
       await loadCollections();
     } catch (err: unknown) {
-      const apiErr = err as { error?: { code?: string; message?: string } };
+      const apiErr = err as {
+        error?: {
+          code?: string;
+          message?: string;
+          details?: Array<{ field?: string; message?: string }>;
+        };
+      };
       if (errorMsg) {
         if (apiErr?.error?.code === 'slug_taken') {
           errorMsg.textContent = 'El slug ingresado ya está en uso. Por favor elige otro identificador.';
         } else if (apiErr?.error?.code === 'launch_at_required') {
           errorMsg.textContent = 'Una colección publicada requiere fecha y hora de lanzamiento.';
+        } else if (apiErr?.error?.code === 'validation_error' && apiErr.error.details?.length) {
+          const first = apiErr.error.details[0];
+          const detailText = first.field ? `${first.field}: ${first.message || ''}`.trim() : first.message;
+          errorMsg.textContent = detailText
+            ? `${apiErr.error.message || 'La solicitud no es válida.'} (${detailText})`
+            : apiErr.error.message || 'La solicitud no es válida.';
         } else {
           errorMsg.textContent = apiErr?.error?.message || 'Ocurrió un error al guardar la colección.';
         }

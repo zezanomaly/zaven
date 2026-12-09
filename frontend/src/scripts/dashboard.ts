@@ -1,4 +1,5 @@
 import { api } from '../lib/api';
+import { isUpcomingCollection } from './collections/render';
 import type { Collection, Product } from '../types/catalog';
 import type { InventoryLevel } from '../types/inventory';
 
@@ -19,7 +20,9 @@ async function loadDashboard(): Promise<void> {
     updateMetric('metric-published-products', publishedCount.toString());
 
     // 3. Métrica y Widget: Próximo drop
-    const upcomingCollection = collections.find(c => c.status === 'upcoming');
+    const upcomingCollection = collections
+      .filter(c => isUpcomingCollection(c))
+      .sort((a, b) => new Date(a.launch_at!).getTime() - new Date(b.launch_at!).getTime())[0];
     renderUpcomingDrop(upcomingCollection);
 
     // 4. Métrica: Variantes bajo stock crítico
@@ -72,7 +75,7 @@ function renderUpcomingDrop(col?: Collection): void {
     }
     if (container) {
       container.innerHTML = `
-        <p class="empty-text">No hay colecciones en estado próximo (upcoming). Planifica tu siguiente lanzamiento en <a href="/admin/collections" style="color: var(--color-action-text, var(--color-naranja)); text-decoration: underline; text-decoration-color: var(--color-action);">Colecciones</a>.</p>
+        <p class="empty-text">No hay colecciones programadas como próximo lanzamiento. Publica una colección con fecha futura en <a href="/admin/collections" style="color: var(--color-action-text, var(--color-naranja)); text-decoration: underline; text-decoration-color: var(--color-action);">Colecciones</a>.</p>
       `;
     }
     return;
