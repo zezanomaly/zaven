@@ -24,7 +24,14 @@ const {
     <p class="lead-description">{description}</p>
   </div>
 
-  <form class="lead-form" data-lead-form data-source={source} data-collection={collectionSlug || ''}>
+  <form
+    class="lead-form"
+    data-lead-form
+    data-form-state="idle"
+    data-source={source}
+    data-collection={collectionSlug || ''}
+    novalidate
+  >
     <!-- Honeypot anti-spam señuelo oculto para bots -->
     <div class="honeypot-field" aria-hidden="true">
       <label for="lead-website">Sitio web (No completar)</label>
@@ -49,11 +56,15 @@ const {
           autocomplete="email"
           inputmode="email"
           enterkeyhint="send"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          aria-invalid="false"
           required
         />
       </div>
 
-      <button type="submit" class="lead-submit-btn">
+      <button type="submit" class="lead-submit-btn" aria-busy="false">
         <span class="btn-text">{buttonText}</span>
         <span class="btn-spinner" aria-hidden="true" style="display: none;">Enviando...</span>
       </button>
@@ -65,6 +76,7 @@ const {
           type="checkbox"
           name="consent"
           class="consent-checkbox"
+          aria-invalid="false"
           required
         />
         <span class="consent-text">
@@ -77,79 +89,17 @@ const {
       </label>
     </div>
 
-    <!-- Retroalimentación Multimodal (Color + Icono + Texto + Borde) bajo WCAG 2.2 AA (1.4.1) -->
-    <div class="form-feedback" data-feedback aria-live="polite" style="display: none;"></div>
+    <!-- Retroalimentación Multimodal (Color + Icono + Texto + Borde) bajo WCAG 2.1 AA (FR-014) -->
+    <div id="lead-form-feedback" class="form-feedback" data-feedback aria-live="polite" style="display: none;"></div>
   </form>
 </div>
 
 <script>
-  import { publicApi } from '../../lib/public-api';
+  import { attachLeadCaptureForm } from '../../lib/lead-capture';
 
   function initLeadForms() {
     const forms = document.querySelectorAll<HTMLFormElement>('[data-lead-form]');
-
-    forms.forEach((form) => {
-      if (form.dataset.initialized) return;
-      form.dataset.initialized = 'true';
-
-      const emailInput = form.querySelector<HTMLInputElement>('input[name="email"]');
-      const honeypotInput = form.querySelector<HTMLInputElement>('input[name="website"]');
-      const consentCheckbox = form.querySelector<HTMLInputElement>('input[name="consent"]');
-      const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-      const feedbackEl = form.querySelector<HTMLDivElement>('[data-feedback]');
-      const source = form.dataset.source || 'storefront';
-      const collectionSlug = form.dataset.collection || undefined;
-
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-
-        if (!feedbackEl || !emailInput || !consentCheckbox || !submitBtn) return;
-
-        feedbackEl.style.display = 'none';
-        feedbackEl.className = 'form-feedback';
-
-        if (!consentCheckbox.checked) {
-          feedbackEl.innerHTML = '<span class="feedback-icon" aria-hidden="true">⚠</span> <span>Debes aceptar la política de tratamiento de datos para continuar.</span>';
-          feedbackEl.className = 'form-feedback error';
-          feedbackEl.style.display = 'flex';
-          return;
-        }
-
-        const email = emailInput.value.trim();
-        const website = honeypotInput?.value || '';
-
-        submitBtn.disabled = true;
-        const btnText = submitBtn.querySelector<HTMLElement>('.btn-text');
-        const btnSpinner = submitBtn.querySelector<HTMLElement>('.btn-spinner');
-        if (btnText) btnText.style.display = 'none';
-        if (btnSpinner) btnSpinner.style.display = 'inline';
-
-        try {
-          const res = await publicApi.registerLead({
-            email,
-            consent_privacy_policy: true,
-            purpose: 'launch_notification',
-            website: website || undefined,
-            source,
-            collection_slug: collectionSlug
-          });
-
-          // Retroalimentación multimodal de éxito: icono + texto + color + borde
-          feedbackEl.innerHTML = `<span class="feedback-icon" aria-hidden="true">✓</span> <span>${res.message || 'Te hemos enviado un enlace de confirmación a tu correo. Revisa tu bandeja de entrada o spam para activar tu acceso.'}</span>`;
-          feedbackEl.className = 'form-feedback success';
-          feedbackEl.style.display = 'flex';
-          form.reset();
-        } catch (err: any) {
-          feedbackEl.innerHTML = '<span class="feedback-icon" aria-hidden="true">⚠</span> <span>Hubo un error al procesar tu solicitud. Por favor intenta nuevamente.</span>';
-          feedbackEl.className = 'form-feedback error';
-          feedbackEl.style.display = 'flex';
-        } finally {
-          submitBtn.disabled = false;
-          if (btnText) btnText.style.display = 'inline';
-          if (btnSpinner) btnSpinner.style.display = 'none';
-        }
-      });
-    });
+    forms.forEach((form) => attachLeadCaptureForm(form));
   }
 
   if (document.readyState === 'loading') {
@@ -233,7 +183,7 @@ const {
     width: 100%;
     min-height: var(--min-touch-target, 44px);
     padding: 0 var(--space-4, 16px);
-    font-size: var(--font-size-base, 1rem);
+    font-size: max(1rem, var(--font-size-base, 1rem));
     border-radius: var(--radius-md, 6px);
     border: 1px solid var(--color-field-border);
     background-color: var(--color-surface-sunken);
@@ -247,13 +197,14 @@ const {
     opacity: 1;
   }
 
-  .lead-input:focus {
+  .lead-input:focus-visible {
     outline: 2px solid var(--color-focus);
-    outline-offset: 1px;
+    outline-offset: 2px;
     border-color: var(--color-field-border-focus);
   }
 
-  .lead-input:user-invalid {
+  .lead-input:user-invalid,
+  .lead-input[aria-invalid='true'] {
     border-color: var(--color-error);
   }
 
@@ -298,7 +249,9 @@ const {
 
   .consent-label {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
+    min-height: var(--min-touch-target, 44px);
+    padding: var(--space-1, 4px) 0;
     gap: var(--space-2, 8px);
     font-size: var(--font-size-xs, 0.75rem);
     line-height: 1.4;
@@ -363,12 +316,28 @@ const {
   .form-feedback.success {
     background-color: var(--color-success-bg);
     border: 2px solid var(--color-success);
+    color: var(--color-text-primary);
+  }
+
+  .form-feedback.success .feedback-icon {
     color: var(--color-success);
   }
 
   .form-feedback.error {
     background-color: var(--color-error-bg);
     border: 2px solid var(--color-error);
+    color: var(--color-text-primary);
+  }
+
+  .form-feedback.error .feedback-icon {
     color: var(--color-error);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lead-capture-container,
+    .lead-input,
+    .lead-submit-btn {
+      transition: none;
+    }
   }
 </style>

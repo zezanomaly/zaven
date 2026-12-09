@@ -18,7 +18,7 @@ import type {
   ReferenceItemPatchInput,
 } from '../types/catalog';
 import type { InventoryLevel, InventoryMovement, MovementCreateInput } from '../types/inventory';
-import type { LaunchListRow, AnonymizeResponse } from '../types/leads';
+import type { LaunchListRow, LeadStatusFilter, AnonymizeResponse } from '../types/leads';
 import type { ChangeLogEntry, ApiResponseError } from '../types/api';
 import type {
   StorefrontSectionKey,
@@ -49,6 +49,8 @@ const API_BASE_URL = typeof window !== 'undefined' && window.location.hostname =
   ? 'http://localhost:8000/admin/v1'
   : '/admin/v1';
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
+
 class ApiClient {
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const isDemo = SessionManager.isDemoActive();
@@ -63,9 +65,27 @@ class ApiClient {
       ...(token ? { 'Authorization': `Bearer ${token}` } : {})
     };
 
+    const controller = new AbortController();
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, DEFAULT_REQUEST_TIMEOUT_MS);
+
+    const externalSignal = options.signal;
+    const onExternalAbort = () => controller.abort();
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        controller.abort();
+      } else {
+        externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+      }
+    }
+
     try {
       const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         ...options,
+        signal: controller.signal,
         credentials: 'include',
         headers: {
           ...headers,
@@ -84,13 +104,23 @@ class ApiClient {
         throw {
           error: {
             code: 'SESSION_INVALID',
-            message: 'Tu sesión ha caducado por inactividad o revocación en servidor.'
+            message: 'Tu sesión administrativa ha expirado o no es válida. Vuelve a iniciar sesión para guardar los cambios.'
           },
           request_id: 'local_401'
         } as ApiResponseError;
       }
 
       const data = await response.json().catch(() => null);
+
+      if (response.status === 403) {
+        throw {
+          error: {
+            code: data?.error?.code || 'forbidden_role',
+            message: data?.error?.message || 'No tienes permisos vigentes para guardar cambios en esta pieza. Vuelve a autenticarte o contacta a un administrador.'
+          },
+          request_id: data?.request_id || 'http_403'
+        } as ApiResponseError;
+      }
 
       if (!response.ok) {
         const errorPayload: ApiResponseError = data?.error ? data : {
@@ -109,6 +139,15 @@ class ApiClient {
       if (apiErr?.error?.code) {
         throw apiErr;
       }
+      if (timedOut || ((err as { name?: string })?.name === 'AbortError' && !externalSignal?.aborted)) {
+        throw {
+          error: {
+            code: 'timeout_error',
+            message: 'El servidor tardó demasiado en responder. Tus selecciones se conservan en pantalla; intenta guardar nuevamente.'
+          },
+          request_id: 'timeout_err'
+        } as ApiResponseError;
+      }
       throw {
         error: {
           code: 'network_error',
@@ -116,6 +155,11 @@ class ApiClient {
         },
         request_id: 'net_err'
       } as ApiResponseError;
+    } finally {
+      clearTimeout(timeoutId);
+      if (externalSignal) {
+        externalSignal.removeEventListener('abort', onExternalAbort);
+      }
     }
   }
 
@@ -621,11 +665,20 @@ class ApiClient {
   }
 
   // --- Interesados ---
-  public async getLaunchList(collectionSlug: string): Promise<LaunchListRow[]> {
+  public async getLaunchList(
+    collectionSlug: string,
+    status: LeadStatusFilter = 'active'
+  ): Promise<LaunchListRow[]> {
     if (SessionManager.isDemoActive()) {
-      return DemoStorage.getLaunchList(collectionSlug);
+      return DemoStorage.getLaunchList(collectionSlug, status);
     }
-    return this.request<LaunchListRow[]>(`/collections/${collectionSlug}/launch-list`);
+    if (collectionSlug === '__brand_news__') {
+      return this.request<LaunchListRow[]>(`/leads/brand-news?status=${encodeURIComponent(status)}`);
+    }
+    const qs = status !== 'active' ? `?status=${encodeURIComponent(status)}` : '';
+    return this.request<LaunchListRow[]>(
+      `/collections/${encodeURIComponent(collectionSlug)}/launch-list${qs}`
+    );
   }
 
   public async anonymizeLead(publicId: string): Promise<AnonymizeResponse> {

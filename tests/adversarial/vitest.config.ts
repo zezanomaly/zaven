@@ -13,6 +13,7 @@ export default {
   test: {
     include: [
       path.resolve(__dirname, "html_sanitizer/**/*.test.ts").replace(/\\/g, "/"),
+      path.resolve(__dirname, "public_catalog/**/*.test.ts").replace(/\\/g, "/"),
     ],
     server: {
       deps: {

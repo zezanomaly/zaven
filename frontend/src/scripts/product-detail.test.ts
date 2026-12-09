@@ -1098,4 +1098,771 @@ describe('Consulta Universal de Ficha Técnica (US1 / FR-005, FR-006)', () => {
       });
     });
   });
+
+  describe('ApiClient.request — Timeout 10s y diferenciación 401/403 (038 / T004)', () => {
+    it('traduce timeout por AbortError a timeout_error con mensaje en español sin alterar el formulario', async () => {
+      vi.useFakeTimers();
+      try {
+        const abortableFetch = vi.fn((_url: string, init?: RequestInit) => {
+          return new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              const err = new Error('The operation was aborted');
+              (err as any).name = 'AbortError';
+              reject(err);
+            });
+          });
+        });
+        vi.stubGlobal('fetch', abortableFetch);
+
+        const promise = api.updateProduct('DRP01', { fit_type_id: 2 });
+        const assertion = expect(promise).rejects.toMatchObject({
+          error: {
+            code: 'timeout_error',
+            message: expect.stringContaining('tardó'),
+          },
+        });
+        await vi.advanceTimersByTimeAsync(10_050);
+        await assertion;
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('diferencia 403 forbidden_role con mensaje claro en español sobre permisos sin confundirlo con ficha técnica', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: false,
+        status: 403,
+        json: async () => ({ error: { code: 'forbidden_role', message: 'Su rol no tiene permisos.' } }),
+      }));
+
+      await expect(api.updateProduct('DRP01', { fit_type_id: 2 })).rejects.toMatchObject({
+        error: {
+          code: 'forbidden_role',
+          message: expect.stringMatching(/permisos/i),
+        },
+      });
+    });
+  });
+
+  describe('038 US1 / T011 — Envío limpio desde #form-product-datos y fidelidad tras recarga', () => {
+    it('envía fit_type_id y print_technique_id sin fit_type_code: null ni print_technique_code: null al guardar datos generales', async () => {
+      const { initFormDatos } = await import('./product-detail/forms');
+      const {
+        setCatalogLoadState,
+        setFitTypes,
+        setPrintTechniques,
+        setCurrentCode,
+        setCurrentCollections,
+      } = await import('./product-detail/state');
+
+      const localElements: Record<string, any> = {};
+      vi.stubGlobal('document', {
+        getElementById: vi.fn((id: string) => localElements[id] ?? null),
+        querySelector: vi.fn(() => null),
+        querySelectorAll: vi.fn(() => []),
+      });
+
+      const listeners: Record<string, any> = {};
+      const submitBtn = { disabled: false, setAttribute: vi.fn(), removeAttribute: vi.fn() };
+      const formMock = {
+        addEventListener: vi.fn((evt: string, cb: any) => { listeners[evt] = cb; }),
+        querySelector: vi.fn(() => submitBtn),
+      };
+      const alertMock = {
+        classList: { add: vi.fn(), remove: vi.fn() },
+        textContent: '',
+        focus: vi.fn(),
+      };
+
+      localElements['form-product-datos'] = formMock;
+      localElements['form-datos-alert'] = alertMock;
+      localElements['detail-title'] = { value: 'DISTORSIÓN' };
+      localElements['detail-price'] = { value: '120000' };
+      localElements['detail-collection'] = { value: '1' };
+      localElements['detail-description'] = { value: 'Camiseta heavyweight' };
+      localElements['detail-category'] = { value: '1', disabled: false };
+      localElements['detail-fit-type'] = { value: '42', disabled: false, innerHTML: '' };
+      localElements['detail-print-technique'] = { value: '7', disabled: false, innerHTML: '' };
+      localElements['detail-fabric-composition'] = { value: '1', selectedOptions: [{ textContent: '100% Algodón' }], disabled: false };
+      localElements['detail-fabric-weight'] = { value: '240' };
+      localElements['detail-care'] = { value: 'Lavar en frío' };
+      localElements['detail-specs-verified'] = { checked: true };
+
+      setCurrentCode('DRP01');
+      setCurrentCollections([{ id: 1, slug: 'drop-01', title: 'Drop 01' } as any]);
+      setFitTypes([{ id: 42, code: 'oversize', name: 'Oversize', is_active: true }]);
+      setPrintTechniques([{ id: 7, code: 'screen_print', name: 'Serigrafía', is_active: true }]);
+      setCatalogLoadState('fit-types', 'success');
+      setCatalogLoadState('print-techniques', 'success');
+      setCurrentProduct({
+        id: 1,
+        code: 'DRP01',
+        slug: 'distorsion',
+        title: 'DISTORSIÓN',
+        name: 'DISTORSIÓN',
+        status: 'draft',
+        collection_id: 1,
+        collection_slug: 'drop-01',
+        fit_type_id: null,
+        fit_type_code: null,
+        print_technique_id: null,
+        print_technique_code: null,
+        is_publishable: false,
+        issues: ['Falta Corte / Fit', 'Falta Técnica de Impresión Gráfica'],
+      } as any);
+
+      const savedProd = {
+        id: 1,
+        code: 'DRP01',
+        slug: 'distorsion',
+        title: 'DISTORSIÓN',
+        name: 'DISTORSIÓN',
+        status: 'draft',
+        collection_id: 1,
+        collection_slug: 'drop-01',
+        fit_type_id: 42,
+        fit_type_code: 'oversize',
+        print_technique_id: 7,
+        print_technique_code: 'screen_print',
+        is_publishable: true,
+        issues: [],
+      } as any;
+
+      const updateSpy = vi.spyOn(api, 'updateProduct').mockResolvedValue(savedProd);
+      const getSpy = vi.spyOn(api, 'getProductByCode').mockResolvedValue(savedProd);
+
+      initFormDatos();
+      await listeners['submit']({ preventDefault: vi.fn() });
+
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+      const sentPayload = updateSpy.mock.calls[0][1] as Record<string, unknown>;
+      expect(sentPayload.fit_type_id).toBe(42);
+      expect(sentPayload).not.toHaveProperty('fit_type_code');
+      expect(sentPayload.print_technique_id).toBe(7);
+      expect(sentPayload).not.toHaveProperty('print_technique_code');
+      expect(getSpy).toHaveBeenCalledWith('DRP01');
+      expect(localElements['detail-fit-type'].value).toBe('42');
+      expect(localElements['detail-print-technique'].value).toBe('7');
+
+      updateSpy.mockRestore();
+      getSpy.mockRestore();
+    });
+  });
+
+  describe('038 US2 / T017 — Auditoría inmediata en pantalla y degradación controlada', () => {
+    it('actualiza #product-readiness-summary y habilita #btn-publish-flow inmediatamente tras guardar sin recarga manual', async () => {
+      const { initFormDatos } = await import('./product-detail/forms');
+      const {
+        setCatalogLoadState,
+        setFitTypes,
+        setPrintTechniques,
+        setCurrentCode,
+        setCurrentCollections,
+      } = await import('./product-detail/state');
+
+      const localElements: Record<string, any> = {};
+      vi.stubGlobal('document', {
+        getElementById: vi.fn((id: string) => localElements[id] ?? null),
+        querySelector: vi.fn(() => null),
+        querySelectorAll: vi.fn(() => []),
+      });
+
+      const listeners: Record<string, any> = {};
+      const submitBtn = { disabled: false, setAttribute: vi.fn(), removeAttribute: vi.fn() };
+      const publishBtn = {
+        href: '',
+        classList: { add: vi.fn(), remove: vi.fn(), toggle: vi.fn() },
+        setAttribute: vi.fn(),
+        removeAttribute: vi.fn(),
+      };
+      const readinessEl = {
+        className: '',
+        innerHTML: '',
+        textContent: '',
+        classList: { add: vi.fn(), remove: vi.fn() },
+        querySelector: vi.fn(() => null),
+      };
+
+      localElements['form-product-datos'] = {
+        addEventListener: vi.fn((evt: string, cb: any) => { listeners[evt] = cb; }),
+        querySelector: vi.fn(() => submitBtn),
+      };
+      localElements['btn-publish-flow'] = publishBtn;
+      localElements['product-readiness-summary'] = readinessEl;
+      localElements['detail-title'] = { value: 'DISTORSIÓN' };
+      localElements['detail-price'] = { value: '120000' };
+      localElements['detail-collection'] = { value: '1' };
+      localElements['detail-description'] = { value: 'Heavyweight' };
+      localElements['detail-category'] = { value: '1', disabled: false };
+      localElements['detail-fit-type'] = { value: '42', disabled: false, innerHTML: '' };
+      localElements['detail-print-technique'] = { value: '7', disabled: false, innerHTML: '' };
+      localElements['detail-fabric-composition'] = { value: '1', selectedOptions: [{ textContent: '100% Algodón' }], disabled: false };
+      localElements['detail-fabric-weight'] = { value: '240' };
+      localElements['detail-care'] = { value: 'Lavar en frío' };
+      localElements['detail-specs-verified'] = { checked: true };
+
+      setCurrentCode('DRP01');
+      setCurrentCollections([{ id: 1, slug: 'drop-01', title: 'Drop 01' } as any]);
+      setFitTypes([{ id: 42, code: 'oversize', name: 'Oversize', is_active: true }]);
+      setPrintTechniques([{ id: 7, code: 'screen_print', name: 'Serigrafía', is_active: true }]);
+      setCatalogLoadState('fit-types', 'success');
+      setCatalogLoadState('print-techniques', 'success');
+      setCurrentProduct({
+        id: 1,
+        code: 'DRP01',
+        slug: 'distorsion',
+        title: 'DISTORSIÓN',
+        name: 'DISTORSIÓN',
+        status: 'draft',
+        collection_id: 1,
+        collection_slug: 'drop-01',
+        is_publishable: false,
+        issues: ['Falta Corte / Fit'],
+      } as any);
+
+      const savedReady = {
+        id: 1,
+        code: 'DRP01',
+        slug: 'distorsion',
+        title: 'DISTORSIÓN',
+        name: 'DISTORSIÓN',
+        status: 'draft',
+        collection_id: 1,
+        collection_slug: 'drop-01',
+        fit_type_id: 42,
+        fit_type_code: 'oversize',
+        print_technique_id: 7,
+        print_technique_code: 'screen_print',
+        is_publishable: true,
+        issues: [],
+      } as any;
+
+      const updateSpy = vi.spyOn(api, 'updateProduct').mockResolvedValue(savedReady);
+      const getSpy = vi.spyOn(api, 'getProductByCode').mockResolvedValue(savedReady);
+
+      initFormDatos();
+      await listeners['submit']({ preventDefault: vi.fn() });
+
+      expect(readinessEl.innerHTML).toContain('Lista para publicar');
+      expect(publishBtn.setAttribute).toHaveBeenCalledWith('aria-disabled', 'false');
+
+      updateSpy.mockRestore();
+      getSpy.mockRestore();
+    });
+
+    it('si PATCH persiste con éxito pero falla getProductByCode, confirma guardado y muestra botón Reintentar auditoría', async () => {
+      const { initFormDatos } = await import('./product-detail/forms');
+      const {
+        setCatalogLoadState,
+        setFitTypes,
+        setPrintTechniques,
+        setCurrentCode,
+        setCurrentCollections,
+      } = await import('./product-detail/state');
+
+      const localElements: Record<string, any> = {};
+      vi.stubGlobal('document', {
+        getElementById: vi.fn((id: string) => localElements[id] ?? null),
+        querySelector: vi.fn(() => null),
+        querySelectorAll: vi.fn(() => []),
+      });
+
+      const listeners: Record<string, any> = {};
+      const submitBtn = { disabled: false, setAttribute: vi.fn(), removeAttribute: vi.fn() };
+      const retryBtn = { addEventListener: vi.fn() };
+      const readinessEl = {
+        className: '',
+        innerHTML: '',
+        textContent: '',
+        classList: { add: vi.fn(), remove: vi.fn() },
+        querySelector: vi.fn(() => retryBtn),
+      };
+
+      localElements['form-product-datos'] = {
+        addEventListener: vi.fn((evt: string, cb: any) => { listeners[evt] = cb; }),
+        querySelector: vi.fn(() => submitBtn),
+      };
+      localElements['product-readiness-summary'] = readinessEl;
+      localElements['detail-title'] = { value: 'DISTORSIÓN' };
+      localElements['detail-price'] = { value: '120000' };
+      localElements['detail-collection'] = { value: '1' };
+      localElements['detail-description'] = { value: 'Heavyweight' };
+      localElements['detail-category'] = { value: '1', disabled: false };
+      localElements['detail-fit-type'] = { value: '42', disabled: false, innerHTML: '' };
+      localElements['detail-print-technique'] = { value: '7', disabled: false, innerHTML: '' };
+      localElements['detail-fabric-composition'] = { value: '1', selectedOptions: [{ textContent: '100% Algodón' }], disabled: false };
+      localElements['detail-fabric-weight'] = { value: '240' };
+      localElements['detail-care'] = { value: 'Lavar en frío' };
+      localElements['detail-specs-verified'] = { checked: true };
+
+      setCurrentCode('DRP01');
+      setCurrentCollections([{ id: 1, slug: 'drop-01', title: 'Drop 01' } as any]);
+      setFitTypes([{ id: 42, code: 'oversize', name: 'Oversize', is_active: true }]);
+      setPrintTechniques([{ id: 7, code: 'screen_print', name: 'Serigrafía', is_active: true }]);
+      setCatalogLoadState('fit-types', 'success');
+      setCatalogLoadState('print-techniques', 'success');
+      setCurrentProduct({
+        id: 1,
+        code: 'DRP01',
+        slug: 'distorsion',
+        title: 'DISTORSIÓN',
+        name: 'DISTORSIÓN',
+        status: 'draft',
+        collection_id: 1,
+        collection_slug: 'drop-01',
+      } as any);
+
+      const savedProd = {
+        id: 1,
+        code: 'DRP01',
+        slug: 'distorsion',
+        title: 'DISTORSIÓN',
+        name: 'DISTORSIÓN',
+        status: 'draft',
+        collection_id: 1,
+        collection_slug: 'drop-01',
+        fit_type_id: 42,
+        print_technique_id: 7,
+        is_publishable: true,
+        issues: [],
+      } as any;
+
+      const updateSpy = vi.spyOn(api, 'updateProduct').mockResolvedValue(savedProd);
+      const getSpy = vi.spyOn(api, 'getProductByCode').mockRejectedValue({
+        error: { code: 'network_error', message: 'Error de red' },
+      });
+
+      initFormDatos();
+      await listeners['submit']({ preventDefault: vi.fn() });
+
+      expect(readinessEl.innerHTML).toContain('Reintentar auditoría');
+      expect(readinessEl.innerHTML).toContain('guardados');
+
+      updateSpy.mockRestore();
+      getSpy.mockRestore();
+    });
+  });
+
+  describe('038 US3 / T022 — Paridad DemoStorage y preservación de selecciones visibles ante rechazo', () => {
+    it('DemoStorage.updateProduct prioriza ID válido sobre *_code null, rechaza conflicto/inactivo/published y recalcula readiness', async () => {
+      const { DemoStorage } = await import('../lib/demo-storage');
+      const storeMap = new Map<string, string>();
+      const sessionMock = {
+        getItem: vi.fn((k: string) => storeMap.get(k) ?? null),
+        setItem: vi.fn((k: string, v: string) => storeMap.set(k, v)),
+        removeItem: vi.fn((k: string) => storeMap.delete(k)),
+        clear: vi.fn(() => storeMap.clear()),
+      };
+      vi.stubGlobal('sessionStorage', sessionMock);
+      vi.stubGlobal('window', {
+        sessionStorage: sessionMock,
+        location: { hostname: 'localhost', pathname: '/admin/products/detail', search: '?code=DRP01' },
+        dispatchEvent: vi.fn(),
+      });
+
+      DemoStorage.initialize(true);
+      const allProds = DemoStorage.getProducts();
+      const draftProd = allProds.find(p => p.status === 'draft') || allProds[0];
+      const fits = DemoStorage.getReferenceCatalog('fit-types');
+      const prints = DemoStorage.getReferenceCatalog('print-techniques');
+      const fit1 = fits[0];
+      const fit2 = fits[1] || fits[0];
+      const pt1 = prints[0];
+
+      // 1. Defensa ante payload mixto { fit_type_id: fit1.id, fit_type_code: null }
+      const updated = DemoStorage.updateProduct(draftProd.code, {
+        fit_type_id: fit1.id,
+        fit_type_code: null,
+        print_technique_id: pt1.id,
+        print_technique_code: null,
+      } as any);
+      expect(updated.fit_type_id).toBe(fit1.id);
+      expect(updated.fit_type_code).toBe(fit1.code);
+      expect(updated.print_technique_id).toBe(pt1.id);
+      expect(updated.print_technique_code).toBe(pt1.code);
+
+      // 2. Conflicto ID vs código distinto -> rechaza 422
+      if (fit1.id !== fit2.id) {
+        expect(() => DemoStorage.updateProduct(draftProd.code, {
+          fit_type_id: fit1.id,
+          fit_type_code: fit2.code,
+        } as any)).toThrow();
+      }
+
+      // 3. Intento de vaciar fit_type_id en pieza publicada -> rechaza 422
+      const publishedProd = allProds.find(p => p.status === 'published');
+      if (publishedProd) {
+        expect(() => DemoStorage.updateProduct(publishedProd.code, {
+          fit_type_id: null,
+        } as any)).toThrow();
+      }
+    });
+
+    it('preserva las selecciones visibles en el formulario cuando el PATCH es rechazado por el servidor (FR-019)', async () => {
+      const { initFormDatos } = await import('./product-detail/forms');
+      const {
+        setCatalogLoadState,
+        setFitTypes,
+        setPrintTechniques,
+        setCurrentCode,
+        setCurrentCollections,
+      } = await import('./product-detail/state');
+
+      const localElements: Record<string, any> = {};
+      vi.stubGlobal('document', {
+        getElementById: vi.fn((id: string) => localElements[id] ?? null),
+        querySelector: vi.fn(() => null),
+        querySelectorAll: vi.fn(() => []),
+      });
+
+      const listeners: Record<string, any> = {};
+      const submitBtn = { disabled: false, setAttribute: vi.fn(), removeAttribute: vi.fn() };
+      localElements['form-product-datos'] = {
+        addEventListener: vi.fn((evt: string, cb: any) => { listeners[evt] = cb; }),
+        querySelector: vi.fn(() => submitBtn),
+      };
+      localElements['form-datos-alert'] = {
+        classList: { add: vi.fn(), remove: vi.fn() },
+        textContent: '',
+        focus: vi.fn(),
+      };
+      localElements['detail-title'] = { value: 'DISTORSIÓN' };
+      localElements['detail-price'] = { value: '120000' };
+      localElements['detail-collection'] = { value: '1' };
+      localElements['detail-description'] = { value: 'Heavyweight' };
+      localElements['detail-category'] = { value: '1', disabled: false };
+      localElements['detail-fit-type'] = { value: '42', disabled: false, innerHTML: '' };
+      localElements['detail-print-technique'] = { value: '7', disabled: false, innerHTML: '' };
+      localElements['detail-fabric-composition'] = { value: '1', selectedOptions: [{ textContent: '100% Algodón' }], disabled: false };
+      localElements['detail-fabric-weight'] = { value: '240' };
+      localElements['detail-care'] = { value: 'Lavar en frío' };
+      localElements['detail-specs-verified'] = { checked: true };
+
+      setCurrentCode('DRP01');
+      setCurrentCollections([{ id: 1, slug: 'drop-01', title: 'Drop 01' } as any]);
+      setFitTypes([{ id: 42, code: 'oversize', name: 'Oversize', is_active: true }]);
+      setPrintTechniques([{ id: 7, code: 'screen_print', name: 'Serigrafía', is_active: true }]);
+      setCatalogLoadState('fit-types', 'success');
+      setCatalogLoadState('print-techniques', 'success');
+      setCurrentProduct({
+        id: 1,
+        code: 'DRP01',
+        slug: 'distorsion',
+        title: 'DISTORSIÓN',
+        name: 'DISTORSIÓN',
+        status: 'published',
+        collection_id: 1,
+        collection_slug: 'drop-01',
+        fit_type_id: 1,
+        print_technique_id: 1,
+      } as any);
+
+      const updateSpy = vi.spyOn(api, 'updateProduct').mockRejectedValue({
+        error: {
+          code: 'published_mandatory_field',
+          message: 'La pieza se encuentra publicada: Corte / Fit es obligatorio y no puede quedar vacío.',
+        },
+      });
+
+      initFormDatos();
+      await listeners['submit']({ preventDefault: vi.fn() });
+
+      // Las selecciones elegidas siguen intactas en el DOM del formulario
+      expect(localElements['detail-fit-type'].value).toBe('42');
+      expect(localElements['detail-print-technique'].value).toBe('7');
+      expect(submitBtn.disabled).toBe(false);
+
+      updateSpy.mockRestore();
+    });
+  });
+
+  describe('038 US4 / T028 — Omisión protectora ante catálogo caído/vacío, doble clic, foco y sesión 401/403', () => {
+    it('omite fit_type_* y print_technique_* del PATCH si sus catálogos están en error o empty (FR-016)', async () => {
+      const { initFormDatos } = await import('./product-detail/forms');
+      const {
+        setCatalogLoadState,
+        setCurrentCode,
+        setCurrentCollections,
+      } = await import('./product-detail/state');
+
+      const localElements: Record<string, any> = {};
+      vi.stubGlobal('document', {
+        getElementById: vi.fn((id: string) => localElements[id] ?? null),
+        querySelector: vi.fn(() => null),
+        querySelectorAll: vi.fn(() => []),
+      });
+
+      const listeners: Record<string, any> = {};
+      const submitBtn = { disabled: false, setAttribute: vi.fn(), removeAttribute: vi.fn() };
+      localElements['form-product-datos'] = {
+        addEventListener: vi.fn((evt: string, cb: any) => { listeners[evt] = cb; }),
+        querySelector: vi.fn(() => submitBtn),
+      };
+      localElements['detail-title'] = { value: 'DISTORSIÓN EDITADA' };
+      localElements['detail-price'] = { value: '120000' };
+      localElements['detail-collection'] = { value: '1' };
+      localElements['detail-description'] = { value: 'Heavyweight' };
+      localElements['detail-category'] = { value: '1', disabled: false };
+      localElements['detail-fit-type'] = { value: '', disabled: true, innerHTML: '' };
+      localElements['detail-print-technique'] = { value: '', disabled: true, innerHTML: '' };
+      localElements['detail-fabric-composition'] = { value: '1', selectedOptions: [{ textContent: '100% Algodón' }], disabled: false };
+      localElements['detail-fabric-weight'] = { value: '240' };
+      localElements['detail-care'] = { value: 'Lavar en frío' };
+      localElements['detail-specs-verified'] = { checked: true };
+
+      setCurrentCode('DRP01');
+      setCurrentCollections([{ id: 1, slug: 'drop-01', title: 'Drop 01' } as any]);
+      setCatalogLoadState('fit-types', 'error');
+      setCatalogLoadState('print-techniques', 'empty');
+      setCurrentProduct({
+        id: 1,
+        code: 'DRP01',
+        slug: 'distorsion',
+        title: 'DISTORSIÓN',
+        name: 'DISTORSIÓN',
+        status: 'draft',
+        collection_id: 1,
+        collection_slug: 'drop-01',
+        fit_type_id: 42,
+        print_technique_id: 7,
+      } as any);
+
+      const updateSpy = vi.spyOn(api, 'updateProduct').mockResolvedValue({
+        id: 1,
+        code: 'DRP01',
+        title: 'DISTORSIÓN EDITADA',
+        name: 'DISTORSIÓN EDITADA',
+        status: 'draft',
+        fit_type_id: 42,
+        print_technique_id: 7,
+      } as any);
+      const getSpy = vi.spyOn(api, 'getProductByCode').mockResolvedValue({
+        id: 1,
+        code: 'DRP01',
+        title: 'DISTORSIÓN EDITADA',
+        name: 'DISTORSIÓN EDITADA',
+        status: 'draft',
+        fit_type_id: 42,
+        print_technique_id: 7,
+      } as any);
+
+      initFormDatos();
+      await listeners['submit']({ preventDefault: vi.fn() });
+
+      const sentPayload = updateSpy.mock.calls[0][1] as Record<string, unknown>;
+      expect(sentPayload).not.toHaveProperty('fit_type_id');
+      expect(sentPayload).not.toHaveProperty('fit_type_code');
+      expect(sentPayload).not.toHaveProperty('print_technique_id');
+      expect(sentPayload).not.toHaveProperty('print_technique_code');
+
+      updateSpy.mockRestore();
+      getSpy.mockRestore();
+    });
+
+    it('bloquea doble clic durante envío (aria-busy + disabled) y traslada foco a #form-datos-alert ante timeout/401/403 (FR-014/FR-017/FR-018)', async () => {
+      const { initFormDatos } = await import('./product-detail/forms');
+      const {
+        setCatalogLoadState,
+        setCurrentCode,
+        setCurrentCollections,
+      } = await import('./product-detail/state');
+
+      const localElements: Record<string, any> = {};
+      vi.stubGlobal('document', {
+        getElementById: vi.fn((id: string) => localElements[id] ?? null),
+        querySelector: vi.fn(() => null),
+        querySelectorAll: vi.fn(() => []),
+      });
+
+      const listeners: Record<string, any> = {};
+      const submitBtn = { disabled: false, setAttribute: vi.fn(), removeAttribute: vi.fn() };
+      const alertMock = {
+        classList: { add: vi.fn(), remove: vi.fn() },
+        textContent: '',
+        focus: vi.fn(),
+      };
+      localElements['form-product-datos'] = {
+        addEventListener: vi.fn((evt: string, cb: any) => { listeners[evt] = cb; }),
+        querySelector: vi.fn(() => submitBtn),
+      };
+      localElements['form-datos-alert'] = alertMock;
+      localElements['detail-title'] = { value: 'DISTORSIÓN' };
+      localElements['detail-price'] = { value: '120000' };
+      localElements['detail-collection'] = { value: '1' };
+      localElements['detail-description'] = { value: 'Heavyweight' };
+      localElements['detail-category'] = { value: '1', disabled: false };
+      localElements['detail-fit-type'] = { value: '42', disabled: false, innerHTML: '' };
+      localElements['detail-print-technique'] = { value: '7', disabled: false, innerHTML: '' };
+      localElements['detail-fabric-composition'] = { value: '1', selectedOptions: [{ textContent: '100% Algodón' }], disabled: false };
+      localElements['detail-fabric-weight'] = { value: '240' };
+      localElements['detail-care'] = { value: 'Lavar en frío' };
+      localElements['detail-specs-verified'] = { checked: true };
+
+      setCurrentCode('DRP01');
+      setCurrentCollections([{ id: 1, slug: 'drop-01', title: 'Drop 01' } as any]);
+      setCatalogLoadState('fit-types', 'success');
+      setCatalogLoadState('print-techniques', 'success');
+      setCurrentProduct({
+        id: 1,
+        code: 'DRP01',
+        slug: 'distorsion',
+        title: 'DISTORSIÓN',
+        name: 'DISTORSIÓN',
+        status: 'draft',
+        collection_id: 1,
+        collection_slug: 'drop-01',
+      } as any);
+
+      let rejectFirst!: (reason?: any) => void;
+      const pendingPromise = new Promise((_res, rej) => { rejectFirst = rej; });
+      const updateSpy = vi.spyOn(api, 'updateProduct').mockReturnValue(pendingPromise as any);
+
+      initFormDatos();
+      const firstSubmit = listeners['submit']({ preventDefault: vi.fn() });
+      // Segundo clic mientras el primero sigue en vuelo debe ignorarse
+      await listeners['submit']({ preventDefault: vi.fn() });
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+      expect(submitBtn.disabled).toBe(true);
+      expect(submitBtn.setAttribute).toHaveBeenCalledWith('aria-busy', 'true');
+
+      rejectFirst({
+        error: {
+          code: 'timeout_error',
+          message: 'El servidor tardó demasiado en responder. Tus selecciones se conservan en pantalla; intenta guardar nuevamente.',
+        },
+      });
+      await firstSubmit;
+
+      expect(submitBtn.disabled).toBe(false);
+      expect(submitBtn.removeAttribute).toHaveBeenCalledWith('aria-busy');
+      expect(alertMock.classList.remove).toHaveBeenCalledWith('hidden');
+      expect(alertMock.textContent).toContain('tardó demasiado');
+      expect(alertMock.focus).toHaveBeenCalled();
+
+      updateSpy.mockRestore();
+    });
+
+    it('traslada el foco al desplegable afectado (#detail-fit-type o #detail-print-technique) cuando el error señala ese campo habilitado (038 / T040 / FR-014)', async () => {
+      const { initFormDatos } = await import('./product-detail/forms');
+      const {
+        setCatalogLoadState,
+        setCurrentCode,
+        setCurrentCollections,
+      } = await import('./product-detail/state');
+
+      const localElements: Record<string, any> = {};
+      vi.stubGlobal('document', {
+        getElementById: vi.fn((id: string) => localElements[id] ?? null),
+        querySelector: vi.fn(() => null),
+        querySelectorAll: vi.fn(() => []),
+      });
+
+      const listeners: Record<string, any> = {};
+      const submitBtn = { disabled: false, setAttribute: vi.fn(), removeAttribute: vi.fn() };
+      const alertMock = {
+        classList: { add: vi.fn(), remove: vi.fn() },
+        textContent: '',
+        focus: vi.fn(),
+      };
+      const fitSelect = { value: '42', disabled: false, innerHTML: '', focus: vi.fn() };
+      const printSelect = { value: '7', disabled: false, innerHTML: '', focus: vi.fn() };
+
+      localElements['form-product-datos'] = {
+        addEventListener: vi.fn((evt: string, cb: any) => { listeners[evt] = cb; }),
+        querySelector: vi.fn(() => submitBtn),
+      };
+      localElements['form-datos-alert'] = alertMock;
+      localElements['detail-title'] = { value: 'DISTORSIÓN' };
+      localElements['detail-price'] = { value: '120000' };
+      localElements['detail-collection'] = { value: '1' };
+      localElements['detail-description'] = { value: 'Heavyweight' };
+      localElements['detail-category'] = { value: '1', disabled: false };
+      localElements['detail-fit-type'] = fitSelect;
+      localElements['detail-print-technique'] = printSelect;
+      localElements['detail-fabric-composition'] = { value: '1', selectedOptions: [{ textContent: '100% Algodón' }], disabled: false };
+      localElements['detail-fabric-weight'] = { value: '240' };
+      localElements['detail-care'] = { value: 'Lavar en frío' };
+      localElements['detail-specs-verified'] = { checked: true };
+
+      setCurrentCode('DRP01');
+      setCurrentCollections([{ id: 1, slug: 'drop-01', title: 'Drop 01' } as any]);
+      setCatalogLoadState('fit-types', 'success');
+      setCatalogLoadState('print-techniques', 'success');
+      setCurrentProduct({
+        id: 1,
+        code: 'DRP01',
+        slug: 'distorsion',
+        title: 'DISTORSIÓN',
+        name: 'DISTORSIÓN',
+        status: 'draft',
+        collection_id: 1,
+        collection_slug: 'drop-01',
+      } as any);
+
+      const updateSpy = vi.spyOn(api, 'updateProduct').mockRejectedValueOnce({
+        error: {
+          code: 'fit_type_inactive',
+          message: 'La opción seleccionada para Corte / Fit se encuentra inactiva o fuera de vigencia.',
+        },
+      }).mockRejectedValueOnce({
+        error: {
+          code: 'print_technique_not_found',
+          message: 'La referencia seleccionada para Técnica de Impresión Gráfica no existe en el catálogo.',
+        },
+      });
+
+      initFormDatos();
+      await listeners['submit']({ preventDefault: vi.fn() });
+      expect(fitSelect.focus).toHaveBeenCalledTimes(1);
+
+      await listeners['submit']({ preventDefault: vi.fn() });
+      expect(printSelect.focus).toHaveBeenCalledTimes(1);
+
+      updateSpy.mockRestore();
+    });
+
+    it('DemoStorage valida formato estricto de códigos (422) y evalúa size_chart, variantes activas y portadas en is_publishable (038 / T041)', async () => {
+      const { DemoStorage } = await import('../lib/demo-storage');
+      const storeMap = new Map<string, string>();
+      const sessionMock = {
+        getItem: vi.fn((k: string) => storeMap.get(k) ?? null),
+        setItem: vi.fn((k: string, v: string) => storeMap.set(k, v)),
+        removeItem: vi.fn((k: string) => storeMap.delete(k)),
+        clear: vi.fn(() => storeMap.clear()),
+      };
+      vi.stubGlobal('sessionStorage', sessionMock);
+      vi.stubGlobal('window', {
+        sessionStorage: sessionMock,
+        location: { hostname: 'localhost', pathname: '/admin/products/detail', search: '?code=DRP01' },
+        dispatchEvent: vi.fn(),
+      });
+
+      DemoStorage.initialize(true);
+      const draftProd = DemoStorage.getProducts().find(p => p.status === 'draft')!;
+
+      // Código malformado (mayúsculas / caracteres especiales) -> 422 validation_error
+      try {
+        DemoStorage.updateProduct(draftProd.code, { fit_type_code: 'INVALID-CODE!' } as any);
+        expect.unreachable('Debió rechazar código malformado');
+      } catch (err: any) {
+        expect(err?.error?.code).toBe('validation_error');
+        expect(err?.error?.message).toContain('Corte / Fit');
+      }
+
+      // Pieza sin guía de tallas (size_chart_id = null) no puede quedar is_publishable = true
+      const fits = DemoStorage.getReferenceCatalog('fit-types');
+      const prints = DemoStorage.getReferenceCatalog('print-techniques');
+      const updatedNoChart = DemoStorage.updateProduct(draftProd.code, {
+        price_cop: 120000,
+        fit_type_id: fits[0].id,
+        print_technique_id: prints[0].id,
+        fabric_composition: '100% Algodón',
+        care_instructions: 'Lavar en frío',
+        specs_verified: true,
+        size_chart_id: null,
+      } as any);
+      expect((updatedNoChart as any).is_publishable).toBe(false);
+      expect((updatedNoChart as any).issues.some((i: string) => /tallas/i.test(i))).toBe(true);
+    });
+  });
 });

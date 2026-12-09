@@ -645,6 +645,7 @@ const initialInquiryUrl = initialVariant
   import { addItem, requestOpenCartDrawer } from '../../lib/cart-store';
   import { isVariantPurchasable } from '../../scripts/cart-drawer';
   import { publicApi } from '../../lib/public-api';
+  import { resolveLeadFeedback } from '../../lib/lead-capture';
   import type { ProductDetailOut, VariantOut } from '../../types/storefront';
 
   function initVariantSelector() {
@@ -691,8 +692,7 @@ const initialInquiryUrl = initialVariant
 
         if (!emailInput || !consentInput || !submitBtn) return;
 
-        const email = emailInput.value.trim();
-        const activeSku = activeSkuDisplayEl?.textContent || product.code;
+        const email = emailInput.value.trim().toLowerCase();
 
         submitBtn.disabled = true;
         restockFeedback.classList.add('is-hidden');
@@ -701,10 +701,9 @@ const initialInquiryUrl = initialVariant
         try {
           const res = await publicApi.registerLead({
             email,
-            purpose: 'restock_notification',
-            sku: activeSku,
+            purpose: 'launch_notification',
             collection_slug: product.collection_slug,
-            consent_privacy_policy: consentInput.checked,
+            consent: consentInput.checked,
             website: hpInput?.value || undefined,
             source: 'product_restock',
           });
@@ -713,8 +712,8 @@ const initialInquiryUrl = initialVariant
           restockFeedback.className = 'restock-feedback success';
           restockFeedback.classList.remove('is-hidden');
           restockForm.reset();
-        } catch (err: any) {
-          restockFeedback.textContent = err.message || 'Hubo un error al procesar tu solicitud. Intenta nuevamente.';
+        } catch (err: unknown) {
+          restockFeedback.textContent = resolveLeadFeedback(err);
           restockFeedback.className = 'restock-feedback error';
           restockFeedback.classList.remove('is-hidden');
         } finally {

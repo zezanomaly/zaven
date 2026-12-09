@@ -6,7 +6,7 @@ import '../styles/global.css';
 
 export interface Props {
   title: string;
-  activeNav?: 'dashboard' | 'collections' | 'products' | 'colors' | 'inventory' | 'orders' | 'leads' | 'audit' | 'storefront' | 'pages' | '';
+  activeNav?: 'dashboard' | 'collections' | 'products' | 'colors' | 'inventory' | 'orders' | 'leads' | 'marketing' | 'audit' | 'storefront' | 'pages' | '';
   activePath?: string;
 }
 
@@ -113,6 +113,12 @@ const currentNav = activeNav || (activePath ? activePath.replace('/admin/', '').
             <a href="/admin/leads" class={`nav-item ${currentNav === 'leads' ? 'active' : ''}`}>
               <span class="nav-icon" aria-hidden="true">●</span>
               <span>Interesados</span>
+            </a>
+          </li>
+          <li>
+            <a href="/admin/marketing/campaigns" class={`nav-item ${currentNav === 'marketing' ? 'active' : ''}`} data-nav-role="marketing-allowed">
+              <span class="nav-icon" aria-hidden="true">✉</span>
+              <span>Campañas</span>
             </a>
           </li>
           <li>
@@ -461,6 +467,14 @@ const currentNav = activeNav || (activePath ? activePath.replace('/admin/', '').
       if (session) {
         if (operatorEl) {
           operatorEl.textContent = session.email;
+        }
+        if (session.role === 'marketing') {
+          document.querySelectorAll<HTMLLIElement>('.sidebar-nav li').forEach((li) => {
+            const link = li.querySelector('a.nav-item');
+            if (!link || link.getAttribute('data-nav-role') !== 'marketing-allowed') {
+              li.hidden = true;
+            }
+          });
         }
       } else if (!SessionManager.isAuthenticated()) {
         // Redirigir a login si no hay sesión válida

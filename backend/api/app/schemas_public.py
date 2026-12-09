@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
 SLUG = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 Availability = Literal["available", "low_stock", "sold_out"]
@@ -105,15 +105,33 @@ class ProductDetailOut(ProductCardOut):
 
 
 class LeadIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", frozen=True)
 
     email: str = Field(min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     full_name: str | None = Field(None, max_length=120)
     purpose: Literal["launch_notification", "brand_news"] = "launch_notification"
     collection_slug: str | None = Field(None, max_length=80, pattern=SLUG)
     source: str = Field(pattern=r"^[a-z0-9_]{1,60}$", description="Origen de captura (p. ej. hero_form).")
-    consent: bool = Field(description="El titular aceptó la política de tratamiento de datos. Debe ser true.")
+    consent: StrictBool = Field(description="El titular aceptó la política de tratamiento de datos. Debe ser true.")
     website: str | None = Field(None, max_length=200, description="Señuelo anti-bots: debe llegar vacío.")
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _normalize_email(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            normalized = value.strip().lower()
+            if any(ord(ch) < 32 or ord(ch) == 127 for ch in normalized):
+                raise ValueError("Correo electrónico contiene caracteres de control no permitidos.")
+            return normalized
+        return value
+
+    @field_validator("full_name", mode="before")
+    @classmethod
+    def _normalize_full_name(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            trimmed = value.strip()
+            return trimmed or None
+        return value
 
     @model_validator(mode="after")
     def _rules(self) -> "LeadIn":
@@ -127,8 +145,35 @@ class LeadIn(BaseModel):
 
 
 class LeadAccepted(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     status: Literal["received"] = "received"
-    message: str = "Si el correo es válido, recibirás un mensaje para confirmar tu suscripción."
+    message: str = (
+        "¡Gracias! Si tu correo aún no está confirmado, revisa tu bandeja de entrada "
+        "o carpeta de spam para completar tu acceso prioritario."
+    )
+
+
+class LeadStructuredErrorBody(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    code: Literal["VALIDATION_ERROR", "TEMPORARY_UNAVAILABLE"]
+    message: str
+
+
+class LeadStructuredErrorOut(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    error: LeadStructuredErrorBody
+    request_id: str | None = None
+
+
+class LeadRateLimitedErrorOut(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    error: Literal["rate_limited"] = "rate_limited"
+    code: Literal["RATE_LIMITED"] = "RATE_LIMITED"
+    retry_after: int = Field(ge=1, le=60)
 
 
 class ConfirmIn(BaseModel):

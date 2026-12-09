@@ -32,15 +32,15 @@
       "source_md5": "d67db69464bc89b67b17cbfc90444e6e"
     },
     "zaven.confirm_subscription(p_token_hash bytea)": {
-      "comment": "Confirma una suscripción pendiente a partir del hash SHA-256 del token. true si se activó.",
+      "comment": "Confirma una suscripción pendiente a partir del hash SHA-256 del token y limpia contadores de enfriamiento. true si se activó.",
       "config": [
-        "search_path=pg_catalog, zaven"
+        "search_path=zaven, pg_temp"
       ],
       "execute_grantees": [
         "zaven_web"
       ],
       "security_definer": true,
-      "source_md5": "49c512646f1a0b305359850a2c34d1f8"
+      "source_md5": "62637e499966e5e5e5b411f063b9d05c"
     },
     "zaven.create_whatsapp_order(p_items jsonb, p_idempotency_key text, p_confirm_price_change boolean)": {
       "comment": "Registra de forma atómica e idempotente (ventana 60s) un pedido pendiente con precios autoritativos de servidor sin descontar inventario (SECURITY DEFINER).",
@@ -86,6 +86,17 @@
       "security_definer": false,
       "source_md5": "1230f6d43381e82159684f6d8adec613"
     },
+    "zaven.mark_lead_bounced(p_lead_public_id uuid)": {
+      "comment": "Transiciona a bounced las suscripciones vigentes de un titular tras rebote duro o queja de spam reportada por Brevo, conservando la evidencia de consentimiento.",
+      "config": [
+        "search_path=pg_catalog, zaven, pg_temp"
+      ],
+      "execute_grantees": [
+        "zaven_admin"
+      ],
+      "security_definer": true,
+      "source_md5": "56d9f3945bfed5bd6f8ff00278c02d86"
+    },
     "zaven.product_publication_issues(p zaven.products)": {
       "comment": "Lista de requisitos de publicación incumplidos por una pieza (vacía = publicable). Valida Criterio 8 portada por cada color activo diferida al COMMIT.",
       "config": null,
@@ -109,15 +120,15 @@
       "source_md5": "ecca710eb5b8511e4b3b04493a1abda3"
     },
     "zaven.register_lead(p_email text, p_full_name text, p_purpose text, p_collection_slug text, p_capture_source text, p_consent_policy_version text, p_confirmation_token_hash bytea, p_confirmation_ttl interval)": {
-      "comment": "Alta de interesado + autorización. Con p_confirmation_token_hash => doble opt-in (pending); sin él => activa. Devuelve active | pending_confirmation | already_active. Errores con prefijo zaven:.",
+      "comment": "Alta de interesado + autorización con enfriamiento de 15 min y tope de 3 despachos en ventana original de 48 h. Devuelve active | pending_confirmation | pending_throttled | already_active. Errores con prefijo zaven:.",
       "config": [
-        "search_path=pg_catalog, zaven"
+        "search_path=zaven, pg_temp"
       ],
       "execute_grantees": [
         "zaven_web"
       ],
       "security_definer": true,
-      "source_md5": "5e505b4fe063c1e274970ee095938f90"
+      "source_md5": "7f9c894e3ae4f5652dece7b424ac83cb"
     },
     "zaven.tg_assert_published_product_integrity()": {
       "comment": "Constraint trigger diferido: valida las reglas de publicación de las piezas publicadas afectadas.",
@@ -342,6 +353,445 @@
         {
           "definition": "CREATE TRIGGER trg_change_log_before_update_prevent_mutation BEFORE DELETE OR UPDATE ON audit.change_log FOR EACH ROW EXECUTE FUNCTION zaven.tg_prevent_mutation()",
           "name": "trg_change_log_before_update_prevent_mutation"
+        }
+      ]
+    },
+    "zaven.brevo_propagation_outbox": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "lead_public_id",
+          "not_null": true,
+          "type": "uuid"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "operation",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Correo cifrado con Fernet AEAD derivado de ZAVEN_SESSION_SECRET; redactado en auditoría y destruido al confirmar Brevo.",
+          "default": null,
+          "identity": null,
+          "name": "encrypted_email",
+          "not_null": true,
+          "type": "bytea"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "attempts",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "last_error",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "next_retry_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Cola efímera cifrada AEAD para reintentar bajas y supresiones hacia Brevo ante indisponibilidad temporal; las filas se borran físicamente al confirmarse.",
+      "constraints": [
+        {
+          "definition": "CHECK ((attempts >= 0))",
+          "name": "ck_brevo_propagation_outbox_attempts_non_negative",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((octet_length(encrypted_email) > 0))",
+          "name": "ck_brevo_propagation_outbox_email_non_empty",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((last_error IS NULL) OR (char_length(last_error) <= 300)))",
+          "name": "ck_brevo_propagation_outbox_last_error_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((operation = ANY (ARRAY['unsubscribe'::text, 'anonymize'::text])))",
+          "name": "ck_brevo_propagation_outbox_op_valid",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_brevo_propagation_outbox",
+          "type": "p"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE INDEX ix_brevo_propagation_outbox_next_retry_at ON zaven.brevo_propagation_outbox USING btree (next_retry_at)",
+          "name": "ix_brevo_propagation_outbox_next_retry_at",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX pk_brevo_propagation_outbox ON zaven.brevo_propagation_outbox USING btree (id)",
+          "name": "pk_brevo_propagation_outbox",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX ux_brevo_propagation_outbox_lead_op ON zaven.brevo_propagation_outbox USING btree (lead_public_id, operation)",
+          "name": "ux_brevo_propagation_outbox_lead_op",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "DELETE"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_brevo_propagation_outbox_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.brevo_propagation_outbox FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id', 'encrypted_email')",
+          "name": "trg_brevo_propagation_outbox_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_brevo_propagation_outbox_before_update_set_updated_at BEFORE UPDATE ON zaven.brevo_propagation_outbox FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_brevo_propagation_outbox_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.brevo_sync_runs": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": "gen_random_uuid()",
+          "identity": null,
+          "name": "public_id",
+          "not_null": true,
+          "type": "uuid"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "list_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Finalidad legal filtrada conforme a la Ley 1581 de 2012: brand_news | launch_notification.",
+          "default": "'brand_news'::text",
+          "identity": null,
+          "name": "purpose",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "collection_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": "'running'::text",
+          "identity": null,
+          "name": "status",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "total_eligible",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "batches_completed",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "batches_total",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "contacts_synced",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "contacts_excluded",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "contacts_failed",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": "Cursor determinista por zaven.leads.id del último lote confirmado para reanudación segura.",
+          "default": "0",
+          "identity": null,
+          "name": "last_processed_lead_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "duration_ms",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "error_summary",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "initiated_by",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "started_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "finished_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Corridas asíncronas por lotes e idempotentes de sincronización de suscriptores confirmados hacia listas de Brevo.",
+      "constraints": [
+        {
+          "definition": "CHECK (((total_eligible >= 0) AND (batches_completed >= 0) AND (batches_total >= 0) AND (contacts_synced >= 0) AND (contacts_excluded >= 0) AND (contacts_failed >= 0) AND (last_processed_lead_id >= 0)))",
+          "name": "ck_brevo_sync_runs_counts_non_negative",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((duration_ms IS NULL) OR (duration_ms >= 0)))",
+          "name": "ck_brevo_sync_runs_duration_non_negative",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((error_summary IS NULL) OR (char_length(error_summary) <= 500)))",
+          "name": "ck_brevo_sync_runs_error_summary_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((status = 'running'::text) OR (finished_at IS NOT NULL)))",
+          "name": "ck_brevo_sync_runs_finished_at_consistency",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((char_length(btrim(initiated_by)) >= 1) AND (char_length(btrim(initiated_by)) <= 160)))",
+          "name": "ck_brevo_sync_runs_initiated_by_non_empty",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((list_id > 0))",
+          "name": "ck_brevo_sync_runs_list_id_positive",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((((purpose = 'launch_notification'::text) AND (collection_id IS NOT NULL)) OR ((purpose = 'brand_news'::text) AND (collection_id IS NULL))))",
+          "name": "ck_brevo_sync_runs_purpose_collection",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((purpose = ANY (ARRAY['brand_news'::text, 'launch_notification'::text])))",
+          "name": "ck_brevo_sync_runs_purpose_valid",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((status = ANY (ARRAY['running'::text, 'completed'::text, 'partial_failure'::text, 'failed'::text])))",
+          "name": "ck_brevo_sync_runs_status_valid",
+          "type": "c"
+        },
+        {
+          "definition": "FOREIGN KEY (collection_id) REFERENCES zaven.collections(id) ON DELETE RESTRICT",
+          "name": "fk_brevo_sync_runs_collection_id",
+          "type": "f"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_brevo_sync_runs",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (public_id)",
+          "name": "uq_brevo_sync_runs_public_id",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE INDEX ix_brevo_sync_runs_collection_id ON zaven.brevo_sync_runs USING btree (collection_id)",
+          "name": "ix_brevo_sync_runs_collection_id",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE INDEX ix_brevo_sync_runs_started_at_desc ON zaven.brevo_sync_runs USING btree (started_at DESC, id DESC)",
+          "name": "ix_brevo_sync_runs_started_at_desc",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX pk_brevo_sync_runs ON zaven.brevo_sync_runs USING btree (id)",
+          "name": "pk_brevo_sync_runs",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_brevo_sync_runs_public_id ON zaven.brevo_sync_runs USING btree (public_id)",
+          "name": "uq_brevo_sync_runs_public_id",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX ux_brevo_sync_runs_single_running ON zaven.brevo_sync_runs USING btree ((1)) WHERE (status = 'running'::text)",
+          "name": "ux_brevo_sync_runs_single_running",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_brevo_sync_runs_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.brevo_sync_runs FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
+          "name": "trg_brevo_sync_runs_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_brevo_sync_runs_before_update_immutable BEFORE UPDATE ON zaven.brevo_sync_runs FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('public_id', 'list_id', 'purpose', 'collection_id', 'initiated_by', 'started_at', 'created_at')",
+          "name": "trg_brevo_sync_runs_before_update_immutable"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_brevo_sync_runs_before_update_set_updated_at BEFORE UPDATE ON zaven.brevo_sync_runs FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_brevo_sync_runs_before_update_set_updated_at"
         }
       ]
     },
@@ -829,6 +1279,397 @@
         {
           "definition": "CREATE TRIGGER trg_colors_before_update_set_updated_at BEFORE UPDATE ON zaven.colors FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
           "name": "trg_colors_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.email_campaigns": {
+      "columns": [
+        {
+          "comment": "Clave primaria interna (nunca expuesta en contratos API).",
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": "Identificador público opaco UUID inmutable expuesto al panel administrativo.",
+          "default": "gen_random_uuid()",
+          "identity": null,
+          "name": "public_id",
+          "not_null": true,
+          "type": "uuid"
+        },
+        {
+          "comment": "Identificador numérico asignado por Brevo API v3 al crear la campaña.",
+          "default": null,
+          "identity": null,
+          "name": "brevo_campaign_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "idempotency_key",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "name",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "subject",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "template_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "list_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "sender_id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "sender_email",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "sender_name",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": "Estado canónico cerrado: draft | scheduled | sending | sent | failed | cancelled.",
+          "default": "'draft'::text",
+          "identity": null,
+          "name": "status",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "scheduled_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "recipients_count",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "sent_count",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "delivered_count",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "unique_opens_count",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "unique_clicks_count",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "unsubscriptions_count",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "hard_bounces_count",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": "0",
+          "identity": null,
+          "name": "soft_bounces_count",
+          "not_null": true,
+          "type": "integer"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "failure_reason",
+          "not_null": false,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "created_by",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "dispatched_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "completed_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Última reconciliación de estado y métricas frente a Brevo (gobierna el TTL de 5 minutos en listados).",
+          "default": null,
+          "identity": null,
+          "name": "last_reconciled_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "updated_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Registro espejo de control, concurrencia e historial de campañas de email marketing gestionadas desde ZAVEN hacia Brevo.",
+      "constraints": [
+        {
+          "definition": "CHECK ((brevo_campaign_id > 0))",
+          "name": "ck_email_campaigns_brevo_id_positive",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((char_length(btrim(created_by)) >= 1) AND (char_length(btrim(created_by)) <= 160)))",
+          "name": "ck_email_campaigns_created_by_non_empty",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((failure_reason IS NULL) OR (char_length(failure_reason) <= 500)))",
+          "name": "ck_email_campaigns_failure_reason_length",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((idempotency_key IS NULL) OR (idempotency_key ~ '^[A-Za-z0-9_-]{16,128}$'::text)))",
+          "name": "ck_email_campaigns_idempotency_key_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((list_id > 0))",
+          "name": "ck_email_campaigns_list_id_positive",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((recipients_count >= 0) AND (sent_count >= 0) AND (delivered_count >= 0) AND (unique_opens_count >= 0) AND (unique_clicks_count >= 0) AND (unsubscriptions_count >= 0) AND (hard_bounces_count >= 0) AND (soft_bounces_count >= 0)))",
+          "name": "ck_email_campaigns_metrics_non_negative",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((((char_length(btrim(name)) >= 3) AND (char_length(btrim(name)) <= 120)) AND (name !~ '[\\x00-\\x1F\\x7F]'::text)))",
+          "name": "ck_email_campaigns_name_bounds",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((status <> 'scheduled'::text) OR (scheduled_at IS NOT NULL)))",
+          "name": "ck_email_campaigns_scheduled_requires_at",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((char_length(sender_email) <= 254) AND (sender_email = lower(sender_email)) AND (sender_email ~ '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$'::text)))",
+          "name": "ck_email_campaigns_sender_email_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((sender_id > 0))",
+          "name": "ck_email_campaigns_sender_id_positive",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((char_length(btrim(sender_name)) >= 2) AND (char_length(btrim(sender_name)) <= 80)))",
+          "name": "ck_email_campaigns_sender_name_bounds",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'scheduled'::text, 'sending'::text, 'sent'::text, 'failed'::text, 'cancelled'::text])))",
+          "name": "ck_email_campaigns_status_valid",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((((char_length(btrim(subject)) >= 3) AND (char_length(btrim(subject)) <= 150)) AND (subject !~ '[\\x00-\\x1F\\x7F\\r\\n]'::text)))",
+          "name": "ck_email_campaigns_subject_bounds",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((template_id > 0))",
+          "name": "ck_email_campaigns_template_id_positive",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_email_campaigns",
+          "type": "p"
+        },
+        {
+          "definition": "UNIQUE (brevo_campaign_id)",
+          "name": "uq_email_campaigns_brevo_campaign_id",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (idempotency_key)",
+          "name": "uq_email_campaigns_idempotency_key",
+          "type": "u"
+        },
+        {
+          "definition": "UNIQUE (public_id)",
+          "name": "uq_email_campaigns_public_id",
+          "type": "u"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE INDEX ix_email_campaigns_created_at_desc ON zaven.email_campaigns USING btree (created_at DESC, id DESC)",
+          "name": "ix_email_campaigns_created_at_desc",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE INDEX ix_email_campaigns_reconcile ON zaven.email_campaigns USING btree (status, last_reconciled_at) WHERE (status = ANY (ARRAY['draft'::text, 'scheduled'::text, 'sending'::text, 'sent'::text]))",
+          "name": "ix_email_campaigns_reconcile",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX pk_email_campaigns ON zaven.email_campaigns USING btree (id)",
+          "name": "pk_email_campaigns",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_email_campaigns_brevo_campaign_id ON zaven.email_campaigns USING btree (brevo_campaign_id)",
+          "name": "uq_email_campaigns_brevo_campaign_id",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_email_campaigns_idempotency_key ON zaven.email_campaigns USING btree (idempotency_key)",
+          "name": "uq_email_campaigns_idempotency_key",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX uq_email_campaigns_public_id ON zaven.email_campaigns USING btree (public_id)",
+          "name": "uq_email_campaigns_public_id",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "UPDATE"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_email_campaigns_after_change_audit AFTER INSERT OR DELETE OR UPDATE ON zaven.email_campaigns FOR EACH ROW EXECUTE FUNCTION audit.tg_log_change('id')",
+          "name": "trg_email_campaigns_after_change_audit"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_email_campaigns_before_delete_prevent BEFORE DELETE ON zaven.email_campaigns FOR EACH ROW EXECUTE FUNCTION zaven.tg_prevent_mutation()",
+          "name": "trg_email_campaigns_before_delete_prevent"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_email_campaigns_before_update_immutable BEFORE UPDATE ON zaven.email_campaigns FOR EACH ROW EXECUTE FUNCTION zaven.tg_immutable_columns('public_id', 'brevo_campaign_id', 'created_by', 'created_at')",
+          "name": "trg_email_campaigns_before_update_immutable"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_email_campaigns_before_update_set_updated_at BEFORE UPDATE ON zaven.email_campaigns FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
+          "name": "trg_email_campaigns_before_update_set_updated_at"
         }
       ]
     },
@@ -1472,6 +2313,203 @@
         {
           "definition": "CREATE TRIGGER trg_leads_before_update_set_updated_at BEFORE UPDATE ON zaven.leads FOR EACH ROW EXECUTE FUNCTION zaven.tg_set_updated_at()",
           "name": "trg_leads_before_update_set_updated_at"
+        }
+      ]
+    },
+    "zaven.marketing_audit_events": {
+      "columns": [
+        {
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "name": "id",
+          "not_null": true,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "occurred_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "actor",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "role",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "action",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "outcome",
+          "not_null": true,
+          "type": "text"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "http_status",
+          "not_null": true,
+          "type": "smallint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "campaign_public_id",
+          "not_null": false,
+          "type": "uuid"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "brevo_campaign_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "template_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "list_id",
+          "not_null": false,
+          "type": "bigint"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "sync_run_public_id",
+          "not_null": false,
+          "type": "uuid"
+        },
+        {
+          "comment": null,
+          "default": null,
+          "identity": null,
+          "name": "lead_public_id",
+          "not_null": false,
+          "type": "uuid"
+        },
+        {
+          "comment": null,
+          "default": "'{}'::jsonb",
+          "identity": null,
+          "name": "details",
+          "not_null": true,
+          "type": "jsonb"
+        },
+        {
+          "comment": null,
+          "default": "now()",
+          "identity": null,
+          "name": "created_at",
+          "not_null": true,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "comment": "Bitácora inmutable append-only de acciones de marketing, webhooks y rechazos de seguridad/validación sin PII ni secretos.",
+      "constraints": [
+        {
+          "definition": "CHECK (((char_length(btrim(action)) >= 3) AND (char_length(btrim(action)) <= 64)))",
+          "name": "ck_marketing_audit_events_action_bounds",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((char_length(btrim(actor)) >= 1) AND (char_length(btrim(actor)) <= 160)))",
+          "name": "ck_marketing_audit_events_actor_non_empty",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((http_status >= 100) AND (http_status <= 599)))",
+          "name": "ck_marketing_audit_events_http_status_range",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((outcome = ANY (ARRAY['succeeded'::text, 'rejected_validation'::text, 'rejected_conflict'::text, 'rejected_rate_limit'::text, 'rejected_auth'::text, 'rejected_forbidden'::text, 'discarded_stale'::text, 'queued_retry'::text, 'provider_error'::text])))",
+          "name": "ck_marketing_audit_events_outcome_valid",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK ((role = ANY (ARRAY['admin'::text, 'marketing'::text, 'webhook'::text, 'public'::text, 'anonymous'::text])))",
+          "name": "ck_marketing_audit_events_role_valid",
+          "type": "c"
+        },
+        {
+          "definition": "PRIMARY KEY (id)",
+          "name": "pk_marketing_audit_events",
+          "type": "p"
+        }
+      ],
+      "indexes": [
+        {
+          "definition": "CREATE INDEX ix_marketing_audit_events_action_outcome ON zaven.marketing_audit_events USING btree (action, outcome, occurred_at DESC)",
+          "name": "ix_marketing_audit_events_action_outcome",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE INDEX ix_marketing_audit_events_occurred_at_desc ON zaven.marketing_audit_events USING btree (occurred_at DESC, id DESC)",
+          "name": "ix_marketing_audit_events_occurred_at_desc",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "definition": "CREATE UNIQUE INDEX pk_marketing_audit_events ON zaven.marketing_audit_events USING btree (id)",
+          "name": "pk_marketing_audit_events",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "privileges": [
+        {
+          "grantee": "zaven_admin",
+          "privilege": "INSERT"
+        },
+        {
+          "grantee": "zaven_admin",
+          "privilege": "SELECT"
+        }
+      ],
+      "triggers": [
+        {
+          "definition": "CREATE TRIGGER trg_marketing_audit_events_before_mutation_prevent BEFORE DELETE OR UPDATE ON zaven.marketing_audit_events FOR EACH ROW EXECUTE FUNCTION zaven.tg_prevent_mutation()",
+          "name": "trg_marketing_audit_events_before_mutation_prevent"
+        },
+        {
+          "definition": "CREATE TRIGGER trg_marketing_audit_events_before_truncate_prevent BEFORE TRUNCATE ON zaven.marketing_audit_events FOR EACH STATEMENT EXECUTE FUNCTION zaven.tg_prevent_mutation()",
+          "name": "trg_marketing_audit_events_before_truncate_prevent"
         }
       ]
     },
@@ -3818,6 +4856,22 @@
           "name": "updated_at",
           "not_null": true,
           "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Marca temporal del último despacho de correo de confirmación programado dentro del ciclo pendiente actual (enfriamiento de 15 minutos).",
+          "default": null,
+          "identity": null,
+          "name": "last_confirmation_sent_at",
+          "not_null": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "comment": "Conteo acumulado de despachos de confirmación dentro de la ventana vigente de 48 horas (tope máximo 3).",
+          "default": "0",
+          "identity": null,
+          "name": "confirmation_send_count",
+          "not_null": true,
+          "type": "smallint"
         }
       ],
       "comment": "Autorización de un interesado para una finalidad concreta, con evidencia de consentimiento.",
@@ -3830,6 +4884,11 @@
         {
           "definition": "CHECK ((capture_source ~ '^[a-z0-9_]{1,60}$'::text))",
           "name": "ck_subscriptions_capture_source_format",
+          "type": "c"
+        },
+        {
+          "definition": "CHECK (((confirmation_send_count >= 0) AND (confirmation_send_count <= 3)))",
+          "name": "ck_subscriptions_confirmation_send_count_bounds",
           "type": "c"
         },
         {

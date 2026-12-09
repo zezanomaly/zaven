@@ -1,12 +1,16 @@
 const SESSION_KEYS = {
   TOKEN: 'zaven_session_token',
   OPERATOR: 'zaven_session_operator',
+  ROLE: 'zaven_session_role',
   DEMO_ACTIVE: 'zaven_demo_active'
 } as const;
+
+export type OperatorRole = 'admin' | 'marketing';
 
 export interface SessionHydration {
   email: string;
   actor: string;
+  role: OperatorRole;
 }
 
 export class SessionManager {
@@ -24,10 +28,17 @@ export class SessionManager {
     return sessionStorage.getItem(SESSION_KEYS.OPERATOR);
   }
 
-  public static setSession(token: string, operatorEmail: string): void {
+  public static getRole(): OperatorRole {
+    if (!this.isBrowser()) return 'admin';
+    const raw = sessionStorage.getItem(SESSION_KEYS.ROLE);
+    return raw === 'marketing' ? 'marketing' : 'admin';
+  }
+
+  public static setSession(token: string, operatorEmail: string, role: OperatorRole = 'admin'): void {
     if (!this.isBrowser()) return;
     sessionStorage.setItem(SESSION_KEYS.TOKEN, token);
     sessionStorage.setItem(SESSION_KEYS.OPERATOR, operatorEmail);
+    sessionStorage.setItem(SESSION_KEYS.ROLE, role);
     // Desactivar modo demo si se inicia sesión real
     sessionStorage.removeItem(SESSION_KEYS.DEMO_ACTIVE);
   }
@@ -36,6 +47,7 @@ export class SessionManager {
     if (!this.isBrowser()) return;
     sessionStorage.setItem(SESSION_KEYS.DEMO_ACTIVE, 'true');
     sessionStorage.setItem(SESSION_KEYS.OPERATOR, operatorEmail);
+    sessionStorage.setItem(SESSION_KEYS.ROLE, 'admin');
     sessionStorage.setItem(SESSION_KEYS.TOKEN, 'demo_bearer_token');
   }
 
@@ -43,6 +55,7 @@ export class SessionManager {
     if (!this.isBrowser()) return;
     sessionStorage.removeItem(SESSION_KEYS.TOKEN);
     sessionStorage.removeItem(SESSION_KEYS.OPERATOR);
+    sessionStorage.removeItem(SESSION_KEYS.ROLE);
     sessionStorage.removeItem(SESSION_KEYS.DEMO_ACTIVE);
   }
 
@@ -68,6 +81,7 @@ export class SessionManager {
       return {
         email: this.getOperator() || 'demo@zaven.co',
         actor: 'demo:operator',
+        role: 'admin',
       };
     }
 
@@ -93,12 +107,16 @@ export class SessionManager {
 
       const data = await response.json();
       if (data && data.authenticated && data.email) {
+        const resolvedRole: OperatorRole = data.role === 'marketing' ? 'marketing' : 'admin';
         if (!token) {
-          this.setSession('active_oauth_session', data.email);
+          this.setSession('active_oauth_session', data.email, resolvedRole);
+        } else {
+          sessionStorage.setItem(SESSION_KEYS.ROLE, resolvedRole);
         }
         return {
           email: data.email,
           actor: data.actor || `google:${data.email}`,
+          role: resolvedRole,
         };
       }
       return null;

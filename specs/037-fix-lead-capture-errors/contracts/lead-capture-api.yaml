@@ -1,0 +1,209 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Public Lead Capture Contract (037-fix-lead-capture-errors)
+  version: 1.1.0
+  description: >
+    Contrato público endurecido para captación de interesados ("Únete al acceso prioritario")
+    conforme a Ley 1581 de 2012 (Habeas Data), Principio IV de la Constitución ZAVEN v1.3.0,
+    anti-enumeración estricta, enfriamiento anti-abuso y taxonomía cerrada de errores sin fuga interna.
+paths:
+  /v1/leads:
+    post:
+      operationId: registerLead
+      summary: Registrar interesado en acceso prioritario (doble opt-in asíncrono)
+      description: >
+        Acepta solicitudes públicas de suscripción validando correo normalizado, consentimiento explícito,
+        origen y propósito/colección. Responde siempre con 202 Accepted y el mismo mensaje neutro invariante
+        para correos nuevos, pendientes (< 48 h o > 48 h), confirmados, dados de baja, anonimizados y capturas
+        del campo señuelo anti-spam. El correo de confirmación se despacha de forma asíncrona en segundo plano
+        para cumplir p95 < 200 ms y paridad temporal anti-enumeración <= 50 ms.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadIn'
+      responses:
+        '202':
+          description: >
+            Solicitud aceptada de forma uniforme (anti-enumeración). Idéntica para correo nuevo,
+            pendiente vigente/expirado, ya activo, dado de baja, anonimizado o campo señuelo.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: ['no-store']
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadAccepted'
+        '422':
+          description: >
+            Entrada inválida rechazada de forma controlada (`VALIDATION_ERROR`). No expone
+            detalles internos de esquema, nombres de restricciones ni eco de PII.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: ['no-store']
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadStructuredError'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: La solicitud no contiene datos válidos.
+                request_id: req_01JEXAMPLE
+        '429':
+          description: >
+            Cuota de frecuencia excedida (máx. 5 req/min por conexión física o proxy confiable).
+            La interfaz muestra siempre el mensaje fijo sin interpolar `retry_after`.
+          headers:
+            Retry-After:
+              description: Segundos sugeridos de espera dentro de la ventana de 60 s (uso técnico).
+              schema:
+                type: integer
+                minimum: 1
+                maximum: 60
+            X-RateLimit-Limit:
+              schema:
+                type: integer
+                example: 5
+            X-RateLimit-Remaining:
+              schema:
+                type: integer
+                example: 0
+            X-RateLimit-Reset:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadRateLimitedError'
+        '503':
+          description: >
+            Indisponibilidad temporal síncrona en persistencia o programación de correo (`TEMPORARY_UNAVAILABLE`).
+            Se garantiza reversión atómica sin estados parciales ni trazas internas.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 300
+            Cache-Control:
+              schema:
+                type: string
+                enum: ['no-store']
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadStructuredError'
+              example:
+                error:
+                  code: TEMPORARY_UNAVAILABLE
+                  message: No podemos procesar tu solicitud en este momento. Intenta nuevamente en 5 minutos.
+                request_id: req_01JEXAMPLE
+components:
+  schemas:
+    LeadIn:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - source
+        - consent
+      properties:
+        email:
+          type: string
+          minLength: 3
+          maxLength: 254
+          pattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+          description: Correo del visitante (el servidor normaliza con trim y minúsculas antes de validar).
+        full_name:
+          type:
+            - string
+            - 'null'
+          maxLength: 120
+        purpose:
+          type: string
+          enum:
+            - launch_notification
+            - brand_news
+          default: launch_notification
+          description: >
+            `launch_notification` exige `collection_slug` publicado; `brand_news` exige `collection_slug` nulo/omitido.
+        collection_slug:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 80
+          pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+        source:
+          type: string
+          minLength: 1
+          maxLength: 60
+          pattern: '^[a-z0-9_]{1,60}$'
+        consent:
+          type: boolean
+          const: true
+          description: Aceptación explícita obligatoria de la política de privacidad (Ley 1581/2012).
+        website:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+          description: Campo señuelo anti-spam (debe llegar vacío para visitantes legítimos).
+    LeadAccepted:
+      type: object
+      required:
+        - status
+        - message
+      properties:
+        status:
+          type: string
+          enum:
+            - received
+        message:
+          type: string
+          const: '¡Gracias! Si tu correo aún no está confirmado, revisa tu bandeja de entrada o carpeta de spam para completar tu acceso prioritario.'
+    LeadStructuredError:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - TEMPORARY_UNAVAILABLE
+            message:
+              type: string
+        request_id:
+          type:
+            - string
+            - 'null'
+    LeadRateLimitedError:
+      type: object
+      required:
+        - error
+        - retry_after
+      properties:
+        error:
+          type: string
+          enum:
+            - rate_limited
+        code:
+          type: string
+          enum:
+            - RATE_LIMITED
+        retry_after:
+          type: integer
+          minimum: 1
+          maximum: 60

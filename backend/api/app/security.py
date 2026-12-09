@@ -13,14 +13,15 @@ import json
 import logging
 import secrets
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
+import psycopg
 from fastapi import Depends, Request
 from fastapi.security import HTTPBearer
 
 from .config import Settings
-from .errors import SessionInvalidError
-from .oauth import COOKIE_NAME, is_authorized_admin, verify_session_token
+from .errors import ForbiddenRoleError, SessionInvalidError
+from .oauth import COOKIE_NAME, resolve_operator_role, verify_session_token
 from .ratelimit import RateLimiter, client_ip, enforce
 from .services.session_service import get_session_service
 
@@ -32,6 +33,7 @@ log_audit = logging.getLogger("zaven.audit")
 class Actor:
     name: str
     source: str = "google"
+    role: Literal["admin", "marketing"] = "admin"
 
     @property
     def audit_name(self) -> str:
@@ -44,6 +46,16 @@ def hash_key(key: str) -> str:
 
 def new_admin_key() -> str:
     return "zvn_" + secrets.token_urlsafe(32)
+
+
+def is_admin_db_open(db: Any) -> bool:
+    """Devuelve True solo si el pool admin de PostgreSQL está abierto y operativo."""
+    pool = getattr(db, "admin_pool", None)
+    return bool(pool is not None and getattr(pool, "_opened", False) and not getattr(pool, "closed", False))
+
+
+class _UnauthorizedAccountError(Exception):
+    """Sesión JWT íntegra cuya cuenta ya no pertenece a ninguna lista blanca ni dominio autorizado."""
 
 
 async def authenticate(
@@ -82,8 +94,15 @@ async def authenticate(
                 raise SessionInvalidError()
 
             email = claims["sub"].strip().lower()
-            if is_authorized_admin(email, settings.allowed_emails_set, settings.allowed_domain_normalized):
-                return Actor(name=email, source="google")
+            role = resolve_operator_role(
+                email,
+                settings.allowed_emails_set,
+                settings.marketing_allowed_emails_set,
+                settings.allowed_domain_normalized,
+            )
+            if role is not None:
+                return Actor(name=email, source="google", role=role)
+            raise _UnauthorizedAccountError()
 
     # 2. Modo legado: Clave API estática (prohibido en prod; condicionado a allow_legacy_api_key)
     if settings.allow_legacy_api_key and settings.env != "prod" and authorization and authorization.lower().startswith("bearer "):
@@ -91,7 +110,7 @@ async def authenticate(
         digest = hash_key(key)
         for actor, expected in settings.admin_key_map().items():
             if hmac.compare_digest(digest, expected):
-                return Actor(name=actor, source="api")
+                return Actor(name=actor, source="api", role="admin")
 
     return None
 
@@ -103,19 +122,46 @@ def get_settings_dep(request: Request) -> Settings:
     return request.app.state.settings
 
 
-async def require_admin(
+async def _record_marketing_auth_event(
     request: Request,
-    settings: Settings = Depends(get_settings_dep),
-    _scheme=Depends(bearer_scheme),
-) -> Actor:
+    *,
+    actor_label: str,
+    role: str,
+    action: str,
+    outcome: str,
+    http_status: int,
+    details: dict[str, Any],
+) -> None:
+    db = getattr(request.app.state, "db", None)
+    if not is_admin_db_open(db):
+        return
+    try:
+        from .services.marketing_service import record_marketing_audit_event
+
+        async with db.admin(actor_label) as conn:
+            await record_marketing_audit_event(
+                conn,
+                actor=actor_label,
+                role=role,
+                action=action,
+                outcome=outcome,
+                http_status=http_status,
+                details=details,
+            )
+    except (psycopg.Error, RuntimeError, ValueError):
+        log_security.debug("marketing_auth_audit_persist_skipped", exc_info=True)
+
+
+async def _authenticate_request(request: Request, settings: Settings) -> Actor:
     limiter: RateLimiter | None = getattr(request.app.state, "admin_fail_limiter", None)
     ip = client_ip(request, trusted_proxies=settings.parsed_trusted_proxies)
     cookie_token = request.cookies.get(COOKIE_NAME)
     auth_header = request.headers.get("authorization")
+    is_marketing_path = request.url.path.startswith("/admin/v1/marketing")
 
     db = getattr(request.app.state, "db", None)
-    if db is not None:
-        try:
+    try:
+        if is_admin_db_open(db):
             async with db.admin("auth_verify") as db_conn:
                 actor = await authenticate(
                     settings,
@@ -124,23 +170,109 @@ async def require_admin(
                     conn=db_conn,
                     request=request,
                 )
-        except SessionInvalidError:
-            if limiter:
-                enforce(limiter, ip)
-            raise
-    else:
-        actor = await authenticate(
-            settings,
-            authorization=auth_header,
-            cookie_token=cookie_token,
-            conn=None,
-            request=request,
+        else:
+            actor = await authenticate(
+                settings,
+                authorization=auth_header,
+                cookie_token=cookie_token,
+                conn=None,
+                request=request,
+            )
+    except _UnauthorizedAccountError:
+        if limiter:
+            enforce(limiter, ip)
+        log_audit.warning(
+            "rbac_denied actor=google:unauthorized role=anonymous path=%s method=%s",
+            request.url.path,
+            request.method,
         )
+        await _record_marketing_auth_event(
+            request,
+            actor_label="google:unauthorized",
+            role="anonymous",
+            action="rbac_denied",
+            outcome="rejected_forbidden",
+            http_status=403,
+            details={
+                "method": request.method,
+                "path": request.url.path[:160],
+                "reason": "account_not_in_allowlist",
+            },
+        )
+        raise ForbiddenRoleError()
+    except SessionInvalidError:
+        if limiter:
+            enforce(limiter, ip)
+        if is_marketing_path:
+            await _record_marketing_auth_event(
+                request,
+                actor_label="anonymous",
+                role="anonymous",
+                action="marketing_auth_denied",
+                outcome="rejected_auth",
+                http_status=401,
+                details={"method": request.method, "path": request.url.path[:160], "reason": "session_invalid"},
+            )
+        raise
 
     if actor is None:
         if limiter:
             enforce(limiter, ip)
+        if is_marketing_path:
+            await _record_marketing_auth_event(
+                request,
+                actor_label="anonymous",
+                role="anonymous",
+                action="marketing_auth_denied",
+                outcome="rejected_auth",
+                http_status=401,
+                details={"method": request.method, "path": request.url.path[:160], "reason": "missing_session"},
+            )
         raise SessionInvalidError()
 
+    return actor
+
+
+async def _record_rbac_denial(request: Request, actor: Actor) -> None:
+    log_audit.warning(
+        "rbac_denied actor=%s role=%s path=%s method=%s",
+        actor.audit_name,
+        actor.role,
+        request.url.path,
+        request.method,
+    )
+    await _record_marketing_auth_event(
+        request,
+        actor_label=actor.audit_name,
+        role=actor.role,
+        action="rbac_denied",
+        outcome="rejected_forbidden",
+        http_status=403,
+        details={"method": request.method, "path": request.url.path[:160]},
+    )
+
+
+async def require_admin(
+    request: Request,
+    settings: Settings = Depends(get_settings_dep),
+    _scheme=Depends(bearer_scheme),
+) -> Actor:
+    actor = await _authenticate_request(request, settings)
+    if actor.role != "admin":
+        await _record_rbac_denial(request, actor)
+        raise ForbiddenRoleError()
+    request.state.actor = actor.audit_name
+    return actor
+
+
+async def require_marketing_or_admin(
+    request: Request,
+    settings: Settings = Depends(get_settings_dep),
+    _scheme=Depends(bearer_scheme),
+) -> Actor:
+    actor = await _authenticate_request(request, settings)
+    if actor.role not in ("admin", "marketing"):
+        await _record_rbac_denial(request, actor)
+        raise ForbiddenRoleError()
     request.state.actor = actor.audit_name
     return actor

@@ -15,6 +15,7 @@ import time
 from urllib.parse import urlencode
 
 import httpx
+import psycopg
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 
@@ -30,14 +31,14 @@ from ...oauth import (
     create_oauth_state,
     create_session_token,
     exchange_code_for_tokens,
-    is_authorized_admin,
     pkce_store,
+    resolve_operator_role,
     verify_google_id_token,
     verify_oauth_state,
     verify_session_token,
 )
 from ...schemas_admin import AdminLogoutOut, AdminMeOut
-from ...security import Actor, get_settings_dep, require_admin
+from ...security import Actor, get_settings_dep, is_admin_db_open, require_marketing_or_admin
 from ...ratelimit import client_ip, enforce
 from ...services.session_service import get_session_service
 
@@ -166,7 +167,30 @@ async def google_callback(
 
     # 5. Control de acceso por lista blanca (fail-closed, normalización case-insensitive)
     email = claims.get("email", "").strip().lower()
-    if not is_authorized_admin(email, settings.allowed_emails_set, settings.allowed_domain_normalized):
+    role = resolve_operator_role(
+        email,
+        settings.allowed_emails_set,
+        settings.marketing_allowed_emails_set,
+        settings.allowed_domain_normalized,
+    )
+    if role is None:
+        db = getattr(request.app.state, "db", None)
+        if is_admin_db_open(db):
+            try:
+                from ...services.marketing_service import record_marketing_audit_event
+
+                async with db.admin("google:unauthorized") as conn:
+                    await record_marketing_audit_event(
+                        conn,
+                        actor="google:unauthorized",
+                        role="anonymous",
+                        action="oauth_callback_denied",
+                        outcome="rejected_forbidden",
+                        http_status=403,
+                        details={"reason": "forbidden_account"},
+                    )
+            except (psycopg.Error, RuntimeError, ValueError):
+                log.debug("oauth_callback_denied_audit_skipped", exc_info=True)
         return RedirectResponse(f"{base_login}?error=forbidden_account", status_code=302)
 
     # 6. Emisión de sesión HttpOnly y redirección limpia
@@ -174,9 +198,12 @@ async def google_callback(
         email=email,
         session_secret=settings.session_secret,
         expires_in_seconds=SESSION_TTL_SECONDS,
+        role=role,
     )
 
     next_path = _sanitize_next_path(state_data.get("next"))
+    if role == "marketing" and next_path == "/admin/dashboard":
+        next_path = "/admin/marketing/campaigns"
     target_url = f"{settings.frontend_base_url}{next_path}"
 
     response = RedirectResponse(url=target_url, status_code=302)
@@ -200,7 +227,7 @@ async def google_callback(
 @router.get("/me", response_model=AdminMeOut, summary="Sincronización de sesión administrativa")
 async def auth_me(
     request: Request,
-    actor: Actor = Depends(require_admin),
+    actor: Actor = Depends(require_marketing_or_admin),
     settings: Settings = Depends(get_settings_dep),
 ) -> AdminMeOut:
     cookie_token = request.cookies.get(COOKIE_NAME)
@@ -215,7 +242,7 @@ async def auth_me(
         email=actor.name,
         actor=actor.audit_name,
         authenticated=True,
-        role="admin",
+        role=actor.role,
         expires_at=expires_at,
     )
 

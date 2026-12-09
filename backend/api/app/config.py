@@ -57,10 +57,18 @@ class Settings(BaseSettings):
     google_client_secret: str = ""
     google_redirect_uri: str = "http://localhost:8000/auth/google/callback"
     admin_allowed_emails: str = ""
+    marketing_allowed_emails: str = ""
     admin_allowed_domain: str = ""
     oauth_state_ttl_seconds: int = 300
     allow_legacy_api_key: bool = False
     session_secret: str = ""
+
+    # Integración Brevo Email Marketing (036-brevo-email-campaigns)
+    brevo_api_key: str = ""
+    brevo_webhook_secret: str = ""
+    brevo_default_list_id: int | None = None
+    brevo_outbox_poll_seconds: int = Field(60, ge=0, le=3600)
+    min_valid_consent_policy_version: str = ""
 
     # Cloudinary Object Storage
     cloudinary_cloud_name: str = ""
@@ -153,6 +161,16 @@ class Settings(BaseSettings):
                 if secret_session:
                     data["session_secret"] = secret_session
 
+            # 2a. Secretos de integración Brevo (FR-012)
+            if not data.get("brevo_api_key"):
+                secret_brevo = _read_secret("brevo_api_key", secrets_path)
+                if secret_brevo:
+                    data["brevo_api_key"] = secret_brevo
+            if not data.get("brevo_webhook_secret"):
+                secret_wh = _read_secret("brevo_webhook_secret", secrets_path)
+                if secret_wh:
+                    data["brevo_webhook_secret"] = secret_wh
+
             # 2b. Credenciales Cloudinary (admite CLOUDINARY_* o ZAVEN_CLOUDINARY_* o secretos Docker)
             for field, env_var in [
                 ("cloudinary_cloud_name", "CLOUDINARY_CLOUD_NAME"),
@@ -197,6 +215,18 @@ class Settings(BaseSettings):
             for e in self.admin_allowed_emails.split(",")
             if e.strip()
         }
+
+    @property
+    def marketing_allowed_emails_set(self) -> set[str]:
+        return {
+            e.strip().lower()
+            for e in self.marketing_allowed_emails.split(",")
+            if e.strip()
+        }
+
+    @property
+    def is_brevo_configured(self) -> bool:
+        return bool((self.brevo_api_key or "").strip())
 
     @property
     def allowed_domain_normalized(self) -> str:

@@ -205,6 +205,10 @@
           },
           "role": {
             "default": "admin",
+            "enum": [
+              "admin",
+              "marketing"
+            ],
             "title": "Role",
             "type": "string"
           }
@@ -926,6 +930,753 @@
         "title": "Body_upload_media_admin_v1_media_upload_post",
         "type": "object"
       },
+      "BrevoListOut": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmed_subscribers": {
+            "minimum": 0.0,
+            "title": "Confirmed Subscribers",
+            "type": "integer"
+          },
+          "id": {
+            "minimum": 1.0,
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "confirmed_subscribers"
+        ],
+        "title": "BrevoListOut",
+        "type": "object"
+      },
+      "BrevoSenderOut": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "minimum": 1.0,
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "is_active"
+        ],
+        "title": "BrevoSenderOut",
+        "type": "object"
+      },
+      "BrevoTemplateOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minimum": 1.0,
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "subject",
+          "is_active"
+        ],
+        "title": "BrevoTemplateOut",
+        "type": "object"
+      },
+      "BrevoWebhookAckOut": {
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "enum": [
+              "processed",
+              "discarded_stale",
+              "ignored",
+              "not_found_noop"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "title": "BrevoWebhookAckOut",
+        "type": "object"
+      },
+      "BrevoWebhookPayloadIn": {
+        "description": "Payload flexible de webhooks de Brevo (ignora metadatos extra sin persistir PII).",
+        "properties": {
+          "camp_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camp Id"
+          },
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "event": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Event",
+            "type": "string"
+          },
+          "ts_epoch": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts Epoch"
+          },
+          "ts_event": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts Event"
+          }
+        },
+        "required": [
+          "event",
+          "email"
+        ],
+        "title": "BrevoWebhookPayloadIn",
+        "type": "object"
+      },
+      "CampaignBenchmarksOut": {
+        "additionalProperties": false,
+        "properties": {
+          "click_meets_target": {
+            "title": "Click Meets Target",
+            "type": "boolean"
+          },
+          "delivery_meets_target": {
+            "title": "Delivery Meets Target",
+            "type": "boolean"
+          },
+          "open_meets_target": {
+            "title": "Open Meets Target",
+            "type": "boolean"
+          },
+          "unsubscribe_within_target": {
+            "title": "Unsubscribe Within Target",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "delivery_meets_target",
+          "open_meets_target",
+          "click_meets_target",
+          "unsubscribe_within_target"
+        ],
+        "title": "CampaignBenchmarksOut",
+        "type": "object"
+      },
+      "CampaignCreateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "dispatch_mode": {
+            "enum": [
+              "draft",
+              "send_now",
+              "schedule"
+            ],
+            "title": "Dispatch Mode",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
+          "list_id": {
+            "minimum": 1.0,
+            "title": "List Id",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Name",
+            "type": "string"
+          },
+          "scheduled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled At"
+          },
+          "sender_id": {
+            "minimum": 1.0,
+            "title": "Sender Id",
+            "type": "integer"
+          },
+          "subject": {
+            "maxLength": 150,
+            "minLength": 3,
+            "title": "Subject",
+            "type": "string"
+          },
+          "template_id": {
+            "minimum": 1.0,
+            "title": "Template Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "subject",
+          "template_id",
+          "list_id",
+          "sender_id",
+          "dispatch_mode"
+        ],
+        "title": "CampaignCreateIn",
+        "type": "object"
+      },
+      "CampaignCreateOut": {
+        "additionalProperties": false,
+        "properties": {
+          "campaign": {
+            "$ref": "#/components/schemas/CampaignSummaryOut"
+          },
+          "dispatch_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatch Error"
+          },
+          "partial_created": {
+            "default": false,
+            "title": "Partial Created",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "campaign"
+        ],
+        "title": "CampaignCreateOut",
+        "type": "object"
+      },
+      "CampaignDetailOut": {
+        "additionalProperties": false,
+        "properties": {
+          "brevo_campaign_id": {
+            "title": "Brevo Campaign Id",
+            "type": "integer"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "delivered_count": {
+            "minimum": 0.0,
+            "title": "Delivered Count",
+            "type": "integer"
+          },
+          "dispatched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatched At"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          },
+          "last_reconciled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Reconciled At"
+          },
+          "list_id": {
+            "title": "List Id",
+            "type": "integer"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/CampaignMetricsDetailOut"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "public_id": {
+            "format": "uuid",
+            "title": "Public Id",
+            "type": "string"
+          },
+          "recipients_count": {
+            "minimum": 0.0,
+            "title": "Recipients Count",
+            "type": "integer"
+          },
+          "scheduled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled At"
+          },
+          "sender_email": {
+            "title": "Sender Email",
+            "type": "string"
+          },
+          "sender_name": {
+            "title": "Sender Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "scheduled",
+              "sending",
+              "sent",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "template_id": {
+            "title": "Template Id",
+            "type": "integer"
+          },
+          "unique_clicks_count": {
+            "minimum": 0.0,
+            "title": "Unique Clicks Count",
+            "type": "integer"
+          },
+          "unique_opens_count": {
+            "minimum": 0.0,
+            "title": "Unique Opens Count",
+            "type": "integer"
+          },
+          "unsubscriptions_count": {
+            "minimum": 0.0,
+            "title": "Unsubscriptions Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "public_id",
+          "brevo_campaign_id",
+          "name",
+          "subject",
+          "status",
+          "template_id",
+          "list_id",
+          "sender_name",
+          "sender_email",
+          "recipients_count",
+          "delivered_count",
+          "unique_opens_count",
+          "unique_clicks_count",
+          "unsubscriptions_count",
+          "created_by",
+          "created_at",
+          "metrics"
+        ],
+        "title": "CampaignDetailOut",
+        "type": "object"
+      },
+      "CampaignMetricsDetailOut": {
+        "additionalProperties": false,
+        "properties": {
+          "benchmarks": {
+            "$ref": "#/components/schemas/CampaignBenchmarksOut"
+          },
+          "click_rate_pct": {
+            "title": "Click Rate Pct",
+            "type": "number"
+          },
+          "delivered": {
+            "minimum": 0.0,
+            "title": "Delivered",
+            "type": "integer"
+          },
+          "delivery_rate_pct": {
+            "title": "Delivery Rate Pct",
+            "type": "number"
+          },
+          "hard_bounces": {
+            "minimum": 0.0,
+            "title": "Hard Bounces",
+            "type": "integer"
+          },
+          "open_rate_pct": {
+            "title": "Open Rate Pct",
+            "type": "number"
+          },
+          "sent": {
+            "minimum": 0.0,
+            "title": "Sent",
+            "type": "integer"
+          },
+          "soft_bounces": {
+            "minimum": 0.0,
+            "title": "Soft Bounces",
+            "type": "integer"
+          },
+          "total_bounces": {
+            "minimum": 0.0,
+            "title": "Total Bounces",
+            "type": "integer"
+          },
+          "unique_clicks": {
+            "minimum": 0.0,
+            "title": "Unique Clicks",
+            "type": "integer"
+          },
+          "unique_opens": {
+            "minimum": 0.0,
+            "title": "Unique Opens",
+            "type": "integer"
+          },
+          "unsubscribe_rate_pct": {
+            "title": "Unsubscribe Rate Pct",
+            "type": "number"
+          },
+          "unsubscriptions": {
+            "minimum": 0.0,
+            "title": "Unsubscriptions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sent",
+          "delivered",
+          "delivery_rate_pct",
+          "unique_opens",
+          "open_rate_pct",
+          "unique_clicks",
+          "click_rate_pct",
+          "unsubscriptions",
+          "unsubscribe_rate_pct",
+          "total_bounces",
+          "hard_bounces",
+          "soft_bounces",
+          "benchmarks"
+        ],
+        "title": "CampaignMetricsDetailOut",
+        "type": "object"
+      },
+      "CampaignPageOut": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignSummaryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "minimum": 1.0,
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "CampaignPageOut",
+        "type": "object"
+      },
+      "CampaignSummaryOut": {
+        "additionalProperties": false,
+        "properties": {
+          "brevo_campaign_id": {
+            "title": "Brevo Campaign Id",
+            "type": "integer"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "delivered_count": {
+            "minimum": 0.0,
+            "title": "Delivered Count",
+            "type": "integer"
+          },
+          "dispatched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatched At"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          },
+          "last_reconciled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Reconciled At"
+          },
+          "list_id": {
+            "title": "List Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "public_id": {
+            "format": "uuid",
+            "title": "Public Id",
+            "type": "string"
+          },
+          "recipients_count": {
+            "minimum": 0.0,
+            "title": "Recipients Count",
+            "type": "integer"
+          },
+          "scheduled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled At"
+          },
+          "sender_email": {
+            "title": "Sender Email",
+            "type": "string"
+          },
+          "sender_name": {
+            "title": "Sender Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "scheduled",
+              "sending",
+              "sent",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "template_id": {
+            "title": "Template Id",
+            "type": "integer"
+          },
+          "unique_clicks_count": {
+            "minimum": 0.0,
+            "title": "Unique Clicks Count",
+            "type": "integer"
+          },
+          "unique_opens_count": {
+            "minimum": 0.0,
+            "title": "Unique Opens Count",
+            "type": "integer"
+          },
+          "unsubscriptions_count": {
+            "minimum": 0.0,
+            "title": "Unsubscriptions Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "public_id",
+          "brevo_campaign_id",
+          "name",
+          "subject",
+          "status",
+          "template_id",
+          "list_id",
+          "sender_name",
+          "sender_email",
+          "recipients_count",
+          "delivered_count",
+          "unique_opens_count",
+          "unique_clicks_count",
+          "unsubscriptions_count",
+          "created_by",
+          "created_at"
+        ],
+        "title": "CampaignSummaryOut",
+        "type": "object"
+      },
       "CartLineIn": {
         "additionalProperties": false,
         "properties": {
@@ -1185,6 +1936,25 @@
           "slug"
         ],
         "title": "CollectionCreate",
+        "type": "object"
+      },
+      "CollectionOptionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "CollectionOptionOut",
         "type": "object"
       },
       "CollectionOut": {
@@ -1539,6 +2309,53 @@
         "title": "ConfirmOut",
         "type": "object"
       },
+      "ContactsSyncIn": {
+        "additionalProperties": false,
+        "properties": {
+          "collection_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Slug"
+          },
+          "list_id": {
+            "minimum": 1.0,
+            "title": "List Id",
+            "type": "integer"
+          },
+          "purpose": {
+            "default": "brand_news",
+            "enum": [
+              "brand_news",
+              "launch_notification"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "resume_from_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume From Run Id"
+          }
+        },
+        "required": [
+          "list_id"
+        ],
+        "title": "ContactsSyncIn",
+        "type": "object"
+      },
       "DeletionOut": {
         "additionalProperties": false,
         "properties": {
@@ -1885,6 +2702,15 @@
             "format": "uuid",
             "title": "Public Id",
             "type": "string"
+          },
+          "status": {
+            "default": "active",
+            "enum": [
+              "active",
+              "pending"
+            ],
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
@@ -1900,7 +2726,7 @@
       "LeadAccepted": {
         "properties": {
           "message": {
-            "default": "Si el correo es válido, recibirás un mensaje para confirmar tu suscripción.",
+            "default": "¡Gracias! Si tu correo aún no está confirmado, revisa tu bandeja de entrada o carpeta de spam para completar tu acceso prioritario.",
             "title": "Message",
             "type": "string"
           },
@@ -1991,6 +2817,78 @@
         "title": "LeadIn",
         "type": "object"
       },
+      "LeadRateLimitedErrorOut": {
+        "properties": {
+          "code": {
+            "const": "RATE_LIMITED",
+            "default": "RATE_LIMITED",
+            "title": "Code",
+            "type": "string"
+          },
+          "error": {
+            "const": "rate_limited",
+            "default": "rate_limited",
+            "title": "Error",
+            "type": "string"
+          },
+          "retry_after": {
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Retry After",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "retry_after"
+        ],
+        "title": "LeadRateLimitedErrorOut",
+        "type": "object"
+      },
+      "LeadStructuredErrorBody": {
+        "properties": {
+          "code": {
+            "enum": [
+              "VALIDATION_ERROR",
+              "TEMPORARY_UNAVAILABLE"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "LeadStructuredErrorBody",
+        "type": "object"
+      },
+      "LeadStructuredErrorOut": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/LeadStructuredErrorBody"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "LeadStructuredErrorOut",
+        "type": "object"
+      },
       "LedgerRowOut": {
         "additionalProperties": false,
         "properties": {
@@ -2041,6 +2939,114 @@
           "reference"
         ],
         "title": "LedgerRowOut",
+        "type": "object"
+      },
+      "MarketingCatalogsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "collections": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionOptionOut"
+            },
+            "title": "Collections",
+            "type": "array"
+          },
+          "default_list_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default List Id"
+          },
+          "degraded_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degraded Reason"
+          },
+          "integration_status": {
+            "enum": [
+              "ready",
+              "degraded"
+            ],
+            "title": "Integration Status",
+            "type": "string"
+          },
+          "lists": {
+            "items": {
+              "$ref": "#/components/schemas/BrevoListOut"
+            },
+            "title": "Lists",
+            "type": "array"
+          },
+          "senders": {
+            "items": {
+              "$ref": "#/components/schemas/BrevoSenderOut"
+            },
+            "title": "Senders",
+            "type": "array"
+          },
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/BrevoTemplateOut"
+            },
+            "title": "Templates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "integration_status",
+          "templates",
+          "lists",
+          "senders",
+          "collections"
+        ],
+        "title": "MarketingCatalogsOut",
+        "type": "object"
+      },
+      "MarketingMetricsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "campaign_operations": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Campaign Operations",
+            "type": "object"
+          },
+          "recent_sync_runs": {
+            "items": {
+              "$ref": "#/components/schemas/SyncRunOut"
+            },
+            "title": "Recent Sync Runs",
+            "type": "array"
+          },
+          "webhook_events": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Webhook Events",
+            "type": "object"
+          }
+        },
+        "required": [
+          "campaign_operations",
+          "webhook_events",
+          "recent_sync_runs"
+        ],
+        "title": "MarketingMetricsOut",
         "type": "object"
       },
       "MeasurementIn": {
@@ -3256,7 +4262,9 @@
           "fit_type_code": {
             "anyOf": [
               {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "maxLength": 30,
+                "minLength": 2,
+                "pattern": "^[a-z][a-z0-9_]{1,29}$",
                 "type": "string"
               },
               {
@@ -3268,12 +4276,14 @@
           "fit_type_id": {
             "anyOf": [
               {
+                "minimum": 1.0,
                 "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
+            "description": "Identificador numérico positivo del corte / fit.",
             "title": "Fit Type Id"
           },
           "name": {
@@ -3310,7 +4320,9 @@
           "print_technique_code": {
             "anyOf": [
               {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "maxLength": 30,
+                "minLength": 2,
+                "pattern": "^[a-z][a-z0-9_]{1,29}$",
                 "type": "string"
               },
               {
@@ -3322,12 +4334,14 @@
           "print_technique_id": {
             "anyOf": [
               {
+                "minimum": 1.0,
                 "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
+            "description": "Identificador numérico positivo de la técnica de impresión gráfica.",
             "title": "Print Technique Id"
           },
           "size_chart_id": {
@@ -4189,7 +5203,9 @@
           "fit_type_code": {
             "anyOf": [
               {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "maxLength": 30,
+                "minLength": 2,
+                "pattern": "^[a-z][a-z0-9_]{1,29}$",
                 "type": "string"
               },
               {
@@ -4201,12 +5217,14 @@
           "fit_type_id": {
             "anyOf": [
               {
+                "minimum": 1.0,
                 "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
+            "description": "Identificador numérico positivo del corte / fit.",
             "title": "Fit Type Id"
           },
           "name": {
@@ -4250,7 +5268,9 @@
           "print_technique_code": {
             "anyOf": [
               {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "maxLength": 30,
+                "minLength": 2,
+                "pattern": "^[a-z][a-z0-9_]{1,29}$",
                 "type": "string"
               },
               {
@@ -4262,12 +5282,14 @@
           "print_technique_id": {
             "anyOf": [
               {
+                "minimum": 1.0,
                 "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
+            "description": "Identificador numérico positivo de la técnica de impresión gráfica.",
             "title": "Print Technique Id"
           },
           "size_chart_id": {
@@ -5507,6 +6529,133 @@
         "title": "StorefrontSettingsResponse",
         "type": "object"
       },
+      "SyncRunOut": {
+        "additionalProperties": false,
+        "properties": {
+          "batches_completed": {
+            "minimum": 0.0,
+            "title": "Batches Completed",
+            "type": "integer"
+          },
+          "batches_total": {
+            "minimum": 0.0,
+            "title": "Batches Total",
+            "type": "integer"
+          },
+          "collection_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Slug"
+          },
+          "contacts_excluded": {
+            "minimum": 0.0,
+            "title": "Contacts Excluded",
+            "type": "integer"
+          },
+          "contacts_failed": {
+            "minimum": 0.0,
+            "title": "Contacts Failed",
+            "type": "integer"
+          },
+          "contacts_synced": {
+            "minimum": 0.0,
+            "title": "Contacts Synced",
+            "type": "integer"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "error_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Summary"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "list_id": {
+            "title": "List Id",
+            "type": "integer"
+          },
+          "purpose": {
+            "enum": [
+              "brand_news",
+              "launch_notification"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "completed",
+              "partial_failure",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "sync_run_id": {
+            "format": "uuid",
+            "title": "Sync Run Id",
+            "type": "string"
+          },
+          "total_eligible": {
+            "minimum": 0.0,
+            "title": "Total Eligible",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sync_run_id",
+          "list_id",
+          "purpose",
+          "status",
+          "total_eligible",
+          "batches_completed",
+          "batches_total",
+          "contacts_synced",
+          "contacts_excluded",
+          "contacts_failed",
+          "started_at"
+        ],
+        "title": "SyncRunOut",
+        "type": "object"
+      },
       "ThresholdPatch": {
         "additionalProperties": false,
         "properties": {
@@ -6398,6 +7547,23 @@
             }
           },
           {
+            "description": "Filtro de estado: active (confirmados), pending o all.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "active",
+              "description": "Filtro de estado: active (confirmados), pending o all.",
+              "enum": [
+                "active",
+                "pending",
+                "all"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "limit",
             "required": false,
@@ -7162,6 +8328,88 @@
         ]
       }
     },
+    "/admin/v1/leads/brand-news": {
+      "get": {
+        "operationId": "brand_news_list_admin_v1_leads_brand_news_get",
+        "parameters": [
+          {
+            "description": "Filtro de estado: active (confirmados), pending o all.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "active",
+              "description": "Filtro de estado: active (confirmados), pending o all.",
+              "enum": [
+                "active",
+                "pending",
+                "all"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LaunchListRowOut"
+                  },
+                  "title": "Response Brand News List Admin V1 Leads Brand News Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lista de interesados de Acceso Prioritario / Novedades Generales (brand_news). Dato personal",
+        "tags": [
+          "Admin · Interesados"
+        ]
+      }
+    },
     "/admin/v1/leads/{public_id}/anonymize": {
       "post": {
         "operationId": "anonymize_lead_admin_v1_leads__public_id__anonymize_post",
@@ -7255,6 +8503,353 @@
         "summary": "Unsubscribe Lead",
         "tags": [
           "Admin · Interesados"
+        ]
+      }
+    },
+    "/admin/v1/marketing/campaigns": {
+      "get": {
+        "operationId": "list_campaigns_admin_v1_marketing_campaigns_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Listar historial paginado de campañas con reconciliación de estado y TTL de 5 minutos",
+        "tags": [
+          "Admin · Email Marketing"
+        ]
+      },
+      "post": {
+        "operationId": "create_campaign_admin_v1_marketing_campaigns_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignCreateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Crear campaña en borrador, envío inmediato o programado",
+        "tags": [
+          "Admin · Email Marketing"
+        ]
+      }
+    },
+    "/admin/v1/marketing/campaigns/{public_id}": {
+      "get": {
+        "operationId": "get_campaign_detail_admin_v1_marketing_campaigns__public_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "public_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Public Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ver detalle y métricas actualizadas en tiempo real de una campaña",
+        "tags": [
+          "Admin · Email Marketing"
+        ]
+      }
+    },
+    "/admin/v1/marketing/campaigns/{public_id}/send": {
+      "post": {
+        "operationId": "send_campaign_now_admin_v1_marketing_campaigns__public_id__send_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "public_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Public Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Disparar envío inmediato de una campaña en borrador",
+        "tags": [
+          "Admin · Email Marketing"
+        ]
+      }
+    },
+    "/admin/v1/marketing/catalogs": {
+      "get": {
+        "operationId": "get_catalogs_admin_v1_marketing_catalogs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingCatalogsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cargar catálogos activos de Brevo y colecciones publicadas",
+        "tags": [
+          "Admin · Email Marketing"
+        ]
+      }
+    },
+    "/admin/v1/marketing/contacts/sync": {
+      "post": {
+        "operationId": "start_contacts_sync_admin_v1_marketing_contacts_sync_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactsSyncIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Iniciar sincronización asíncrona por lotes de suscriptores confirmados hacia Brevo",
+        "tags": [
+          "Admin · Email Marketing"
+        ]
+      }
+    },
+    "/admin/v1/marketing/contacts/sync/{sync_run_id}": {
+      "get": {
+        "operationId": "get_contacts_sync_admin_v1_marketing_contacts_sync__sync_run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sync_run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sync Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Consultar el estado y progreso de una sincronización de contactos",
+        "tags": [
+          "Admin · Email Marketing"
+        ]
+      }
+    },
+    "/admin/v1/marketing/metrics": {
+      "get": {
+        "operationId": "get_marketing_metrics_admin_v1_marketing_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingMetricsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Consultar indicadores operativos agregados del módulo de Email Marketing",
+        "tags": [
+          "Admin · Email Marketing"
         ]
       }
     },
@@ -10235,7 +11830,7 @@
     },
     "/v1/leads": {
       "post": {
-        "description": "Registra un interesado con su autorización y envía el correo de confirmación (doble opt-in).\n\nLa respuesta es idéntica si el correo es nuevo, está pendiente o ya estaba activo: no permite descubrir\nqué correos existen. El correo solo se envía cuando hay una confirmación pendiente.",
+        "description": "Registra un interesado con su autorización y envía el correo de confirmación (doble opt-in).\n\nLa respuesta es idéntica si el correo es nuevo, está pendiente (vigente o expirado),\nya estaba activo, dado de baja, anonimizado o proviene del campo señuelo anti-bots:\nno permite descubrir qué correos existen. El correo se despacha de forma asíncrona\núnicamente cuando el resultado es `pending_confirmation`.",
         "operationId": "register_lead_v1_leads_post",
         "requestBody": {
           "content": {
@@ -10262,11 +11857,31 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/LeadStructuredErrorOut"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Entrada inválida rechazada bajo taxonomía cerrada (VALIDATION_ERROR) sin details internos."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadRateLimitedErrorOut"
+                }
+              }
+            },
+            "description": "Cuota de frecuencia excedida (máx. 5 req/min por conexión física o proxy confiable)."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadStructuredErrorOut"
+                }
+              }
+            },
+            "description": "Indisponibilidad temporal síncrona en persistencia o programación de correo (TEMPORARY_UNAVAILABLE)."
           }
         },
         "summary": "Register Lead",
@@ -10725,6 +12340,47 @@
         "summary": "Unsubscribe",
         "tags": [
           "Interesados"
+        ]
+      }
+    },
+    "/v1/webhooks/brevo": {
+      "post": {
+        "operationId": "receive_brevo_webhook_v1_webhooks_brevo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrevoWebhookPayloadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrevoWebhookAckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recibir eventos de baja, rebote duro o spam desde Brevo",
+        "tags": [
+          "Webhooks · Brevo"
         ]
       }
     }

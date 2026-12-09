@@ -1,0 +1,395 @@
+/* ZAVEN · Módulo Administrativo de Campañas de Email Marketing (Brevo)
+ * Estilos semánticos gobernados por data-theme, accesibilidad WCAG 2.1 AA,
+ * objetivos táctiles >= 44px y patrones modern-web-guidance (dialog, responsive-table,
+ * validate-input-after-interaction).
+ */
+
+.marketing-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.marketing-page h1,
+.marketing-page h2,
+.marketing-page h3,
+.marketing-dialog h1 {
+  text-wrap: balance;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.marketing-page p,
+.marketing-dialog p,
+.marketing-hint {
+  text-wrap: pretty;
+  font-style: normal;
+}
+
+.marketing-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.marketing-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.marketing-btn-touch,
+.marketing-toolbar-actions .btn,
+.marketing-pagination .btn,
+.marketing-row-actions .btn,
+.marketing-dialog-actions .btn,
+.marketing-dialog-close {
+  min-height: var(--min-touch-target, 44px);
+  min-width: var(--min-touch-target, 44px);
+  padding: 8px 16px;
+}
+
+.marketing-ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.marketing-ops-card {
+  background: var(--bg-surface, var(--surface-card, #181818));
+  border: 1px solid var(--border-subtle, #313131);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.marketing-ops-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--text-muted, #a3a3a3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.marketing-ops-value {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  color: var(--text-primary, #f1ece4);
+  font-variant-numeric: tabular-nums;
+}
+
+.marketing-state-box {
+  padding: 32px 24px;
+  text-align: center;
+  border: 1px solid var(--border-subtle, #313131);
+  border-radius: 12px;
+  background: var(--bg-surface, var(--surface-card, #181818));
+  color: var(--text-secondary, #d4d4d4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Tabla responsiva accesible con container queries (modern-web-guidance: responsive-table) */
+.marketing-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(560px, 75vh);
+  container-type: inline-size;
+  border: 1px solid var(--border-subtle, #313131);
+  border-radius: 12px;
+  background: var(--bg-surface, var(--surface-card, #181818));
+}
+
+.marketing-table-wrapper:focus-visible {
+  outline: 2px solid var(--accent-signal, #ef4b23);
+  outline-offset: 2px;
+}
+
+.marketing-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  --col-1: "Campaña";
+  --col-2: "Fecha";
+  --col-3: "Estado";
+  --col-4: "Entregas";
+  --col-5: "Aperturas";
+  --col-6: "Clics";
+  --col-7: "Bajas";
+  --col-8: "Acciones";
+}
+
+.marketing-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--bg-elevated, var(--surface-elevated, #1f1f1f));
+}
+
+.marketing-table th,
+.marketing-table td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-subtle, #313131);
+  font-variant-numeric: tabular-nums;
+}
+
+.marketing-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--bg-surface, var(--surface-card, #181818));
+  font-weight: 600;
+}
+
+.marketing-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@container (width < 680px) {
+  .marketing-table,
+  .marketing-table thead,
+  .marketing-table tbody,
+  .marketing-table tr,
+  .marketing-table th,
+  .marketing-table td {
+    display: block;
+  }
+
+  .marketing-table thead {
+    display: none;
+  }
+
+  .marketing-table tr {
+    margin: 12px;
+    border: 1px solid var(--border-subtle, #313131);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .marketing-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: var(--bg-elevated, var(--surface-elevated, #1f1f1f));
+  }
+
+  .marketing-table td::before {
+    display: inline-block;
+    font-weight: 600;
+    color: var(--text-muted, #a3a3a3);
+    margin-inline-end: 8px;
+  }
+
+  .marketing-table td:nth-child(2)::before { content: var(--col-2) ": "; }
+  .marketing-table td:nth-child(3)::before { content: var(--col-3) ": "; }
+  .marketing-table td:nth-child(4)::before { content: var(--col-4) ": "; }
+  .marketing-table td:nth-child(5)::before { content: var(--col-5) ": "; }
+  .marketing-table td:nth-child(6)::before { content: var(--col-6) ": "; }
+  .marketing-table td:nth-child(7)::before { content: var(--col-7) ": "; }
+  .marketing-table td:nth-child(8)::before { content: var(--col-8) ": "; }
+}
+
+/* Estados canónicos de campaña (6 estados cerrados) */
+.campaign-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  border: 1px solid currentColor;
+}
+
+.campaign-badge--draft { color: var(--text-secondary, #d4d4d4); }
+.campaign-badge--scheduled { color: var(--info-text, #60a5fa); }
+.campaign-badge--sending { color: var(--warning-text, #fbbf24); }
+.campaign-badge--sent { color: var(--success-text, #4ade80); }
+.campaign-badge--failed { color: var(--danger-text, #f87171); }
+.campaign-badge--cancelled { color: var(--text-muted, #9ca3af); }
+
+.marketing-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+/* Diálogos nativos <dialog> (modern-web-guidance: dialog) */
+.marketing-dialog {
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-subtle, #313131);
+  border-radius: 16px;
+  background: var(--bg-surface, var(--surface-card, #181818));
+  color: var(--text-primary, #f1ece4);
+  overflow: auto;
+}
+
+.marketing-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.marketing-dialog::backdrop {
+  background: rgb(0 0 0 / 0.68);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.marketing-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.marketing-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border-subtle, #313131);
+}
+
+.marketing-dialog-header h1 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  margin: 0;
+}
+
+.marketing-dialog-body {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.marketing-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px 20px;
+  border-top: 1px solid var(--border-subtle, #313131);
+}
+
+.marketing-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.marketing-field label {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+
+.marketing-hint {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--text-muted, #a3a3a3);
+}
+
+.marketing-error-msg {
+  display: none;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--danger-text, #f87171);
+  margin-top: 4px;
+}
+
+.marketing-field :is(input:user-invalid, select:user-invalid, .user-invalid-fallback) {
+  border-color: var(--danger-text, #f87171);
+}
+
+.marketing-field :is(input:user-invalid, select:user-invalid, .user-invalid-fallback) + .marketing-error-msg {
+  display: block;
+}
+
+.marketing-radio-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.marketing-radio-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--min-touch-target, 44px);
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle, #313131);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.marketing-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.marketing-kpi-card {
+  border: 1px solid var(--border-subtle, #313131);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg-elevated, var(--surface-elevated, #1f1f1f));
+}
+
+.marketing-kpi-status--ok {
+  color: var(--success-text, #4ade80);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.marketing-kpi-status--warn {
+  color: var(--warning-text, #fbbf24);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.marketing-progress-bar {
+  width: 100%;
+  height: 12px;
+  border-radius: 9999px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle, #313131);
+  background: var(--bg-elevated, var(--surface-elevated, #1f1f1f));
+}
+
+.marketing-progress-fill {
+  height: 100%;
+  background: var(--accent-signal, #ef4b23);
+  transition: width 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketing-progress-fill,
+  .marketing-page *,
+  .marketing-dialog * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -92,8 +92,90 @@ async def _product(conn: Any, code: str) -> dict[str, Any] | None:
     return await fetch_one(conn, PRODUCT_SELECT + " WHERE p.code = %s", [code])
 
 
-async def _resolve_product_refs(conn: Any, data: dict[str, Any]) -> dict[str, Any]:
-    """Traduce códigos legibles (colección, corte, técnica, verificación) a columnas y descarta auxiliares."""
+async def _resolve_ref_field(
+    conn: Any,
+    out: dict[str, Any],
+    *,
+    id_key: str,
+    code_key: str,
+    table: str,
+    label: str,
+    error_prefix: str,
+    current_id: int | None = None,
+) -> None:
+    """Resuelve de forma atómica y segura un par dual (*_id / *_code) para fit_types o print_techniques."""
+    has_id = id_key in out
+    has_code = code_key in out
+    if not has_id and not has_code:
+        return
+
+    raw_id = out.get(id_key)
+    raw_code = out.pop(code_key, None)
+    clean_code = raw_code.strip() if isinstance(raw_code, str) else raw_code
+    if clean_code == "":
+        clean_code = None
+
+    # Caso 1: limpieza explícita (al menos una clave presente y ambas None/vacías)
+    if raw_id is None and clean_code is None:
+        out[id_key] = None
+        return
+
+    q_by_id = sql.SQL("SELECT id, is_active FROM zaven.{} WHERE id = %s").format(sql.Identifier(table))
+    q_by_code = sql.SQL("SELECT id, is_active FROM zaven.{} WHERE code = %s").format(sql.Identifier(table))
+
+    resolved_row: dict[str, Any] | None = None
+    if raw_id is not None:
+        id_row = await fetch_one(conn, q_by_id, [raw_id])
+        if not id_row:
+            raise ApiError(
+                404,
+                f"{error_prefix}_not_found",
+                f"La referencia seleccionada para {label} no existe en el catálogo.",
+            )
+        if clean_code is not None:
+            code_row = await fetch_one(conn, q_by_code, [clean_code])
+            if not code_row:
+                raise ApiError(
+                    404,
+                    f"{error_prefix}_not_found",
+                    f"La referencia seleccionada para {label} no existe en el catálogo.",
+                )
+            if int(code_row["id"]) != int(id_row["id"]):
+                raise ApiError(
+                    422,
+                    "reference_conflict",
+                    f"El identificador y el código enviados para {label} no coinciden con la misma opción del catálogo.",
+                )
+        resolved_row = id_row
+    else:
+        code_row = await fetch_one(conn, q_by_code, [clean_code])
+        if not code_row:
+            raise ApiError(
+                404,
+                f"{error_prefix}_not_found",
+                f"La referencia seleccionada para {label} no existe en el catálogo.",
+            )
+        resolved_row = code_row
+
+    resolved_id = int(resolved_row["id"])
+    is_active = resolved_row.get("is_active", True)
+    if is_active is False and (current_id is None or int(current_id) != resolved_id):
+        raise ApiError(
+            422,
+            f"{error_prefix}_inactive",
+            f"La opción seleccionada para {label} se encuentra inactiva o fuera de vigencia.",
+        )
+
+    out[id_key] = resolved_id
+
+
+async def _resolve_product_refs(
+    conn: Any,
+    data: dict[str, Any],
+    *,
+    current_product: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Traduce códigos legibles (colección, categoría, corte, técnica, verificación) a columnas y descarta auxiliares."""
     out = dict(data)
     if "collection_id" in out and out["collection_id"] is not None:
         col_id = out["collection_id"]
@@ -116,12 +198,26 @@ async def _resolve_product_refs(conn: Any, data: dict[str, Any]) -> dict[str, An
         if not valid:
             raise ApiError(404, "category_not_found", f"La categoría con ID {cat_id} no existe.")
 
-    if "fit_type_code" in out:
-        code = out.pop("fit_type_code")
-        out["fit_type_id"] = None if code is None else await lookup_id(conn, "fit_types", "code", code, "el corte")
-    if "print_technique_code" in out:
-        code = out.pop("print_technique_code")
-        out["print_technique_id"] = None if code is None else await lookup_id(conn, "print_techniques", "code", code, "la técnica")
+    await _resolve_ref_field(
+        conn,
+        out,
+        id_key="fit_type_id",
+        code_key="fit_type_code",
+        table="fit_types",
+        label="Corte / Fit",
+        error_prefix="fit_type",
+        current_id=current_product.get("fit_type_id") if current_product else None,
+    )
+    await _resolve_ref_field(
+        conn,
+        out,
+        id_key="print_technique_id",
+        code_key="print_technique_code",
+        table="print_techniques",
+        label="Técnica de Impresión Gráfica",
+        error_prefix="print_technique",
+        current_id=current_product.get("print_technique_id") if current_product else None,
+    )
     if "fabric_composition_id" in out and out["fabric_composition_id"] is not None:
         fc_id = out["fabric_composition_id"]
         valid = await fetch_one(conn, "SELECT id, name FROM zaven.fabric_compositions WHERE id = %s", [fc_id])
@@ -422,10 +518,28 @@ async def create_product_atomic(
 
 
 async def patch_product(conn: Any, code: str, data: dict[str, Any]) -> dict[str, Any]:
-    found = await fetch_one(conn, "SELECT id FROM zaven.products WHERE code = %s", [code])
+    found = await fetch_one(
+        conn,
+        "SELECT id, status, fit_type_id, print_technique_id FROM zaven.products WHERE code = %s FOR UPDATE",
+        [code],
+    )
     if not found:
         raise not_found("Pieza")
-    resolved = await _resolve_product_refs(conn, data)
+    resolved = await _resolve_product_refs(conn, data, current_product=found)
+    target_status = resolved.get("status", found.get("status", "draft"))
+    if target_status == "published":
+        if "fit_type_id" in resolved and resolved["fit_type_id"] is None:
+            raise ApiError(
+                422,
+                "published_mandatory_field",
+                "La pieza se encuentra publicada: Corte / Fit es obligatorio y no puede quedar vacío.",
+            )
+        if "print_technique_id" in resolved and resolved["print_technique_id"] is None:
+            raise ApiError(
+                422,
+                "published_mandatory_field",
+                "La pieza se encuentra publicada: Técnica de Impresión Gráfica es obligatorio y no puede quedar vacío.",
+            )
     resolved = await _set_verified(conn, found["id"], resolved)
     row = await update_row(conn, "products", "id", found["id"], resolved)
     if not row:

@@ -33,7 +33,10 @@ export type AuditedTable =
   | 'colors'
   | 'storefront_settings'
   | 'storefront_pages'
-  | 'orders';
+  | 'orders'
+  | 'email_campaigns'
+  | 'brevo_sync_runs'
+  | 'brevo_propagation_outbox';
 
 export type AuditAction = 'INSERT' | 'UPDATE' | 'DELETE';
 

@@ -16,7 +16,7 @@ import hmac
 import json
 import secrets
 import time
-from typing import Any
+from typing import Any, Literal
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
@@ -320,6 +320,7 @@ def create_session_token(
     email: str,
     session_secret: str,
     expires_in_seconds: int = SESSION_TTL_SECONDS,
+    role: Literal["admin", "marketing"] = "admin",
 ) -> tuple[str, int]:
     """Emite un JWT HS256 firmado para la cookie zaven_admin_session. Retorna (token, expires_at)."""
     now = int(time.time())
@@ -330,7 +331,7 @@ def create_session_token(
     payload = {
         "sub": norm_email,
         "actor": f"google:{norm_email}",
-        "role": "admin",
+        "role": role,
         "iat": now,
         "exp": expires_at,
     }
@@ -391,3 +392,35 @@ def is_authorized_admin(email: str, allowed_emails: set[str], allowed_domain: st
         if len(parts) == 2 and parts[1] == allowed_domain.strip().lower():
             return True
     return False
+
+
+def resolve_operator_role(
+    email: str,
+    admin_emails: set[str],
+    marketing_emails: set[str],
+    allowed_domain: str,
+) -> Literal["admin", "marketing"] | None:
+    """Resuelve el rol efectivo del operador de forma fail-closed (FR-001 · T050).
+
+    Reglas:
+    - Si `allowed_domain` está configurado, exige que el correo pertenezca a ese dominio (compuerta obligatoria).
+    - Determina el rol estrictamente por listas blancas explícitas: `admin_emails` → 'admin' (precedencia),
+      `marketing_emails` → 'marketing'.
+    - Solo si ambas listas explícitas están vacías y `allowed_domain` está configurado, otorga 'admin' al dominio.
+    - En cualquier otro caso → None (acceso denegado).
+    """
+    norm_email = email.strip().lower()
+    if not norm_email or "@" not in norm_email:
+        return None
+    norm_domain = allowed_domain.strip().lower()
+    if norm_domain:
+        parts = norm_email.split("@")
+        if len(parts) != 2 or parts[1] != norm_domain:
+            return None
+    if norm_email in admin_emails:
+        return "admin"
+    if norm_email in marketing_emails:
+        return "marketing"
+    if norm_domain and not admin_emails and not marketing_emails:
+        return "admin"
+    return None

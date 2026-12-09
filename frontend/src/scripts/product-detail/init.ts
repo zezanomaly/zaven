@@ -16,6 +16,7 @@ import {
   setFitTypes,
   setPrintTechniques,
   setFabricCompositions,
+  setCatalogLoadState,
 } from './state';
 import { populateReferenceSelect, renderCatalogStatus, initReferenceCatalogModal } from './catalogs';
 import {
@@ -139,21 +140,33 @@ export async function loadProductData(): Promise<void> {
   ): Promise<void> {
     const selectEl = document.getElementById(selectId) as HTMLSelectElement | null;
     const feedbackEl = document.getElementById(feedbackId);
+    setCatalogLoadState(slug, 'loading');
     renderCatalogStatus(selectEl, feedbackEl, 'loading');
 
     try {
       const items = await api.getReferenceCatalog(slug);
       setter(items);
-      if (!items || items.length === 0) {
-        renderCatalogStatus(selectEl, feedbackEl, 'empty');
-      } else {
-        renderCatalogStatus(selectEl, feedbackEl, 'success');
-      }
       const curProd = getCurrentProduct();
       const selectedVal = curProd ? getSelected(curProd) : null;
+      const hasUsableOption = Boolean(
+        items &&
+        items.length > 0 &&
+        (items.some(i => i.is_active) ||
+          (selectedVal !== null &&
+            selectedVal !== undefined &&
+            items.some(i => String(i.id) === String(selectedVal) || i.code === String(selectedVal))))
+      );
+      if (!hasUsableOption) {
+        setCatalogLoadState(slug, 'empty');
+        renderCatalogStatus(selectEl, feedbackEl, 'empty');
+      } else {
+        setCatalogLoadState(slug, 'success');
+        renderCatalogStatus(selectEl, feedbackEl, 'success');
+      }
       populateReferenceSelect(selectEl, items, selectedVal, placeholder);
     } catch (err: any) {
       console.error(`Error cargando catálogo ${slug}:`, err);
+      setCatalogLoadState(slug, 'error');
       renderCatalogStatus(
         selectEl,
         feedbackEl,

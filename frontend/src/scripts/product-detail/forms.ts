@@ -9,6 +9,7 @@ import {
   getActiveColors,
   setActiveColors,
   getCurrentCode,
+  getCatalogLoadState,
   setUserClearedCareInstructions,
   DEFAULT_CARE_INSTRUCTIONS_TEMPLATE,
 } from './state';
@@ -22,6 +23,7 @@ import {
 } from './picker';
 import {
   renderHeader,
+  renderReadinessSummary,
   renderVariantsTab,
   renderMediaTab,
   populateDatosTab,
@@ -149,10 +151,18 @@ export function initFormDatos(): void {
   });
 
   const formDatos = document.getElementById('form-product-datos') as HTMLFormElement | null;
+  let isSubmittingDatos = false;
   formDatos?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (isSubmittingDatos) return;
     const currentProduct = getCurrentProduct();
     if (!currentProduct) return;
+
+    const alertEl = document.getElementById('form-datos-alert');
+    if (alertEl) {
+      alertEl.classList?.add('hidden');
+      alertEl.textContent = '';
+    }
 
     const currentCode = getCurrentCode();
     const currentCollections = getCurrentCollections();
@@ -163,12 +173,18 @@ export function initFormDatos(): void {
 
     const categoryIdRaw = (document.getElementById('detail-category') as HTMLSelectElement | null)?.value?.trim();
     const categoryId = categoryIdRaw ? Number(categoryIdRaw) : null;
-    const fitTypeIdRaw = (document.getElementById('detail-fit-type') as HTMLSelectElement | null)?.value?.trim();
-    const fitTypeId = fitTypeIdRaw ? Number(fitTypeIdRaw) : null;
-    const fitTypeCode = fitTypeIdRaw ? null : ((document.getElementById('detail-fit-type') as HTMLSelectElement | null)?.value?.trim() || null);
-    const printTechniqueIdRaw = (document.getElementById('detail-print-technique') as HTMLSelectElement | null)?.value?.trim();
-    const printTechniqueId = printTechniqueIdRaw ? Number(printTechniqueIdRaw) : null;
-    const printTechniqueCode = printTechniqueIdRaw ? null : ((document.getElementById('detail-print-technique') as HTMLSelectElement | null)?.value?.trim() || null);
+
+    const fitSelectEl = document.getElementById('detail-fit-type') as HTMLSelectElement | null;
+    const fitCatalogReady = getCatalogLoadState('fit-types') === 'success' && !fitSelectEl?.disabled;
+    const fitTypeIdRaw = fitSelectEl?.value?.trim();
+    const fitTypeId = fitCatalogReady ? (fitTypeIdRaw ? Number(fitTypeIdRaw) : null) : undefined;
+    const fitTypeCode = undefined;
+
+    const printSelectEl = document.getElementById('detail-print-technique') as HTMLSelectElement | null;
+    const printCatalogReady = getCatalogLoadState('print-techniques') === 'success' && !printSelectEl?.disabled;
+    const printTechniqueIdRaw = printSelectEl?.value?.trim();
+    const printTechniqueId = printCatalogReady ? (printTechniqueIdRaw ? Number(printTechniqueIdRaw) : null) : undefined;
+    const printTechniqueCode = undefined;
     const fabricCompositionSelect = document.getElementById('detail-fabric-composition') as HTMLSelectElement | null;
     const fabricCompositionIdRaw = fabricCompositionSelect?.value?.trim();
     const fabricCompositionId = fabricCompositionIdRaw ? Number(fabricCompositionIdRaw) : null;
@@ -204,20 +220,32 @@ export function initFormDatos(): void {
       specsVerified,
     }, currentCollections);
     if (error) {
+      if (alertEl) {
+        alertEl.textContent = error;
+        alertEl.classList?.remove('hidden');
+        alertEl.focus?.();
+      }
       showToast(error, 'warning');
       return;
     }
 
     const submitBtn = formDatos.querySelector('button[type="submit"]') as HTMLButtonElement | null;
-    if (submitBtn) submitBtn.disabled = true;
+    isSubmittingDatos = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.setAttribute?.('aria-busy', 'true');
+    }
 
     try {
       const updated = await api.updateProduct(currentCode, payload);
       showToast('Datos generales guardados correctamente.', 'success');
       let prod = updated;
+      let auditRefreshFailed = false;
       try {
         prod = await api.getProductByCode(currentCode);
-      } catch {}
+      } catch {
+        auditRefreshFailed = true;
+      }
       if (!prod.variants && currentProduct.variants) {
         prod.variants = currentProduct.variants;
       }
@@ -227,11 +255,59 @@ export function initFormDatos(): void {
       setCurrentProduct(prod);
       renderHeader();
       populateDatosTab();
+      if (auditRefreshFailed) {
+        const retryAudit = async () => {
+          try {
+            const refreshed = await api.getProductByCode(currentCode);
+            setCurrentProduct({
+              ...prod,
+              ...refreshed,
+              variants: refreshed.variants ?? prod.variants,
+              media: refreshed.media ?? prod.media,
+            });
+            renderHeader();
+            populateDatosTab();
+          } catch {
+            renderReadinessSummary({ refreshFailed: true, onRetryAudit: retryAudit });
+          }
+        };
+        renderReadinessSummary({ refreshFailed: true, onRetryAudit: retryAudit });
+      }
     } catch (err: any) {
-      const msg = err?.error?.message || err?.message || 'Error al guardar datos generales.';
+      const errCode = err?.error?.code;
+      const msg =
+        errCode === 'SESSION_INVALID'
+          ? (err?.error?.message || 'Tu sesión administrativa ha expirado. Vuelve a iniciar sesión para guardar los cambios.')
+          : errCode === 'forbidden_role'
+            ? (err?.error?.message || 'No tienes permisos vigentes para guardar cambios en esta pieza.')
+            : (err?.error?.message || err?.message || 'Error al guardar datos generales.');
+      if (alertEl) {
+        alertEl.textContent = msg;
+        alertEl.classList?.remove('hidden');
+      }
+      const isFitFieldErr =
+        errCode === 'fit_type_not_found' ||
+        errCode === 'fit_type_inactive' ||
+        /Corte\s*\/\s*Fit/i.test(msg);
+      const isPrintFieldErr =
+        errCode === 'print_technique_not_found' ||
+        errCode === 'print_technique_inactive' ||
+        /Técnica de Impresión Gráfica/i.test(msg);
+
+      if (isFitFieldErr && fitSelectEl && !fitSelectEl.disabled && typeof fitSelectEl.focus === 'function') {
+        fitSelectEl.focus();
+      } else if (isPrintFieldErr && printSelectEl && !printSelectEl.disabled && typeof printSelectEl.focus === 'function') {
+        printSelectEl.focus();
+      } else {
+        alertEl?.focus?.();
+      }
       showToast(msg, 'error');
     } finally {
-      if (submitBtn) submitBtn.disabled = false;
+      isSubmittingDatos = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.removeAttribute?.('aria-busy');
+      }
     }
   });
 }

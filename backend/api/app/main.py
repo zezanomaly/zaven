@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import mimetypes
 import re
@@ -9,6 +10,7 @@ import sys
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -38,6 +40,8 @@ from .routers.admin import router as admin_router
 from .routers.admin.auth import router as auth_router
 from .routers.public import router as public_router
 from .schemas_public import Health
+from .services.brevo_client import BrevoClient
+from .services.marketing_service import drain_brevo_propagation_outbox
 
 log = logging.getLogger("zaven.api")
 
@@ -56,13 +60,59 @@ def _sanitize_log_message(msg: str) -> str:
     return re.sub(r"://([^:]+):([^@]+)@", r"://\1:***@", msg)
 
 
-def create_app(settings: Settings | None = None, mailer: Mailer | None = None) -> FastAPI:
+def configure_zaven_logging(
+    *,
+    env: str = "dev",
+    stream: Any | None = None,
+    force_handler: bool = False,
+) -> logging.Logger:
+    """Configura el namespace `zaven.*` de forma idempotente para que los eventos INFO/WARNING/ERROR
+    salgan a stderr bajo uvicorn (donde el root logger no tiene handlers) sin interferir con pytest/caplog."""
+    zaven_logger = logging.getLogger("zaven")
+    zaven_logger.setLevel(logging.INFO)
+    root_has_handlers = bool(logging.getLogger().handlers)
+    if not zaven_logger.handlers and (force_handler or (env != "test" and not root_has_handlers)):
+        handler = logging.StreamHandler(stream or sys.stderr)
+        handler.setLevel(logging.INFO)
+        handler.setFormatter(logging.Formatter("%(levelname)s [%(name)s] %(message)s"))
+        zaven_logger.addHandler(handler)
+    return zaven_logger
+
+
+async def _brevo_outbox_worker_loop(app: FastAPI) -> None:
+    """Worker periódico supervisado para drenar la cola efímera de bajas/supresiones (FR-019)."""
+    settings: Settings = app.state.settings
+    interval = max(1, int(settings.brevo_outbox_poll_seconds))
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            if getattr(app.state, "degraded", False):
+                continue
+            db: Database | None = getattr(app.state, "db", None)
+            brevo_client: BrevoClient | None = getattr(app.state, "brevo_client", None)
+            if db is None or brevo_client is None or not settings.is_brevo_configured:
+                continue
+            await drain_brevo_propagation_outbox(db, brevo_client, settings)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            log.warning("brevo_outbox_worker_cycle_failed: %s", _sanitize_log_message(str(exc)))
+
+
+def create_app(
+    settings: Settings | None = None,
+    mailer: Mailer | None = None,
+    brevo_client: BrevoClient | None = None,
+) -> FastAPI:
     settings = settings or get_settings()
+    configure_zaven_logging(env=settings.env)
+    owns_brevo_client = brevo_client is None
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.db = Database(settings)
         app.state.degraded = False
+        outbox_worker_task: asyncio.Task[None] | None = None
         try:
             await app.state.db.open()
         except (PoolTimeout, psycopg.OperationalError, Exception) as exc:
@@ -76,9 +126,18 @@ def create_app(settings: Settings | None = None, mailer: Mailer | None = None) -
                 "(solo endpoints sin dependencia de PostgreSQL como /healthz funcionarán).",
                 sanitized,
             )
+        if not app.state.degraded and settings.brevo_outbox_poll_seconds > 0:
+            outbox_worker_task = asyncio.create_task(_brevo_outbox_worker_loop(app))
         try:
             yield
         finally:
+            if outbox_worker_task is not None:
+                outbox_worker_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await outbox_worker_task
+            if owns_brevo_client and getattr(app.state, "brevo_client", None) is not None:
+                with contextlib.suppress(Exception):
+                    await app.state.brevo_client.aclose()
             await app.state.db.close()
 
     app = FastAPI(
@@ -88,6 +147,7 @@ def create_app(settings: Settings | None = None, mailer: Mailer | None = None) -
     )
     app.state.settings = settings
     app.state.mailer = mailer or build_mailer(settings)
+    app.state.brevo_client = brevo_client or BrevoClient(api_key=settings.brevo_api_key)
     app.state.lead_limiter = RateLimiter(settings.lead_rate_limit, settings.lead_rate_window_s)
     app.state.token_limiter = RateLimiter(settings.token_rate_limit, settings.lead_rate_window_s)
     app.state.admin_fail_limiter = RateLimiter(settings.admin_fail_limit, 60)
@@ -101,6 +161,12 @@ def create_app(settings: Settings | None = None, mailer: Mailer | None = None) -
     app.state.public_api_limiter = RateLimiter(100, 60)
     app.state.general_api_limiter = RateLimiter(60, 60)
     app.state.checkout_limiter = RateLimiter(limit=5, window_s=60.0)
+
+    # Limitadores diferenciados de Marketing / Brevo (036-brevo-email-campaigns)
+    app.state.marketing_read_limiter = RateLimiter(60, 60)
+    app.state.marketing_write_limiter = RateLimiter(10, 60)
+    app.state.brevo_webhook_auth_limiter = RateLimiter(300, 60)
+    app.state.brevo_webhook_fail_limiter = RateLimiter(30, 60)
 
     if settings.cors_origins:
         app.add_middleware(

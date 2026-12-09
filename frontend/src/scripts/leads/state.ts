@@ -1,6 +1,6 @@
 import { createStateStore } from '../../lib/state-store';
 import { TableController } from '../../lib/table-controller';
-import type { LaunchListRow } from '../../types/leads';
+import type { LaunchListRow, LeadStatusFilter } from '../../types/leads';
 import type { Collection } from '../../types/catalog';
 
 export interface LeadsState {
@@ -8,6 +8,7 @@ export interface LeadsState {
   currentLeads: LaunchListRow[];
   selectedLeadToAnon: LaunchListRow | null;
   currentSlug: string;
+  currentStatus: LeadStatusFilter;
 }
 
 export const leadsStore = createStateStore<LeadsState>({
@@ -15,6 +16,7 @@ export const leadsStore = createStateStore<LeadsState>({
   currentLeads: [],
   selectedLeadToAnon: null,
   currentSlug: '',
+  currentStatus: 'active',
 });
 
 let tableControllerInstance: TableController<LaunchListRow> | null = null;
@@ -57,4 +59,12 @@ export function getCurrentSlug(): string {
 
 export function setCurrentSlug(slug: string): void {
   leadsStore.setState({ currentSlug: slug });
+}
+
+export function getCurrentStatus(): LeadStatusFilter {
+  return leadsStore.getState().currentStatus;
+}
+
+export function setCurrentStatus(status: LeadStatusFilter): void {
+  leadsStore.setState({ currentStatus: status });
 }

@@ -227,16 +227,35 @@ class ProductFields(In):
     collection_id: int | None = Field(None, description="Identificador numérico de la colección de pertenencia.")
     category_id: int | None = Field(None, description="Identificador numérico de la categoría.")
     category_code: str | None = Field(None, pattern=r"^[a-z][a-z0-9_]*$")
-    fit_type_id: int | None = None
-    fit_type_code: str | None = Field(None, pattern=r"^[a-z][a-z0-9_]*$")
-    print_technique_id: int | None = None
-    print_technique_code: str | None = Field(None, pattern=r"^[a-z][a-z0-9_]*$")
+    fit_type_id: int | None = Field(None, ge=1, description="Identificador numérico positivo del corte / fit.")
+    fit_type_code: str | None = Field(None, min_length=2, max_length=30, pattern=r"^[a-z][a-z0-9_]{1,29}$")
+    print_technique_id: int | None = Field(None, ge=1, description="Identificador numérico positivo de la técnica de impresión gráfica.")
+    print_technique_code: str | None = Field(None, min_length=2, max_length=30, pattern=r"^[a-z][a-z0-9_]{1,29}$")
     print_placement: str | None = Field(None, min_length=1, max_length=80)
     fabric_composition_id: int | None = Field(None, description="Identificador numérico de la composición textil.")
     fabric_composition: str | None = Field(None, min_length=1, max_length=200)
     fabric_weight_gsm: int | None = Field(None, ge=1, le=1000)
     care_instructions: str | None = Field(None, min_length=1, max_length=1000)
     size_chart_id: int | None = None
+
+    @field_validator("fit_type_id", "print_technique_id", mode="before")
+    @classmethod
+    def _validate_strict_positive_ref_id(cls, value: Any) -> int | None:
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError("El identificador debe ser un número entero positivo mayor o igual a 1.")
+        return value
+
+    @field_validator("fit_type_code", "print_technique_code", mode="before")
+    @classmethod
+    def _normalize_ref_code(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if isinstance(value, str):
+            trimmed = value.strip()
+            return trimmed if trimmed else None
+        return value
 
 
 class ProductCreate(ProductFields):
@@ -413,6 +432,7 @@ class LaunchListRowOut(Out):
     full_name: str | None
     consent_given_at: datetime
     consent_policy_version: str
+    status: Literal["active", "pending"] = "active"
 
 
 class UnsubscribeResult(Out):
@@ -487,7 +507,7 @@ class AdminMeOut(Out):
     email: str
     actor: str
     authenticated: bool = True
-    role: str = "admin"
+    role: Literal["admin", "marketing"] = "admin"
     expires_at: int
 
 

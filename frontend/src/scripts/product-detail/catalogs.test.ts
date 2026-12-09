@@ -26,6 +26,8 @@ describe('Gestión Dinámica de Catálogos (US3 / T025)', () => {
       className: 'hidden',
       innerHTML: '',
       textContent: '',
+      setAttribute: vi.fn(),
+      removeAttribute: vi.fn(),
       classList: {
         add: vi.fn((c: string) => classes.add(c)),
         remove: vi.fn((c: string) => classes.delete(c)),
@@ -84,14 +86,16 @@ describe('Gestión Dinámica de Catálogos (US3 / T025)', () => {
       expect(feedbackMock.className).toContain('hidden');
     });
 
-    it('maneja estado empty indicando ausencia de registros sin bloquear la interfaz', () => {
+    it('maneja estado empty deshabilitando el select para evitar sobrescritura destructiva e indicando ausencia de opciones (038 / T027 / FR-016)', () => {
       renderCatalogStatus(selectMock, feedbackMock, 'empty');
-      expect(selectMock.disabled).toBe(false);
+      expect(selectMock.disabled).toBe(true);
       expect(feedbackMock.classList.remove).toHaveBeenCalledWith('hidden');
       expect(feedbackMock.textContent).toContain('No hay opciones');
+      expect(feedbackMock.setAttribute).toHaveBeenCalledWith('role', 'status');
+      expect(feedbackMock.setAttribute).toHaveBeenCalledWith('aria-live', 'polite');
     });
 
-    it('maneja estado error mostrando banner con mensaje y botón de reintento funcional', () => {
+    it('maneja estado error mostrando banner con role=alert, mensaje y botón de reintento funcional (038 / T027 / FR-014)', () => {
       const clickListener = vi.fn();
       const mockButton = {
         addEventListener: vi.fn((evt: string, cb: any) => {
@@ -105,6 +109,7 @@ describe('Gestión Dinámica de Catálogos (US3 / T025)', () => {
       expect(selectMock.disabled).toBe(true);
       expect(feedbackMock.classList.remove).toHaveBeenCalledWith('hidden');
       expect(feedbackMock.innerHTML).toContain('Error al consultar catálogo');
+      expect(feedbackMock.setAttribute).toHaveBeenCalledWith('role', 'alert');
 
       // Disparar click en botón reintentar
       const fakeEvent = { preventDefault: vi.fn() };

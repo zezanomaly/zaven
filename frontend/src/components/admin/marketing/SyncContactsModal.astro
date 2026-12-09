@@ -1,0 +1,142 @@
+---
+/**
+ * Modal nativo <dialog> para sincronizar suscriptores confirmados con Brevo (US2 T026).
+ * Cumple Ley 1581 de 2012 (finalidad explícita brand_news | launch_notification + colección publicada)
+ * y modern-web-guidance (dialog nativo, hints arriba del control, touch targets >= 44x44px).
+ */
+---
+
+<dialog
+  id="sync-contacts-modal"
+  class="marketing-dialog"
+  aria-labelledby="sync-contacts-modal-title"
+>
+  <div class="marketing-dialog-header">
+    <h2 id="sync-contacts-modal-title" class="marketing-dialog-title">
+      Sincronizar suscriptores con Brevo
+    </h2>
+    <button
+      type="button"
+      id="btn-close-sync-modal"
+      class="marketing-btn-touch marketing-dialog-close"
+      aria-label="Cerrar modal de sincronización"
+    >
+      &times;
+    </button>
+  </div>
+
+  <div class="marketing-dialog-body">
+    <p class="marketing-field-hint">
+      Solo se exportan titulares con doble confirmación vigente (<code>status = active</code>),
+      sin baja ni rebote duro, enviando únicamente correo y nombre (Ley 1581 de 2012).
+    </p>
+
+    <div id="sync-error-banner" class="marketing-banner marketing-banner-error" role="alert" hidden>
+      <p id="sync-error-text"></p>
+    </div>
+
+    <form id="sync-contacts-form" class="marketing-form" novalidate>
+      <div class="marketing-field">
+        <label for="sync-list-select" class="marketing-label">Lista destino en Brevo</label>
+        <p id="sync-list-hint" class="marketing-field-hint">
+          Se preselecciona la lista predeterminada configurada en el servidor.
+        </p>
+        <select
+          id="sync-list-select"
+          name="list_id"
+          required
+          aria-describedby="sync-list-hint"
+          aria-invalid="false"
+          class="form-select marketing-input"
+        >
+          <option value="">Cargando listas…</option>
+        </select>
+      </div>
+
+      <fieldset class="marketing-fieldset">
+        <legend class="marketing-label">Finalidad autorizada (Ley 1581)</legend>
+        <p class="marketing-field-hint">
+          Selecciona exactamente el propósito para el cual el titular otorgó autorización.
+        </p>
+        <div class="marketing-radio-group">
+          <label class="marketing-radio-option">
+            <input type="radio" name="sync_purpose" id="sync-purpose-brand" value="brand_news" checked />
+            <span>Novedades de marca (<code>brand_news</code>)</span>
+          </label>
+          <label class="marketing-radio-option">
+            <input type="radio" name="sync_purpose" id="sync-purpose-launch" value="launch_notification" />
+            <span>Aviso de lanzamiento por colección (<code>launch_notification</code>)</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div id="sync-collection-group" class="marketing-field" hidden>
+        <label for="sync-collection-select" class="marketing-label">Colección publicada</label>
+        <p id="sync-collection-hint" class="marketing-field-hint">
+          Obligatoria cuando la finalidad es aviso de lanzamiento.
+        </p>
+        <select
+          id="sync-collection-select"
+          name="collection_slug"
+          aria-describedby="sync-collection-hint"
+          aria-invalid="false"
+          class="form-select marketing-input"
+        >
+          <option value="">Selecciona una colección publicada…</option>
+        </select>
+      </div>
+
+      <div id="sync-progress-panel" class="marketing-sync-progress" hidden>
+        <div class="marketing-sync-progress-head">
+          <span id="sync-status-label" class="campaign-badge campaign-badge--sending">En curso</span>
+          <span id="sync-batches-label">0 / 0 lotes</span>
+        </div>
+        <progress id="sync-progress-bar" max="100" value="0" class="marketing-progress-bar"></progress>
+        <dl class="marketing-sync-summary">
+          <div>
+            <dt>Elegibles</dt>
+            <dd id="sync-count-eligible">0</dd>
+          </div>
+          <div>
+            <dt>Sincronizados</dt>
+            <dd id="sync-count-synced">0</dd>
+          </div>
+          <div>
+            <dt>Excluidos</dt>
+            <dd id="sync-count-excluded">0</dd>
+          </div>
+          <div>
+            <dt>Fallidos</dt>
+            <dd id="sync-count-failed">0</dd>
+          </div>
+        </dl>
+        <p id="sync-partial-error" class="marketing-field-error" hidden></p>
+      </div>
+
+      <div class="marketing-dialog-actions">
+        <button
+          type="button"
+          id="btn-cancel-sync-modal"
+          class="btn btn-secondary marketing-btn-touch"
+        >
+          Cerrar
+        </button>
+        <button
+          type="button"
+          id="btn-resume-sync"
+          class="btn btn-secondary marketing-btn-touch"
+          hidden
+        >
+          Reanudar lotes faltantes
+        </button>
+        <button
+          type="button"
+          id="btn-start-sync"
+          class="btn btn-primary marketing-btn-touch"
+        >
+          Iniciar sincronización
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>

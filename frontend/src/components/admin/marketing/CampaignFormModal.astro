@@ -1,0 +1,221 @@
+---
+/**
+ * Modal nativo <dialog> para crear campañas de correo con Brevo (US1 T018, ampliado en US3 T030).
+ * Cumple modern-web-guidance: <dialog> + showModal(), pistas de formato arriba del control,
+ * aria-describedby vinculado solo mientras existe error, targets >= 44x44px y cero gradientes.
+ */
+---
+
+<dialog
+  id="campaign-form-modal"
+  class="marketing-dialog"
+  aria-labelledby="campaign-form-modal-title"
+>
+  <div class="marketing-dialog-header">
+    <h2 id="campaign-form-modal-title" class="marketing-dialog-title">Nueva campaña de correo</h2>
+    <button
+      type="button"
+      id="btn-close-campaign-modal"
+      class="marketing-btn-touch marketing-dialog-close"
+      aria-label="Cerrar formulario de campaña"
+    >
+      &times;
+    </button>
+  </div>
+
+  <div class="marketing-dialog-body">
+    <div id="campaign-degraded-banner" class="marketing-banner marketing-banner-error" role="alert" hidden>
+      <p id="campaign-degraded-text">Integración con Brevo temporalmente degradada.</p>
+      <a
+        href="/docs/admin/brevo-campaigns.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="marketing-guide-link"
+      >
+        Ver guía de configuración de Brevo
+      </a>
+    </div>
+
+    <div id="campaign-empty-catalog-banner" class="marketing-banner marketing-banner-warn" role="status" hidden>
+      <p id="campaign-empty-catalog-text">
+        Faltan recursos activos en Brevo (plantillas, listas o remitentes verificados).
+      </p>
+      <a
+        href="/docs/admin/brevo-campaigns.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="marketing-guide-link"
+      >
+        Consultar guía operativa (docs/admin/brevo-campaigns.md)
+      </a>
+    </div>
+
+    <div id="campaign-partial-recovery-banner" class="marketing-banner marketing-banner-warn" role="alert" hidden>
+      <p id="campaign-partial-recovery-text">
+        La campaña se guardó como borrador, pero falló el envío inmediato.
+      </p>
+      <button
+        type="button"
+        id="btn-retry-partial-send"
+        class="btn btn-primary marketing-btn-touch"
+      >
+        Enviar ahora
+      </button>
+    </div>
+
+    <div id="campaign-form-error" class="marketing-banner marketing-banner-error" role="alert" hidden>
+      <p id="campaign-form-error-text"></p>
+    </div>
+
+    <form id="campaign-create-form" class="marketing-form" novalidate>
+      <div class="marketing-field">
+        <label for="campaign-name-input" class="marketing-label">Nombre interno de la campaña</label>
+        <p id="campaign-name-hint" class="marketing-field-hint">
+          Entre 3 y 120 caracteres. Solo visible en el panel administrativo.
+        </p>
+        <input
+          type="text"
+          id="campaign-name-input"
+          name="name"
+          minlength="3"
+          maxlength="120"
+          required
+          aria-describedby="campaign-name-hint"
+          aria-invalid="false"
+          class="form-input marketing-input"
+          placeholder="Ej. Lanzamiento Colección Origen 01"
+        />
+        <div class="marketing-field-meta">
+          <span id="campaign-name-error" data-error class="marketing-field-error" hidden></span>
+          <span id="campaign-name-counter" class="marketing-char-counter">0 / 120</span>
+        </div>
+      </div>
+
+      <div class="marketing-field">
+        <label for="campaign-subject-input" class="marketing-label">Asunto del correo</label>
+        <p id="campaign-subject-hint" class="marketing-field-hint">
+          Entre 3 y 150 caracteres en una sola línea (sin saltos de línea).
+        </p>
+        <input
+          type="text"
+          id="campaign-subject-input"
+          name="subject"
+          minlength="3"
+          maxlength="150"
+          required
+          aria-describedby="campaign-subject-hint"
+          aria-invalid="false"
+          class="form-input marketing-input"
+          placeholder="Ej. Descubre el nuevo lanzamiento de ZAVEN"
+        />
+        <div class="marketing-field-meta">
+          <span id="campaign-subject-error" data-error class="marketing-field-error" hidden></span>
+          <span id="campaign-subject-counter" class="marketing-char-counter">0 / 150</span>
+        </div>
+      </div>
+
+      <div class="marketing-field">
+        <label for="campaign-template-select" class="marketing-label">Plantilla activa en Brevo</label>
+        <p id="campaign-template-hint" class="marketing-field-hint">
+          Solo se muestran plantillas con estado activo publicadas en Brevo.
+        </p>
+        <select
+          id="campaign-template-select"
+          name="template_id"
+          required
+          aria-describedby="campaign-template-hint"
+          aria-invalid="false"
+          class="form-select marketing-input"
+        >
+          <option value="">Cargando plantillas…</option>
+        </select>
+        <span id="campaign-template-error" data-error class="marketing-field-error" hidden></span>
+      </div>
+
+      <div class="marketing-field">
+        <label for="campaign-list-select" class="marketing-label">Lista de destinatarios</label>
+        <p id="campaign-list-hint" class="marketing-field-hint">
+          Debe tener al menos 1 suscriptor confirmado. Se preselecciona la lista predeterminada.
+        </p>
+        <select
+          id="campaign-list-select"
+          name="list_id"
+          required
+          aria-describedby="campaign-list-hint"
+          aria-invalid="false"
+          class="form-select marketing-input"
+        >
+          <option value="">Cargando listas…</option>
+        </select>
+        <span id="campaign-list-error" data-error class="marketing-field-error" hidden></span>
+      </div>
+
+      <div class="marketing-field">
+        <label for="campaign-sender-select" class="marketing-label">Remitente verificado</label>
+        <p id="campaign-sender-hint" class="marketing-field-hint">
+          Remitente autenticado (SPF/DKIM) habilitado en Brevo.
+        </p>
+        <select
+          id="campaign-sender-select"
+          name="sender_id"
+          required
+          aria-describedby="campaign-sender-hint"
+          aria-invalid="false"
+          class="form-select marketing-input"
+        >
+          <option value="">Cargando remitentes…</option>
+        </select>
+        <span id="campaign-sender-error" data-error class="marketing-field-error" hidden></span>
+      </div>
+
+      <div class="marketing-field">
+        <label for="campaign-scheduled-at-input" class="marketing-label">
+          Programar envío (Hora Colombia UTC-5 · opcional)
+        </label>
+        <p id="campaign-scheduled-at-hint" class="marketing-field-hint">
+          Zona horaria oficial America/Bogota (UTC-5). Debe ser al menos 5 minutos posterior a la hora actual.
+        </p>
+        <input
+          type="datetime-local"
+          id="campaign-scheduled-at-input"
+          name="scheduled_at_bogota"
+          aria-describedby="campaign-scheduled-at-hint"
+          aria-invalid="false"
+          class="form-input marketing-input"
+        />
+        <span id="campaign-scheduled-at-error" data-error class="marketing-field-error" hidden></span>
+      </div>
+
+      <div class="marketing-dialog-actions">
+        <button
+          type="button"
+          id="btn-cancel-campaign-modal"
+          class="btn btn-secondary marketing-btn-touch"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          id="btn-save-draft"
+          class="btn btn-secondary marketing-btn-touch"
+        >
+          Guardar borrador
+        </button>
+        <button
+          type="button"
+          id="btn-schedule-campaign"
+          class="btn btn-secondary marketing-btn-touch"
+        >
+          Programar envío (UTC-5)
+        </button>
+        <button
+          type="button"
+          id="btn-create-and-send"
+          class="btn btn-primary marketing-btn-touch"
+        >
+          Crear y enviar
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>

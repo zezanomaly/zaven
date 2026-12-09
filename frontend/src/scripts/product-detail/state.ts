@@ -1,5 +1,14 @@
 import { createStateStore } from '../../lib/state-store';
-import type { Product, Collection, SizeChart, Color, ReferenceItem } from '../../types/catalog';
+import type { Product, Collection, SizeChart, Color, ReferenceItem, ReferenceCatalogSlug } from '../../types/catalog';
+
+export type CatalogLoadState = 'loading' | 'success' | 'empty' | 'error';
+
+const DEFAULT_CATALOG_LOAD_STATES: Record<ReferenceCatalogSlug, CatalogLoadState> = {
+  categories: 'loading',
+  'fit-types': 'loading',
+  'print-techniques': 'loading',
+  'fabric-compositions': 'loading',
+};
 
 export const PRODUCT_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
 
@@ -54,26 +63,30 @@ export function buildProductPatchPayload(
     }
   }
 
-  if (values.fitTypeId !== undefined && values.fitTypeId !== null) {
-    const fitNum = Number(values.fitTypeId);
-    if (!isNaN(fitNum) && fitNum > 0) {
-      payload.fit_type_id = fitNum;
+  if (values.fitTypeId !== undefined) {
+    if (values.fitTypeId === null) {
+      payload.fit_type_id = null;
+    } else {
+      const fitNum = Number(values.fitTypeId);
+      if (Number.isInteger(fitNum) && fitNum > 0) {
+        payload.fit_type_id = fitNum;
+      }
     }
+  } else if (values.fitTypeCode !== undefined && values.fitTypeCode !== null && String(values.fitTypeCode).trim() !== '') {
+    payload.fit_type_code = String(values.fitTypeCode).trim();
   }
 
-  if (values.fitTypeCode !== undefined) {
-    payload.fit_type_code = values.fitTypeCode ? values.fitTypeCode.trim() : null;
-  }
-
-  if (values.printTechniqueId !== undefined && values.printTechniqueId !== null) {
-    const ptNum = Number(values.printTechniqueId);
-    if (!isNaN(ptNum) && ptNum > 0) {
-      payload.print_technique_id = ptNum;
+  if (values.printTechniqueId !== undefined) {
+    if (values.printTechniqueId === null) {
+      payload.print_technique_id = null;
+    } else {
+      const ptNum = Number(values.printTechniqueId);
+      if (Number.isInteger(ptNum) && ptNum > 0) {
+        payload.print_technique_id = ptNum;
+      }
     }
-  }
-
-  if (values.printTechniqueCode !== undefined) {
-    payload.print_technique_code = values.printTechniqueCode ? values.printTechniqueCode.trim() : null;
+  } else if (values.printTechniqueCode !== undefined && values.printTechniqueCode !== null && String(values.printTechniqueCode).trim() !== '') {
+    payload.print_technique_code = String(values.printTechniqueCode).trim();
   }
 
   if (values.fabricCompositionId !== undefined && values.fabricCompositionId !== null) {
@@ -227,6 +240,7 @@ export interface ProductDetailState {
   fitTypes: ReferenceItem[];
   printTechniques: ReferenceItem[];
   fabricCompositions: ReferenceItem[];
+  catalogLoadStates: Record<ReferenceCatalogSlug, CatalogLoadState>;
   currentCode: string;
   userClearedCareInstructions: boolean;
 }
@@ -240,6 +254,7 @@ export const productDetailStore = createStateStore<ProductDetailState>({
   fitTypes: [],
   printTechniques: [],
   fabricCompositions: [],
+  catalogLoadStates: { ...DEFAULT_CATALOG_LOAD_STATES },
   currentCode: '',
   userClearedCareInstructions: false,
 });
@@ -339,4 +354,21 @@ export function getUserClearedCareInstructions(): boolean {
 
 export function setUserClearedCareInstructions(cleared: boolean): void {
   productDetailStore.setState({ userClearedCareInstructions: cleared });
+}
+
+export function getCatalogLoadState(slug: ReferenceCatalogSlug): CatalogLoadState {
+  return productDetailStore.getState().catalogLoadStates[slug] ?? 'loading';
+}
+
+export function setCatalogLoadState(slug: ReferenceCatalogSlug, state: CatalogLoadState): void {
+  const prev = productDetailStore.getState().catalogLoadStates;
+  productDetailStore.setState({
+    catalogLoadStates: { ...prev, [slug]: state },
+  });
+}
+
+export function resetCatalogLoadStates(): void {
+  productDetailStore.setState({
+    catalogLoadStates: { ...DEFAULT_CATALOG_LOAD_STATES },
+  });
 }

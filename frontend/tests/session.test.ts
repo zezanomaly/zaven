@@ -87,7 +87,7 @@ describe('SessionManager (Google OAuth 2.0 & Modo Demo)', () => {
 
     const result = await SessionManager.hydrateSession();
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(result).toEqual({ email: 'demo@zaven.co', actor: 'demo:operator' });
+    expect(result).toEqual({ email: 'demo@zaven.co', actor: 'demo:operator', role: 'admin' });
   });
 
   it('hydrateSession consulta /auth/me con credentials include y actualiza sesión', async () => {
@@ -113,8 +113,10 @@ describe('SessionManager (Google OAuth 2.0 & Modo Demo)', () => {
     });
     expect(result).toEqual({
       email: 'operador@zaven.co',
-      actor: 'google:operador@zaven.co'
+      actor: 'google:operador@zaven.co',
+      role: 'admin'
     });
+    expect(SessionManager.getRole()).toBe('admin');
     expect(SessionManager.getOperator()).toBe('operador@zaven.co');
     expect(SessionManager.isAuthenticated()).toBe(true);
   });

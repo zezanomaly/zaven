@@ -27,8 +27,19 @@ import Toast from '../../components/Toast.astro';
         <div class="filter-group">
           <label for="select-lead-collection" class="filter-label">Colección / Drop:</label>
           <div class="select-wrapper">
-            <select id="select-lead-collection" class="form-select" data-tooltip="Filtrar suscriptores por colección o drop editorial">
+            <select id="select-lead-collection" class="form-select" data-tooltip="Filtrar suscriptores por colección, drop o novedades generales">
               <option value="">Cargando colecciones...</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label for="select-lead-status" class="filter-label">Estado:</label>
+          <div class="select-wrapper select-status-wrapper">
+            <select id="select-lead-status" class="form-select" data-tooltip="Filtrar por confirmación doble opt-in (Ley 1581)">
+              <option value="active" selected>Confirmados</option>
+              <option value="pending">Pendientes de confirmación</option>
+              <option value="all">Todos (Confirmados + Pendientes)</option>
             </select>
           </div>
         </div>
@@ -46,7 +57,7 @@ import Toast from '../../components/Toast.astro';
 
         <div class="leads-stats">
           <span class="stat-badge">
-            Total Confirmados: <strong id="leads-count-display">0</strong>
+            <span id="leads-count-label">Total Confirmados:</span> <strong id="leads-count-display">0</strong>
           </span>
         </div>
       </div>
@@ -58,6 +69,19 @@ import Toast from '../../components/Toast.astro';
       <AdminButton slot="action" id="btn-retry-leads" variant="secondary" size="sm">
         Reintentar
       </AdminButton>
+    </AdminAlert>
+
+    <!-- Aviso normativo de confirmación doble opt-in (Ley 1581) -->
+    <AdminAlert
+      id="leads-pending-notice"
+      type="info"
+      title="Confirmación doble opt-in (Ley 1581)"
+      role="note"
+      hidden={true}
+    >
+      <span>
+        Los contactos en estado <strong>Pendiente</strong> solo pueden ser confirmados por el propio titular abriendo el enlace único enviado a su correo electrónico (vigencia de 48 horas). Por cumplimiento de la Ley 1581 de 2012, el panel administrativo no permite forzar confirmaciones; la exportación CSV incluye únicamente suscriptores confirmados.
+      </span>
     </AdminAlert>
 
     <!-- Tabla de Interesados -->
@@ -165,6 +189,23 @@ import Toast from '../../components/Toast.astro';
 
   .stat-badge strong {
     color: var(--color-action-text, var(--color-action));
+  }
+
+  :global(.lead-actions-cell) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  :global(.pending-confirm-hint) {
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    border-bottom: 1px dashed var(--color-border-subtle);
+    cursor: help;
+    white-space: nowrap;
   }
 
   .text-center {

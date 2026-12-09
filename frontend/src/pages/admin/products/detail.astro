@@ -20,6 +20,13 @@ import Toast from '../../../components/Toast.astro';
           <span id="product-status-badge" class="badge">--</span>
           <span id="product-collection-badge" class="badge badge-collection">--</span>
         </div>
+        <div
+          id="product-readiness-summary"
+          class="readiness-summary"
+          role="status"
+          aria-live="polite"
+          style="margin-top: 0.5rem; font-size: var(--font-size-xs); color: var(--color-text-secondary);"
+        ></div>
       </div>
       <div class="header-actions">
         <AdminButton
@@ -60,6 +67,13 @@ import Toast from '../../../components/Toast.astro';
       <!-- PESTAÑA 1: DATOS GENERALES -->
       <section id="tab-pane-datos" class="tab-pane active" aria-labelledby="tab-datos">
         <form id="form-product-datos" class="detail-form">
+          <div
+            id="form-datos-alert"
+            class="alert alert-danger hidden"
+            role="alert"
+            tabindex="-1"
+            style="margin-bottom: 1rem; padding: 0.85rem 1rem; border-radius: var(--radius-xs); border: 1px solid var(--color-error); background: var(--color-error-bg); color: var(--color-error);"
+          ></div>
           <div class="form-grid">
             <div class="form-group">
               <label for="detail-title" class="form-label">Título Comercial *</label>
@@ -108,10 +122,17 @@ import Toast from '../../../components/Toast.astro';
                   + Gestionar
                 </button>
               </div>
-              <select id="detail-fit-type" name="fit_type_id" class="form-select">
+              <select
+                id="detail-fit-type"
+                name="fit_type_id"
+                class="form-select"
+                aria-describedby="detail-fit-hint detail-fit-feedback"
+                style="min-height: var(--min-touch-target, 44px);"
+              >
                 <option value="">-- Seleccionar Silueta --</option>
               </select>
-              <div id="detail-fit-feedback" class="form-feedback hidden"></div>
+              <span id="detail-fit-hint" class="field-hint" style="font-size: var(--font-size-xs); color: var(--color-text-secondary);">Obligatorio para publicar la pieza (opcional en borrador).</span>
+              <div id="detail-fit-feedback" class="form-feedback hidden" aria-live="polite"></div>
             </div>
 
             <div class="form-group" id="group-print-technique">
@@ -126,10 +147,17 @@ import Toast from '../../../components/Toast.astro';
                   + Gestionar
                 </button>
               </div>
-              <select id="detail-print-technique" name="print_technique_id" class="form-select">
+              <select
+                id="detail-print-technique"
+                name="print_technique_id"
+                class="form-select"
+                aria-describedby="detail-print-hint detail-print-feedback"
+                style="min-height: var(--min-touch-target, 44px);"
+              >
                 <option value="">-- Seleccionar Técnica --</option>
               </select>
-              <div id="detail-print-feedback" class="form-feedback hidden"></div>
+              <span id="detail-print-hint" class="field-hint" style="font-size: var(--font-size-xs); color: var(--color-text-secondary);">Obligatorio para publicar la pieza (opcional en borrador).</span>
+              <div id="detail-print-feedback" class="form-feedback hidden" aria-live="polite"></div>
             </div>
 
             <div class="form-group" id="group-fabric-composition">

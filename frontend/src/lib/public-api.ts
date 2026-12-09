@@ -10,6 +10,7 @@ import type {
   ProductFilters,
   LeadIn,
   LeadAccepted,
+  LeadErrorCategory,
   ConfirmOut,
   UnsubscribeOut,
   PublicStorefrontContent,
@@ -25,6 +26,68 @@ import type {
   WhatsAppCheckoutIn,
   WhatsAppCheckoutOut,
 } from '../types/orders';
+
+export const LEAD_REQUEST_TIMEOUT_MS = 10_000;
+
+function defaultLeadErrorMessage(category: LeadErrorCategory): string {
+  if (category === 'RATE_LIMITED') {
+    return 'Demasiados intentos seguidos. Intenta nuevamente en unos segundos.';
+  }
+  return 'No podemos procesar tu solicitud en este momento. Intenta nuevamente en 5 minutos.';
+}
+
+export class PublicLeadApiError extends Error {
+  public readonly status: number;
+  public readonly category: LeadErrorCategory;
+  public readonly retryAfterSeconds?: number;
+
+  constructor(params: {
+    status: number;
+    category: LeadErrorCategory;
+    message?: string;
+    retryAfterSeconds?: number;
+  }) {
+    super(params.message ?? defaultLeadErrorMessage(params.category));
+    this.name = 'PublicLeadApiError';
+    this.status = params.status;
+    this.category = params.category;
+    this.retryAfterSeconds = params.retryAfterSeconds;
+  }
+}
+
+/**
+ * Mapea un código HTTP y cuerpo de respuesta a la taxonomía cerrada de captación de leads.
+ * Cualquier categoría desconocida, ausente o fallo inesperado cae en `TEMPORARY_UNAVAILABLE` (FR-006).
+ */
+export function mapLeadErrorCategory(status: number, body: unknown): LeadErrorCategory {
+  const rec =
+    typeof body === 'object' && body !== null && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : null;
+  const nestedErr =
+    rec && typeof rec.error === 'object' && rec.error !== null && !Array.isArray(rec.error)
+      ? (rec.error as Record<string, unknown>)
+      : null;
+
+  const topError = rec && typeof rec.error === 'string' ? rec.error : '';
+  const topCode = rec && typeof rec.code === 'string' ? rec.code : '';
+  const nestedCode = nestedErr && typeof nestedErr.code === 'string' ? nestedErr.code : '';
+
+  if (
+    status === 429 ||
+    topError === 'rate_limited' ||
+    topCode === 'RATE_LIMITED' ||
+    nestedCode === 'RATE_LIMITED'
+  ) {
+    return 'RATE_LIMITED';
+  }
+
+  if (status === 422 || status === 404 || nestedCode === 'VALIDATION_ERROR') {
+    return 'VALIDATION_ERROR';
+  }
+
+  return 'TEMPORARY_UNAVAILABLE';
+}
 
 export class PublicCheckoutApiError extends Error {
   public readonly status: number;
@@ -131,13 +194,85 @@ class PublicApiClient {
   }
 
   /**
-   * Registra un interesado con consentimiento de Ley 1581 y campo honeypot.
+   * Registra un interesado con consentimiento de Ley 1581, campo honeypot,
+   * timeout determinista de 10 s y taxonomía cerrada de errores (FR-005, FR-006, FR-015).
    */
-  public async registerLead(data: LeadIn): Promise<LeadAccepted> {
-    return this.request<LeadAccepted>('/leads', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
+  public async registerLead(
+    data: LeadIn,
+    options?: { timeoutMs?: number }
+  ): Promise<LeadAccepted> {
+    const url = `${this.baseUrl}/leads`;
+    const timeoutMs = options?.timeoutMs ?? LEAD_REQUEST_TIMEOUT_MS;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        cache: 'no-store',
+        signal: controller.signal,
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+
+      const parsed = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const category = mapLeadErrorCategory(response.status, parsed);
+        let retryAfterSeconds: number | undefined;
+        if (category === 'RATE_LIMITED') {
+          const parsedRec =
+            typeof parsed === 'object' && parsed !== null
+              ? (parsed as Record<string, unknown>)
+              : null;
+          const retryHeader = response.headers.get('Retry-After');
+          if (parsedRec && typeof parsedRec.retry_after === 'number') {
+            retryAfterSeconds = parsedRec.retry_after;
+          } else if (retryHeader) {
+            const num = Number.parseInt(retryHeader, 10);
+            if (Number.isFinite(num) && num > 0) {
+              retryAfterSeconds = num;
+            }
+          }
+        }
+        throw new PublicLeadApiError({
+          status: response.status,
+          category,
+          retryAfterSeconds,
+        });
+      }
+
+      if (
+        typeof parsed !== 'object' ||
+        parsed === null ||
+        Array.isArray(parsed) ||
+        (parsed as Record<string, unknown>).status !== 'received'
+      ) {
+        throw new PublicLeadApiError({
+          status: response.status,
+          category: 'TEMPORARY_UNAVAILABLE',
+        });
+      }
+
+      const okBody = parsed as Record<string, unknown>;
+      return {
+        status: 'received',
+        message: typeof okBody.message === 'string' ? okBody.message : '',
+      };
+    } catch (err: unknown) {
+      if (err instanceof PublicLeadApiError) {
+        throw err;
+      }
+      throw new PublicLeadApiError({
+        status: 0,
+        category: 'TEMPORARY_UNAVAILABLE',
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
   }
 
   /**

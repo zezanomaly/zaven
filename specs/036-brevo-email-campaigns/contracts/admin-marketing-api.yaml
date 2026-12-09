@@ -1,0 +1,773 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Admin · Email Marketing & Brevo Integration API
+  version: 1.0.0
+  description: >
+    Contrato OpenAPI 3.1 del módulo administrativo de gestión de campañas de email marketing,
+    sincronización por lotes de suscriptores confirmados (Ley 1581 de 2012) e indicadores operativos
+    internos de ZAVEN. Todas las rutas `/admin/v1/marketing/*` exigen autenticación OIDC `fail-closed`
+    para roles `admin` o `marketing` (`Cookie: zaven_admin_session` HttpOnly) y responden con
+    `Cache-Control: no-store`.
+
+servers:
+  - url: http://localhost:8000
+    description: Entorno de desarrollo local
+
+security:
+  - AdminSessionCookie: []
+
+paths:
+  /auth/me:
+    get:
+      summary: Hidratar sesión y rol efectivo del operador autenticado (FR-001)
+      operationId: getAuthMe
+      tags: [Admin · Autenticación]
+      responses:
+        "200":
+          description: Sesión válida con rol diferenciado (`admin` o `marketing`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMeOut"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/v1/marketing/catalogs:
+    get:
+      summary: Consultar catálogos dinámicos de Brevo (plantillas activas, listas, remitentes verificados) y estado de integración (FR-002, FR-021)
+      operationId: getMarketingCatalogs
+      tags: [Admin · Marketing]
+      description: >
+        Límite de tasa: máximo 60 solicitudes/minuto por operador (`FR-013a`).
+        Ante credenciales ausentes o revocadas (`HTTP 401` de Brevo), responde de forma controlada
+        con `integration_status = "degraded"` y catálogos vacíos sin derribar el backoffice (`FR-021`).
+      responses:
+        "200":
+          description: Catálogos activos o estado degradado controlado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketingCatalogsOut"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "429":
+          $ref: "#/components/responses/RateLimitError"
+
+  /admin/v1/marketing/campaigns:
+    get:
+      summary: Listar campañas paginadas ordenadas por creación descendente con reconciliación y TTL de 5 min (FR-008)
+      operationId: listMarketingCampaigns
+      tags: [Admin · Marketing]
+      description: >
+        Reconcilia frente a Brevo las campañas en estado no terminal (`draft`, `scheduled`, `sending`)
+        y refresca las métricas resumidas de las campañas en estado `sent` presentes en la página
+        solicitada cuando `last_reconciled_at` supere `5 minutos` (`300 s`).
+        Límite de tasa: máximo 60 solicitudes/minuto por operador (`FR-013a`).
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Página de campañas con conteo total.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignPageOut"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitError"
+
+    post:
+      summary: Crear campaña en Borrador, Programada (America/Bogota >= +5 min) o Crear y enviar (FR-003..FR-007)
+      operationId: createMarketingCampaign
+      tags: [Admin · Marketing]
+      description: >
+        Valida estrictamente en servidor (`extra="forbid"`, `str_strip_whitespace=True`) nombre interno,
+        asunto, plantilla activa, lista con >= 1 contacto confirmado activo, remitente verificado activo
+        y margen mínimo de 5 minutos en `America/Bogota` (`UTC-5`) cuando `dispatch_mode = "schedule"`.
+        Prohibidos los reintentos automáticos contra Brevo (`FR-020`).
+        Si `dispatch_mode = "send_now"` y la creación en Brevo tiene éxito pero falla `sendNow`,
+        persiste el registro en `status = "draft"` y retorna `partial_created = true` junto a su `public_id`
+        para recuperación directa mediante `POST /campaigns/{public_id}/send`.
+        Límite de tasa: máximo 10 solicitudes/minuto por operador (`FR-013b`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignCreateIn"
+      responses:
+        "201":
+          description: Campaña creada (en `draft`, `scheduled`, `sending`, o `draft` con `partial_created = true` ante fallo parcial en `sendNow`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignCreateOut"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitError"
+        "503":
+          $ref: "#/components/responses/IntegrationDegradedError"
+
+  /admin/v1/marketing/campaigns/{public_id}:
+    get:
+      summary: Consultar detalle y métricas en tiempo real de una campaña (FR-009)
+      operationId: getMarketingCampaignDetail
+      tags: [Admin · Marketing]
+      description: >
+        Consulta siempre en tiempo real a Brevo para reconciliar estado y métricas completas
+        (incluyendo rebotes duros y blandos, tasas a 2 decimales con `0.00` ante denominador `0`
+        y banderas visuales KPI), actualizando el caché local y `last_reconciled_at`.
+        Límite de tasa: máximo 60 solicitudes/minuto por operador (`FR-013a`).
+      parameters:
+        - name: public_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Reporte detallado actualizado de la campaña.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignDetailOut"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "429":
+          $ref: "#/components/responses/RateLimitError"
+
+  /admin/v1/marketing/campaigns/{public_id}/send:
+    post:
+      summary: Disparar envío inmediato sobre un Borrador existente con bloqueo atómico FOR UPDATE (FR-005, FR-007)
+      operationId: sendMarketingCampaignNow
+      tags: [Admin · Marketing]
+      description: >
+        Adquiere bloqueo transaccional `FOR UPDATE` sobre la campaña. Rechaza con `HTTP 409 Conflict`
+        si el estado no es `draft` (`scheduled`, `sending`, `sent`, `failed`, `cancelled`) o ante
+        concurrencia simultánea. Revalida plantilla, remitente y lista no vacía antes de invocar
+        `POST /v3/emailCampaigns/{id}/sendNow` (sin reintentos automáticos, `FR-020`).
+        Límite de tasa: máximo 10 solicitudes/minuto por operador (`FR-013b`).
+      parameters:
+        - name: public_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Despacho inmediato iniciado (`status = "sending"`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignSummaryOut"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitError"
+        "503":
+          $ref: "#/components/responses/IntegrationDegradedError"
+
+  /admin/v1/marketing/contacts/sync:
+    post:
+      summary: Iniciar corrida asíncrona por lotes e idempotente de suscriptores confirmados hacia Brevo (FR-010)
+      operationId: startMarketingContactsSync
+      tags: [Admin · Marketing]
+      description: >
+        Filtra obligatoriamente por `purpose` (`brand_news` por defecto, o `launch_notification` con
+        `collection_slug` publicado), doble confirmación activa (`status = 'active'`, `confirmed_at IS NOT NULL`),
+        `consent_policy_version` válida, `unsubscribed_at IS NULL` y `erased_at IS NULL`.
+        Exporta únicamente `email` (minúsculas) y `NOMBRE` (`""` si nulo).
+        Máximo 1 corrida `running` simultánea (`HTTP 409`) y máximo 3 corridas cada 60 minutos a nivel global (`HTTP 429`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactsSyncIn"
+      responses:
+        "202":
+          description: Corrida iniciada en segundo plano (`sync_run_id` consultable).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncRunOut"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitError"
+        "503":
+          $ref: "#/components/responses/IntegrationDegradedError"
+
+  /admin/v1/marketing/contacts/sync/{sync_run_id}:
+    get:
+      summary: Consultar progreso y resumen parcial/final de una corrida de sincronización (FR-010)
+      operationId: getMarketingContactsSyncRun
+      tags: [Admin · Marketing]
+      parameters:
+        - name: sync_run_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Estado y conteos exactos de la corrida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncRunOut"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "429":
+          $ref: "#/components/responses/RateLimitError"
+
+  /admin/v1/marketing/metrics:
+    get:
+      summary: Consultar indicadores operativos internos libres de PII del módulo de marketing (FR-015)
+      operationId: getMarketingOperationalMetrics
+      tags: [Admin · Marketing]
+      responses:
+        "200":
+          description: Resumen JSON tipado de operaciones de campaña, webhooks y corridas de sincronización.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketingMetricsOut"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "429":
+          $ref: "#/components/responses/RateLimitError"
+
+components:
+  securitySchemes:
+    AdminSessionCookie:
+      type: apiKey
+      in: cookie
+      name: zaven_admin_session
+
+  schemas:
+    AdminMeOut:
+      type: object
+      required: [email, actor, authenticated, role, expires_at]
+      properties:
+        email:
+          type: string
+          format: email
+        actor:
+          type: string
+        authenticated:
+          type: boolean
+        role:
+          type: string
+          enum: [admin, marketing]
+        expires_at:
+          type: integer
+
+    CampaignStatus:
+      type: string
+      enum: [draft, scheduled, sending, sent, failed, cancelled]
+
+    BrevoTemplateOut:
+      type: object
+      required: [id, name, subject, is_active]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        subject:
+          type: string
+        is_active:
+          type: boolean
+
+    BrevoListOut:
+      type: object
+      required: [id, name, confirmed_subscribers]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        confirmed_subscribers:
+          type: integer
+          minimum: 0
+
+    BrevoSenderOut:
+      type: object
+      required: [id, name, email, is_active]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        is_active:
+          type: boolean
+
+    CollectionOptionOut:
+      type: object
+      required: [slug, name]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+
+    MarketingCatalogsOut:
+      type: object
+      required: [integration_status, default_list_id, templates, lists, senders, collections]
+      properties:
+        integration_status:
+          type: string
+          enum: [ready, degraded]
+        degraded_reason:
+          type: [string, "null"]
+        default_list_id:
+          type: [integer, "null"]
+        templates:
+          type: array
+          items:
+            $ref: "#/components/schemas/BrevoTemplateOut"
+        lists:
+          type: array
+          items:
+            $ref: "#/components/schemas/BrevoListOut"
+        senders:
+          type: array
+          items:
+            $ref: "#/components/schemas/BrevoSenderOut"
+        collections:
+          type: array
+          items:
+            $ref: "#/components/schemas/CollectionOptionOut"
+
+    CampaignCreateIn:
+      type: object
+      additionalProperties: false
+      required: [name, subject, template_id, list_id, sender_id, dispatch_mode]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 120
+        subject:
+          type: string
+          minLength: 3
+          maxLength: 150
+        template_id:
+          type: integer
+          minimum: 1
+        list_id:
+          type: integer
+          minimum: 1
+        sender_id:
+          type: integer
+          minimum: 1
+        dispatch_mode:
+          type: string
+          enum: [draft, send_now, schedule]
+        scheduled_at:
+          type: [string, "null"]
+          format: date-time
+          description: Obligatorio si `dispatch_mode = "schedule"`. Interpretado en `America/Bogota` (`UTC-5`) con anticipación >= 300 segundos.
+        idempotency_key:
+          type: [string, "null"]
+          pattern: "^[A-Za-z0-9_-]{16,128}$"
+
+    CampaignSummaryOut:
+      type: object
+      required:
+        - public_id
+        - brevo_campaign_id
+        - name
+        - subject
+        - status
+        - template_id
+        - list_id
+        - sender_name
+        - sender_email
+        - recipients_count
+        - delivered_count
+        - unique_opens_count
+        - unique_clicks_count
+        - unsubscriptions_count
+        - created_at
+      properties:
+        public_id:
+          type: string
+          format: uuid
+        brevo_campaign_id:
+          type: integer
+        name:
+          type: string
+        subject:
+          type: string
+        status:
+          $ref: "#/components/schemas/CampaignStatus"
+        template_id:
+          type: integer
+        list_id:
+          type: integer
+        sender_name:
+          type: string
+        sender_email:
+          type: string
+          format: email
+        scheduled_at:
+          type: [string, "null"]
+          format: date-time
+        recipients_count:
+          type: integer
+          minimum: 0
+        delivered_count:
+          type: integer
+          minimum: 0
+        unique_opens_count:
+          type: integer
+          minimum: 0
+        unique_clicks_count:
+          type: integer
+          minimum: 0
+        unsubscriptions_count:
+          type: integer
+          minimum: 0
+        failure_reason:
+          type: [string, "null"]
+        created_by:
+          type: string
+        dispatched_at:
+          type: [string, "null"]
+          format: date-time
+        completed_at:
+          type: [string, "null"]
+          format: date-time
+        last_reconciled_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    CampaignCreateOut:
+      type: object
+      required: [campaign, partial_created]
+      properties:
+        campaign:
+          $ref: "#/components/schemas/CampaignSummaryOut"
+        partial_created:
+          type: boolean
+          description: "`true` únicamente si en `send_now` se creó el borrador en Brevo pero falló el disparo inmediato."
+        dispatch_error:
+          type: [string, "null"]
+
+    CampaignMetricsDetailOut:
+      type: object
+      required:
+        - sent
+        - delivered
+        - delivery_rate_pct
+        - unique_opens
+        - open_rate_pct
+        - unique_clicks
+        - click_rate_pct
+        - unsubscriptions
+        - unsubscribe_rate_pct
+        - total_bounces
+        - hard_bounces
+        - soft_bounces
+        - benchmarks
+      properties:
+        sent:
+          type: integer
+          minimum: 0
+        delivered:
+          type: integer
+          minimum: 0
+        delivery_rate_pct:
+          type: number
+          description: "`entregas_exitosas / enviados_totales * 100` redondeado a 2 decimales (`0.00` si `sent == 0`)."
+        unique_opens:
+          type: integer
+          minimum: 0
+        open_rate_pct:
+          type: number
+          description: "`aperturas_unicas / entregas_exitosas * 100` redondeado a 2 decimales (`0.00` si `delivered == 0`)."
+        unique_clicks:
+          type: integer
+          minimum: 0
+        click_rate_pct:
+          type: number
+          description: "`clics_unicos / entregas_exitosas * 100` redondeado a 2 decimales (`0.00` si `delivered == 0`)."
+        unsubscriptions:
+          type: integer
+          minimum: 0
+        unsubscribe_rate_pct:
+          type: number
+          description: "`bajas / entregas_exitosas * 100` redondeado a 2 decimales (`0.00` si `delivered == 0`)."
+        total_bounces:
+          type: integer
+          minimum: 0
+        hard_bounces:
+          type: integer
+          minimum: 0
+        soft_bounces:
+          type: integer
+          minimum: 0
+        benchmarks:
+          type: object
+          required: [delivery_meets_target, open_meets_target, click_meets_target, unsubscribe_within_target]
+          properties:
+            delivery_meets_target:
+              type: boolean
+              description: "`delivery_rate_pct >= 98.00`"
+            open_meets_target:
+              type: boolean
+              description: "`open_rate_pct >= 25.00`"
+            click_meets_target:
+              type: boolean
+              description: "`click_rate_pct >= 3.00`"
+            unsubscribe_within_target:
+              type: boolean
+              description: "`unsubscribe_rate_pct < 0.50`"
+
+    CampaignDetailOut:
+      allOf:
+        - $ref: "#/components/schemas/CampaignSummaryOut"
+        - type: object
+          required: [metrics]
+          properties:
+            metrics:
+              $ref: "#/components/schemas/CampaignMetricsDetailOut"
+
+    CampaignPageOut:
+      type: object
+      required: [items, total, page, page_size]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CampaignSummaryOut"
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 50
+
+    ContactsSyncIn:
+      type: object
+      additionalProperties: false
+      required: [list_id]
+      properties:
+        list_id:
+          type: integer
+          minimum: 1
+        purpose:
+          type: string
+          enum: [brand_news, launch_notification]
+          default: brand_news
+        collection_slug:
+          type: [string, "null"]
+          description: Obligatorio si `purpose = "launch_notification"`, prohibido si `purpose = "brand_news"`.
+        resume_from_run_id:
+          type: [string, "null"]
+          format: uuid
+
+    SyncRunOut:
+      type: object
+      required:
+        - sync_run_id
+        - list_id
+        - purpose
+        - status
+        - total_eligible
+        - batches_completed
+        - batches_total
+        - contacts_synced
+        - contacts_excluded
+        - contacts_failed
+        - started_at
+      properties:
+        sync_run_id:
+          type: string
+          format: uuid
+        list_id:
+          type: integer
+        purpose:
+          type: string
+          enum: [brand_news, launch_notification]
+        collection_slug:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [running, completed, partial_failure, failed]
+        total_eligible:
+          type: integer
+          minimum: 0
+        batches_completed:
+          type: integer
+          minimum: 0
+        batches_total:
+          type: integer
+          minimum: 0
+        contacts_synced:
+          type: integer
+          minimum: 0
+        contacts_excluded:
+          type: integer
+          minimum: 0
+        contacts_failed:
+          type: integer
+          minimum: 0
+        duration_seconds:
+          type: [number, "null"]
+        error_summary:
+          type: [string, "null"]
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: [string, "null"]
+          format: date-time
+
+    MarketingMetricsOut:
+      type: object
+      required: [campaign_operations, webhook_events, recent_sync_runs]
+      properties:
+        campaign_operations:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: integer
+        webhook_events:
+          type: object
+          additionalProperties:
+            type: integer
+        recent_sync_runs:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncRunOut"
+
+    ApiErrorOut:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        detail:
+          type: [object, "null"]
+
+  responses:
+    UnauthorizedError:
+      description: Sesión administrativa ausente, expirada o revocada.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorOut"
+    ForbiddenError:
+      description: Operador autenticado fuera de lista blanca o sin permisos para el módulo solicitado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorOut"
+    NotFoundError:
+      description: Recurso solicitado no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorOut"
+    ConflictError:
+      description: Conflicto transaccional (campaña no está en Borrador, idempotencia o corrida de sincronización ya en ejecución).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorOut"
+    ValidationError:
+      description: Error de validación de entrada, plantilla/lista/remitente inválido o fecha programada < 5 min en America/Bogota.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorOut"
+    RateLimitError:
+      description: Límite de solicitudes excedido (`Retry-After` en segundos).
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorOut"
+    IntegrationDegradedError:
+      description: Integración Brevo no configurada, clave revocada o proveedor temporalmente no disponible (`fail-closed`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorOut"

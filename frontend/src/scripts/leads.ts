@@ -4,7 +4,7 @@
  */
 
 import { initViewLifecycle } from '../lib/lifecycle';
-import { initLeadsPage } from './leads/init';
+import { init } from './leads/init';
 
 export {
   getCurrentCollections,
@@ -29,5 +29,5 @@ export {
 
 initViewLifecycle({
   pageId: 'leads-dashboard',
-  onReady: initLeadsPage,
+  onReady: init,
 });

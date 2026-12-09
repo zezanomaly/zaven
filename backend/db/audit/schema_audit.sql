@@ -26,7 +26,7 @@ allow_fk_without_index(conname, why) AS (VALUES
   ('fk_size_chart_measurements_size_id',       'diccionario de pocas filas; sin borrados'),
   ('fk_subscriptions_collection_id',           'cubierto parcialmente por ix_subscriptions_collection_id_active; el borrado de colecciones con suscripciones es excepcional')
 ),
-allow_no_audit_trigger(tbl) AS (VALUES ('inventory_movements'), ('change_log')),
+allow_no_audit_trigger(tbl) AS (VALUES ('inventory_movements'), ('change_log'), ('marketing_audit_events')),
 checks AS (
   -- A1 · tablas sin clave primaria
   SELECT 'A1_no_primary_key' AS check_id, 'error' AS severity, t.schema || '.' || t.name AS object, 'tabla sin PRIMARY KEY' AS detail

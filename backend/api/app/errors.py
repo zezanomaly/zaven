@@ -17,6 +17,8 @@ from psycopg import errors as pgerr
 from psycopg_pool import PoolClosed, PoolTimeout
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from .lead_audit import emit_lead_audit_event
+
 log = logging.getLogger("zaven.api")
 
 
@@ -82,6 +84,62 @@ class RateLimitedError(ApiError):
         )
 
 
+# Excepciones tipadas de Marketing / Campañas Brevo (036-brevo-email-campaigns)
+class ForbiddenRoleError(ApiError):
+    def __init__(self, message: str = "Su rol no tiene permisos para acceder a este recurso.", details: Any = None):
+        super().__init__(403, "forbidden_role", message, details)
+
+
+class CampaignNotInDraftError(ApiError):
+    def __init__(self, message: str = "La campaña ya no se encuentra en estado Borrador y no puede enviarse nuevamente.", details: Any = None):
+        super().__init__(409, "campaign_not_in_draft", message, details)
+
+
+class BrevoIntegrationDegradedError(ApiError):
+    def __init__(
+        self,
+        message: str = "Integración de correo temporalmente degradada. Verifique las credenciales del proveedor.",
+        details: Any = None,
+    ):
+        super().__init__(503, "brevo_integration_degraded", message, details, headers={"Retry-After": "30"})
+
+
+class BrevoOutboxPendingError(ApiError):
+    def __init__(
+        self,
+        message: str = "Existen bajas o supresiones de privacidad pendientes de propagar al proveedor. No se puede enviar hasta sincronizarlas.",
+        details: Any = None,
+    ):
+        super().__init__(503, "brevo_outbox_pending", message, details, headers={"Retry-After": "30"})
+
+
+class ScheduleMarginTooShortError(ApiError):
+    def __init__(
+        self,
+        message: str = "La fecha programada debe tener al menos 5 minutos de anticipación en hora de Colombia (UTC-5).",
+        details: Any = None,
+    ):
+        super().__init__(422, "schedule_margin_too_short", message, details)
+
+
+class EmptyRecipientListError(ApiError):
+    def __init__(
+        self,
+        message: str = "La lista destinataria seleccionada no tiene suscriptores confirmados.",
+        details: Any = None,
+    ):
+        super().__init__(422, "empty_recipient_list", message, details)
+
+
+class InvalidBrevoResourceError(ApiError):
+    def __init__(
+        self,
+        message: str = "La plantilla, lista o remitente seleccionado no existe o no está activo en el proveedor.",
+        details: Any = None,
+    ):
+        super().__init__(422, "invalid_brevo_resource", message, details)
+
+
 # Funciones de la base lanzan 'zaven:<código>'.
 ZAVEN_ERRORS: dict[str, tuple[int, str]] = {
     "consent_required": (422, "Se requiere la autorización expresa del titular."),
@@ -114,6 +172,7 @@ ZAVEN_ERRORS: dict[str, tuple[int, str]] = {
         "El carrito debe contener entre 1 y 20 líneas y de 1 a 10 unidades por prenda.",
     ),
     "duplicate_cart_sku": (422, "El carrito no puede repetir el mismo SKU en líneas distintas."),
+    "lead_not_found": (404, "El contacto solicitado no fue encontrado."),
 }
 
 # Restricciones con mensaje propio (el resto usa un mensaje genérico por tipo).
@@ -123,7 +182,11 @@ CONSTRAINT_MESSAGES: dict[str, tuple[int, str, str]] = {
     "ck_inventory_movements_quantity_delta_non_zero": (422, "invalid_movement", "La cantidad no puede ser cero."),
     "ck_leads_email_format": (422, "invalid_email", "Correo electrónico no válido."),
     "ck_media_assets_alt_text_or_decorative": (422, "alt_text_required", "Una imagen no decorativa requiere texto alternativo."),
-    "ck_products_published_requires_datasheet": (422, "publication_requirements_not_met", "La ficha de la pieza está incompleta para publicarla."),
+    "ck_products_published_requires_datasheet": (
+        422,
+        "publication_requirements_not_met",
+        "La pieza se encuentra publicada y requiere Corte / Fit y Técnica de Impresión Gráfica completos junto con el resto de la ficha técnica.",
+    ),
     "ck_collections_published_requires_launch_at": (422, "launch_at_required", "Una colección publicada requiere fecha de lanzamiento."),
     "uq_products_slug": (409, "slug_taken", "El slug ya está en uso."),
     "uq_collections_slug": (409, "slug_taken", "El slug ya está en uso."),
@@ -163,6 +226,16 @@ CONSTRAINT_MESSAGES: dict[str, tuple[int, str, str]] = {
         409,
         "idempotency_conflict",
         "Ya existe un pedido asociado a esa clave de intento de compra.",
+    ),
+    "ux_brevo_sync_runs_single_running": (
+        409,
+        "sync_already_running",
+        "Ya existe una sincronización de contactos en curso. Espere a que finalice antes de iniciar otra.",
+    ),
+    "uq_email_campaigns_idempotency_key": (
+        409,
+        "idempotency_conflict",
+        "Ya existe una campaña asociada a esa clave de idempotencia.",
     ),
 }
 
@@ -217,6 +290,10 @@ def map_db_error(e: psycopg.Error) -> ApiError:
     return ApiError(500, "internal_error", "Error interno.")
 
 
+def _is_public_lead_capture_path(request: Request) -> bool:
+    return request.url.path.rstrip("/") == "/v1/leads"
+
+
 def _body(request: Request, err: ApiError) -> dict[str, Any]:
     if err.code in ("price_changed", "items_unavailable", "order_price_changed", "order_items_unavailable"):
         public_code = "price_changed" if "price_changed" in err.code else "items_unavailable"
@@ -240,10 +317,31 @@ def _body(request: Request, err: ApiError) -> dict[str, Any]:
                 retry_after = int(err.headers["Retry-After"])
             except (ValueError, TypeError):
                 pass
-        return {
+        payload: dict[str, Any] = {
             "error": "rate_limited",
             "retry_after": retry_after,
         }
+        if _is_public_lead_capture_path(request):
+            payload["code"] = "RATE_LIMITED"
+        return payload
+
+    if _is_public_lead_capture_path(request):
+        if err.status in (400, 404, 422):
+            return {
+                "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "La solicitud no contiene datos válidos.",
+                },
+                "request_id": getattr(request.state, "request_id", None),
+            }
+        if err.status >= 500:
+            return {
+                "error": {
+                    "code": "TEMPORARY_UNAVAILABLE",
+                    "message": "No podemos procesar tu solicitud en este momento. Intenta nuevamente en 5 minutos.",
+                },
+                "request_id": getattr(request.state, "request_id", None),
+            }
 
     if err.code == "SESSION_INVALID":
         return {
@@ -265,31 +363,87 @@ def _body(request: Request, err: ApiError) -> dict[str, Any]:
     }
 
 
+def _lead_unavailable_response(request: Request) -> JSONResponse:
+    emit_lead_audit_event(
+        origin=getattr(request.state, "lead_origin", None),
+        action="lead.subscribe",
+        error_code="TEMPORARY_UNAVAILABLE",
+    )
+    err = ApiError(
+        503,
+        "TEMPORARY_UNAVAILABLE",
+        "No podemos procesar tu solicitud en este momento. Intenta nuevamente en 5 minutos.",
+        headers={"Retry-After": "300", "Cache-Control": "no-store"},
+    )
+    return JSONResponse(_body(request, err), status_code=503, headers=err.headers)
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def _api(request: Request, exc: ApiError):
-        return JSONResponse(_body(request, exc), status_code=exc.status, headers=exc.headers)
+        headers = dict(exc.headers)
+        if _is_public_lead_capture_path(request):
+            headers.setdefault("Cache-Control", "no-store")
+        return JSONResponse(_body(request, exc), status_code=exc.status, headers=headers)
 
     @app.exception_handler(psycopg.Error)
     async def _db(request: Request, exc: psycopg.Error):
         err = map_db_error(exc)
+        if _is_public_lead_capture_path(request):
+            if err.status >= 500:
+                return _lead_unavailable_response(request)
+            emit_lead_audit_event(
+                origin=getattr(request.state, "lead_origin", None),
+                action="lead.subscribe",
+                error_code="VALIDATION_ERROR",
+            )
+            headers = {**err.headers, "Cache-Control": "no-store"}
+            return JSONResponse(_body(request, err), status_code=err.status, headers=headers)
         return JSONResponse(_body(request, err), status_code=err.status, headers=err.headers)
 
     @app.exception_handler(PoolTimeout)
     async def _pool_timeout(request: Request, exc: PoolTimeout):
+        if _is_public_lead_capture_path(request):
+            return _lead_unavailable_response(request)
         err = ApiError(503, "busy", "El servicio está ocupado; reintente.", headers={"Retry-After": "2"})
         return JSONResponse(_body(request, err), status_code=503, headers=err.headers)
 
     @app.exception_handler(PoolClosed)
     async def _pool_closed(request: Request, exc: PoolClosed):
+        if _is_public_lead_capture_path(request):
+            return _lead_unavailable_response(request)
         err = ApiError(503, "busy", "El servicio está ocupado; reintente.", headers={"Retry-After": "2"})
         return JSONResponse(_body(request, err), status_code=503, headers=err.headers)
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError):
+        if _is_public_lead_capture_path(request):
+            raw_origin = exc.body.get("source") if isinstance(exc.body, dict) else None
+            emit_lead_audit_event(
+                origin=raw_origin,
+                action="lead.subscribe",
+                error_code="VALIDATION_ERROR",
+            )
+            err = ApiError(422, "VALIDATION_ERROR", "La solicitud no contiene datos válidos.")
+            return JSONResponse(_body(request, err), status_code=422, headers={"Cache-Control": "no-store"})
         # Sin eco del valor recibido (puede ser un correo u otro dato personal).
         details = [{"field": ".".join(str(p) for p in e["loc"] if p != "body"), "message": e["msg"]} for e in exc.errors()]
-        err = ApiError(422, "validation_error", "La solicitud no es válida.", details)
+        product_ref_messages: dict[str, str] = {
+            "fit_type_id": "El identificador indicado para Corte / Fit no tiene un formato válido.",
+            "fit_type_code": "El código indicado para Corte / Fit no tiene un formato válido.",
+            "print_technique_id": "El identificador indicado para Técnica de Impresión Gráfica no tiene un formato válido.",
+            "print_technique_code": "El código indicado para Técnica de Impresión Gráfica no tiene un formato válido.",
+        }
+        custom_msgs: list[str] = []
+        for item in details:
+            field_name = item["field"]
+            if field_name in product_ref_messages:
+                msg = product_ref_messages[field_name]
+                item["message"] = msg
+                if msg not in custom_msgs:
+                    custom_msgs.append(msg)
+        summary_msg = " ".join(custom_msgs) if custom_msgs else "La solicitud no es válida."
+        err = ApiError(422, "validation_error", summary_msg, details)
         body = _body(request, err)
         body["error"]["details"] = details
         return JSONResponse(body, status_code=422)
@@ -302,5 +456,7 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception):
         log.exception("unhandled_error path=%s", request.url.path)
+        if _is_public_lead_capture_path(request):
+            return _lead_unavailable_response(request)
         err = ApiError(500, "internal_error", "Error interno.")
         return JSONResponse(_body(request, err), status_code=500)

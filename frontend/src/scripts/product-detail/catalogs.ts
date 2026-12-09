@@ -159,12 +159,15 @@ export function renderCatalogStatus(
     if (feedbackEl) {
       feedbackEl.className = 'form-feedback info text-xs text-muted-foreground mt-1 flex items-center gap-1';
       feedbackEl.classList.remove('hidden');
+      feedbackEl.setAttribute?.('role', 'status');
+      feedbackEl.setAttribute?.('aria-live', 'polite');
       feedbackEl.innerHTML = `<span>⏳ Cargando opciones...</span>`;
     }
   } else if (state === 'success') {
     selectEl.disabled = false;
     if (feedbackEl) {
       feedbackEl.className = 'form-feedback hidden';
+      feedbackEl.removeAttribute?.('role');
       if (typeof feedbackEl.replaceChildren === 'function') {
         feedbackEl.replaceChildren();
       } else {
@@ -172,20 +175,24 @@ export function renderCatalogStatus(
       }
     }
   } else if (state === 'empty') {
-    selectEl.disabled = false;
+    selectEl.disabled = true;
     if (feedbackEl) {
       feedbackEl.className = 'form-feedback info text-xs text-muted-foreground mt-1';
       feedbackEl.classList.remove('hidden');
-      feedbackEl.textContent = 'ℹ No hay opciones registradas en este catálogo.';
+      feedbackEl.setAttribute?.('role', 'status');
+      feedbackEl.setAttribute?.('aria-live', 'polite');
+      feedbackEl.textContent = 'ℹ No hay opciones activas registradas en este catálogo.';
     }
   } else if (state === 'error') {
     selectEl.disabled = true;
     if (feedbackEl) {
       feedbackEl.className = 'form-feedback error text-xs text-destructive mt-1 flex items-center justify-between gap-2';
       feedbackEl.classList.remove('hidden');
+      feedbackEl.setAttribute?.('role', 'alert');
+      feedbackEl.setAttribute?.('aria-live', 'assertive');
       feedbackEl.innerHTML = `
         <span>⚠️ ${escapeHtml(errorMessage || 'Error al cargar catálogo.')}</span>
-        <button type="button" class="btn-retry-catalog underline font-medium hover:text-foreground">Reintentar</button>
+        <button type="button" class="btn-retry-catalog underline font-medium hover:text-foreground" style="min-height: var(--min-touch-target, 44px);">Reintentar</button>
       `;
       const retryBtn = feedbackEl.querySelector('.btn-retry-catalog');
       if (retryBtn && onRetry) {

@@ -84,6 +84,54 @@ export function renderServiceErrorState(code: string, _error: unknown, retryFn?:
   }
 }
 
+export function renderReadinessSummary(options?: {
+  refreshFailed?: boolean;
+  onRetryAudit?: () => void;
+}): void {
+  const currentProduct = getCurrentProduct();
+  const readinessEl = document.getElementById('product-readiness-summary');
+  const publishBtn = document.getElementById('btn-publish-flow') as HTMLAnchorElement | null;
+
+  if (!currentProduct) return;
+
+  const issues = Array.isArray((currentProduct as any).issues) ? ((currentProduct as any).issues as string[]) : [];
+  const isPublishable = Boolean((currentProduct as any).is_publishable) && issues.length === 0;
+
+  if (publishBtn) {
+    publishBtn.setAttribute('aria-disabled', isPublishable ? 'false' : 'true');
+    if (publishBtn.classList && typeof publishBtn.classList.toggle === 'function') {
+      publishBtn.classList.toggle('is-publish-ready', isPublishable);
+      publishBtn.classList.toggle('is-publish-blocked', !isPublishable);
+    }
+  }
+
+  if (!readinessEl) return;
+
+  if (options?.refreshFailed) {
+    readinessEl.innerHTML = `
+      <span>Datos generales guardados. No fue posible actualizar la auditoría en este instante.</span>
+      <button type="button" id="btn-retry-audit" class="btn-inline-manage" style="margin-left: 0.5rem; min-height: var(--min-touch-target, 44px);">Reintentar auditoría</button>
+    `;
+    const retryAuditBtn = readinessEl.querySelector('#btn-retry-audit') as HTMLButtonElement | null;
+    if (retryAuditBtn && options.onRetryAudit) {
+      retryAuditBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        options.onRetryAudit?.();
+      });
+    }
+    return;
+  }
+
+  if (isPublishable) {
+    readinessEl.innerHTML = `<span class="badge badge-published">Lista para publicar · Auditoría aprobada</span>`;
+  } else if (issues.length > 0) {
+    const itemsText = issues.map((item) => escapeHtml(item)).join(' · ');
+    readinessEl.innerHTML = `<span class="badge badge-draft">Pendiente de auditoría (${issues.length}): ${itemsText}</span>`;
+  } else {
+    readinessEl.innerHTML = '';
+  }
+}
+
 export function renderHeader(): void {
   const currentProduct = getCurrentProduct();
   if (!currentProduct) return;
@@ -116,6 +164,8 @@ export function renderHeader(): void {
   if (publishBtn) {
     publishBtn.href = `/admin/products/publish?code=${currentProduct.code}`;
   }
+
+  renderReadinessSummary();
 }
 
 export function populateDatosTab(): void {

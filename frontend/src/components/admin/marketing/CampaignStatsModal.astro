@@ -1,0 +1,98 @@
+---
+/**
+ * Modal nativo <dialog> de detalle y métricas en tiempo real de una campaña (US4 T035).
+ */
+---
+
+<dialog
+  id="campaign-stats-modal"
+  class="marketing-dialog marketing-dialog-wide"
+  aria-labelledby="campaign-stats-modal-title"
+>
+  <div class="marketing-dialog-header">
+    <div>
+      <h2 id="campaign-stats-modal-title" class="marketing-dialog-title">Detalle de campaña</h2>
+      <p id="stats-campaign-subject" class="marketing-field-hint"></p>
+    </div>
+    <button
+      type="button"
+      id="btn-close-stats-modal"
+      class="marketing-btn-touch marketing-dialog-close"
+      aria-label="Cerrar detalle de métricas"
+    >
+      &times;
+    </button>
+  </div>
+
+  <div class="marketing-dialog-body">
+    <div id="stats-loading" class="marketing-state-box" role="status" hidden>
+      Actualizando métricas en tiempo real desde Brevo…
+    </div>
+    <div id="stats-error" class="marketing-banner marketing-banner-error" role="alert" hidden>
+      <p id="stats-error-text"></p>
+    </div>
+
+    <div id="stats-content" hidden>
+      <div class="marketing-stats-meta">
+        <span id="stats-status-badge" class="campaign-badge campaign-badge--draft">Borrador</span>
+        <span id="stats-sender-info"></span>
+        <span id="stats-reconciled-info"></span>
+      </div>
+
+      <div class="marketing-kpi-grid">
+        <article class="marketing-kpi-card">
+          <span class="marketing-kpi-label">Entregados / Enviados</span>
+          <strong id="stats-delivery-rate" class="marketing-kpi-value">0,00%</strong>
+          <span id="stats-delivery-counts" class="marketing-kpi-sub">0 / 0</span>
+          <span id="stats-kpi-delivery" class="marketing-kpi-flag">Meta &ge; 98,00%</span>
+        </article>
+
+        <article class="marketing-kpi-card">
+          <span class="marketing-kpi-label">Aperturas únicas</span>
+          <strong id="stats-open-rate" class="marketing-kpi-value">0,00%</strong>
+          <span id="stats-open-counts" class="marketing-kpi-sub">0 aperturas</span>
+          <span id="stats-kpi-open" class="marketing-kpi-flag">Meta &ge; 25,00%</span>
+        </article>
+
+        <article class="marketing-kpi-card">
+          <span class="marketing-kpi-label">Clics únicos</span>
+          <strong id="stats-click-rate" class="marketing-kpi-value">0,00%</strong>
+          <span id="stats-click-counts" class="marketing-kpi-sub">0 clics</span>
+          <span id="stats-kpi-click" class="marketing-kpi-flag">Meta &ge; 3,00%</span>
+        </article>
+
+        <article class="marketing-kpi-card">
+          <span class="marketing-kpi-label">Bajas (Unsubscriptions)</span>
+          <strong id="stats-unsub-rate" class="marketing-kpi-value">0,00%</strong>
+          <span id="stats-unsub-counts" class="marketing-kpi-sub">0 bajas</span>
+          <span id="stats-kpi-unsub" class="marketing-kpi-flag">Meta &lt; 0,50%</span>
+        </article>
+      </div>
+
+      <dl class="marketing-bounces-summary">
+        <div>
+          <dt>Rebotes totales</dt>
+          <dd id="stats-total-bounces">0</dd>
+        </div>
+        <div>
+          <dt>Rebotes duros (Hard)</dt>
+          <dd id="stats-hard-bounces">0</dd>
+        </div>
+        <div>
+          <dt>Rebotes blandos (Soft)</dt>
+          <dd id="stats-soft-bounces">0</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="marketing-dialog-actions">
+      <button
+        type="button"
+        id="btn-dismiss-stats-modal"
+        class="btn btn-secondary marketing-btn-touch"
+      >
+        Cerrar
+      </button>
+    </div>
+  </div>
+</dialog>

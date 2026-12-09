@@ -509,6 +509,8 @@ Autorización de un interesado para una finalidad concreta, con evidencia de con
 | `unsubscribed_at` | `timestamp with time zone` | sí |  |  |
 | `confirmation_token_hash` | `bytea` | sí |  | SHA-256 (32 bytes) del token de confirmación. El token en claro nunca se almacena. |
 | `confirmation_expires_at` | `timestamp with time zone` | sí |  |  |
+| `last_confirmation_sent_at` | `timestamp with time zone` | sí |  | Marca temporal del último despacho de correo de confirmación programado dentro del ciclo pendiente actual (enfriamiento de 15 minutos). |
+| `confirmation_send_count` | `smallint` | no | `0` | Conteo acumulado de despachos de confirmación dentro de la ventana vigente de 48 horas (tope máximo 3). |
 | `created_at` | `timestamp with time zone` | no | `now()` |  |
 | `updated_at` | `timestamp with time zone` | no | `now()` |  |
 
@@ -518,6 +520,7 @@ Autorización de un interesado para una finalidad concreta, con evidencia de con
 |---|---|---|
 | `ck_subscriptions_active_requires_confirmed_at` | CHECK | `CHECK (((status <> 'active'::text) OR (confirmed_at IS NOT NULL)))` |
 | `ck_subscriptions_capture_source_format` | CHECK | `CHECK ((capture_source ~ '^[a-z0-9_]{1,60}$'::text))` |
+| `ck_subscriptions_confirmation_send_count_bounds` | CHECK | `CHECK (((confirmation_send_count >= 0) AND (confirmation_send_count <= 3)))` |
 | `ck_subscriptions_consent_policy_version_length` | CHECK | `CHECK (((char_length(btrim(consent_policy_version)) >= 1) AND (char_length(btrim(consent_policy_version)) <= 64)))` |
 | `ck_subscriptions_pending_requires_token` | CHECK | `CHECK (((status <> 'pending'::text) OR ((confirmation_token_hash IS NOT NULL) AND (confirmation_expires_at IS NOT NULL))))` |
 | `ck_subscriptions_purpose_matches_collection` | CHECK | `CHECK ((((purpose = 'launch_notification'::text) AND (collection_id IS NOT NULL)) OR ((purpose = 'brand_news'::text) AND (collection_id IS NULL))))` |
@@ -565,10 +568,10 @@ Autorización de un interesado para una finalidad concreta, con evidencia de con
 | `audit.tg_log_change()` | sí |  | Trigger AFTER INSERT/UPDATE/DELETE por fila: registra el cambio en audit.change_log (SECURITY DEFINER). |
 | `zaven.anonymize_lead(p_lead_id bigint)` | sí | zaven_admin | Anonimiza un interesado (supresión). true si se aplicó, false si ya estaba anonimizado o no existe. |
 | `zaven.build_sku(p_product_code text, p_color_code text, p_size_code text)` | no | zaven_admin, zaven_analyst, zaven_web | Convención de SKU: ZVN-{producto}-{color}-{talla}. |
-| `zaven.confirm_subscription(p_token_hash bytea)` | sí | zaven_web | Confirma una suscripción pendiente a partir del hash SHA-256 del token. true si se activó. |
+| `zaven.confirm_subscription(p_token_hash bytea)` | sí | zaven_web | Confirma una suscripción pendiente a partir del hash SHA-256 del token y limpia contadores de enfriamiento (`last_confirmation_sent_at = NULL`, `confirmation_send_count = 0`). true si se activó. |
 | `zaven.current_actor()` | no | zaven_admin, zaven_analyst, zaven_web | Identidad del autor de un cambio: setting zaven.actor o, en su defecto, session_user. |
 | `zaven.product_publication_issues(p zaven.products)` | no | zaven_admin, zaven_analyst, zaven_web | Lista de requisitos de publicación incumplidos por una pieza (vacía = publicable). Base de v_admin_product_readiness y de la validación al commit. |
-| `zaven.register_lead(p_email text, p_full_name text, p_purpose text, p_collection_slug text, p_capture_source text, p_consent_policy_version text, p_confirmation_token_hash bytea, p_confirmation_ttl interval)` | sí | zaven_web | Alta de interesado + autorización. Con p_confirmation_token_hash => doble opt-in (pending); sin él => activa. Devuelve active \| pending_confirmation \| already_active. Errores con prefijo zaven:. |
+| `zaven.register_lead(p_email text, p_full_name text, p_purpose text, p_collection_slug text, p_capture_source text, p_consent_policy_version text, p_confirmation_token_hash bytea, p_confirmation_ttl interval)` | sí | zaven_web | Alta de interesado + autorización con enfriamiento atómico de 15 min y tope de 3 despachos en la ventana original de 48 h. Devuelve active \| pending_confirmation \| pending_throttled \| already_active. Errores con prefijo zaven:. |
 | `zaven.tg_assert_published_product_integrity()` | no |  | Constraint trigger diferido: valida las reglas de publicación de las piezas publicadas afectadas. |
 | `zaven.tg_immutable_columns()` | no |  | Trigger BEFORE UPDATE: rechaza cambios en las columnas listadas como argumentos. |
 | `zaven.tg_inventory_movements_apply()` | sí |  | Trigger AFTER INSERT en inventory_movements: actualiza inventory_levels.on_hand (SECURITY DEFINER). |

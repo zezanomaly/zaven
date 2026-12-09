@@ -81,6 +81,7 @@ import {
   DEFAULT_OFFICIAL_WHATSAPP_PHONE,
 } from './pages-seeds';
 import { validateAnchorId, validateEmail254, validateSafeLinkDestination } from './safe-rich-text';
+import { resetMarketingDemoStorage } from './marketing-demo';
 
 const KEYS = {
   ACTIVE: 'zaven_demo_active',
@@ -195,6 +196,7 @@ export class DemoStorage {
 
   public static reset(): void {
     this.initialize(true);
+    resetMarketingDemoStorage();
   }
 
   private static getItem<T>(key: string, fallback: T): T {
@@ -394,6 +396,103 @@ export class DemoStorage {
     return newProd;
   }
 
+  private static resolveDemoRefField(
+    updates: Record<string, any>,
+    catalog: ReferenceItem[],
+    idKey: string,
+    codeKey: string,
+    label: string,
+    errorPrefix: string,
+    currentId: number | null | undefined,
+    currentCode: string | null | undefined
+  ): { id: number | null | undefined; code: string | null | undefined; changed: boolean } {
+    const hasId = Object.prototype.hasOwnProperty.call(updates, idKey);
+    const hasCode = Object.prototype.hasOwnProperty.call(updates, codeKey);
+    if (!hasId && !hasCode) {
+      return { id: currentId, code: currentCode, changed: false };
+    }
+
+    const rawId = updates[idKey];
+    const rawCode = typeof updates[codeKey] === 'string' ? updates[codeKey].trim() : updates[codeKey];
+    const cleanCode = rawCode === '' || rawCode === undefined ? null : rawCode;
+
+    if ((rawId === null || rawId === undefined) && cleanCode === null) {
+      return { id: null, code: null, changed: true };
+    }
+
+    if (cleanCode !== null && !/^[a-z][a-z0-9_]{1,29}$/.test(cleanCode)) {
+      throw {
+        error: {
+          code: 'validation_error',
+          message: `El código indicado para ${label} no tiene un formato válido.`,
+        },
+        request_id: 'demo',
+      };
+    }
+
+    let resolved: ReferenceItem | undefined;
+    if (rawId !== null && rawId !== undefined) {
+      const numId = Number(rawId);
+      if (!Number.isInteger(numId) || numId < 1) {
+        throw {
+          error: { code: 'validation_error', message: `El identificador indicado para ${label} no tiene un formato válido.` },
+          request_id: 'demo',
+        };
+      }
+      const byId = catalog.find(item => Number(item.id) === numId);
+      if (!byId) {
+        throw {
+          error: { code: `${errorPrefix}_not_found`, message: `La referencia seleccionada para ${label} no existe en el catálogo.` },
+          request_id: 'demo',
+        };
+      }
+      if (cleanCode !== null) {
+        const byCode = catalog.find(item => item.code === cleanCode);
+        if (!byCode) {
+          throw {
+            error: { code: `${errorPrefix}_not_found`, message: `La referencia seleccionada para ${label} no existe en el catálogo.` },
+            request_id: 'demo',
+          };
+        }
+        if (Number(byCode.id) !== Number(byId.id)) {
+          throw {
+            error: {
+              code: 'reference_conflict',
+              message: `El identificador y el código enviados para ${label} no coinciden con la misma opción del catálogo.`,
+            },
+            request_id: 'demo',
+          };
+        }
+      }
+      resolved = byId;
+    } else if (cleanCode !== null) {
+      const byCode = catalog.find(item => item.code === cleanCode);
+      if (!byCode) {
+        throw {
+          error: { code: `${errorPrefix}_not_found`, message: `La referencia seleccionada para ${label} no existe en el catálogo.` },
+          request_id: 'demo',
+        };
+      }
+      resolved = byCode;
+    }
+
+    if (!resolved) {
+      return { id: null, code: null, changed: true };
+    }
+
+    if (resolved.is_active === false && Number(currentId) !== Number(resolved.id)) {
+      throw {
+        error: {
+          code: `${errorPrefix}_inactive`,
+          message: `La opción seleccionada para ${label} se encuentra inactiva o fuera de vigencia.`,
+        },
+        request_id: 'demo',
+      };
+    }
+
+    return { id: resolved.id, code: resolved.code, changed: true };
+  }
+
   public static updateProduct(code: string, updates: Partial<Product> | Record<string, unknown>): Product {
     const prods = this.getProducts();
     const idx = prods.findIndex(p => p.code.toUpperCase() === code.toUpperCase());
@@ -404,6 +503,51 @@ export class DemoStorage {
     const anyUpdates = updates as Record<string, any>;
     const title = anyUpdates.title || anyUpdates.name || current.title;
     const name = anyUpdates.name || anyUpdates.title || current.title;
+
+    const fitTypes = this.getReferenceCatalog('fit-types');
+    const printTechniques = this.getReferenceCatalog('print-techniques');
+    const fitRes = this.resolveDemoRefField(
+      anyUpdates,
+      fitTypes,
+      'fit_type_id',
+      'fit_type_code',
+      'Corte / Fit',
+      'fit_type',
+      current.fit_type_id,
+      current.fit_type_code
+    );
+    const printRes = this.resolveDemoRefField(
+      anyUpdates,
+      printTechniques,
+      'print_technique_id',
+      'print_technique_code',
+      'Técnica de Impresión Gráfica',
+      'print_technique',
+      current.print_technique_id,
+      current.print_technique_code
+    );
+
+    const targetStatus = (anyUpdates.status ?? current.status) as string;
+    if (targetStatus === 'published') {
+      if (fitRes.changed && fitRes.id === null) {
+        throw {
+          error: {
+            code: 'published_mandatory_field',
+            message: 'La pieza se encuentra publicada: Corte / Fit es obligatorio y no puede quedar vacío.',
+          },
+          request_id: 'demo',
+        };
+      }
+      if (printRes.changed && printRes.id === null) {
+        throw {
+          error: {
+            code: 'published_mandatory_field',
+            message: 'La pieza se encuentra publicada: Técnica de Impresión Gráfica es obligatorio y no puede quedar vacío.',
+          },
+          request_id: 'demo',
+        };
+      }
+    }
 
     let resolvedColId = anyUpdates.collection_id !== undefined && anyUpdates.collection_id !== null && Number(anyUpdates.collection_id) > 0
       ? Number(anyUpdates.collection_id)
@@ -424,6 +568,10 @@ export class DemoStorage {
       ...current,
       ...updates,
       collection_id: resolvedColId,
+      fit_type_id: fitRes.id ?? null,
+      fit_type_code: fitRes.code ?? null,
+      print_technique_id: printRes.id ?? null,
+      print_technique_code: printRes.code ?? null,
       title,
       updated_at: new Date().toISOString()
     };
@@ -431,6 +579,45 @@ export class DemoStorage {
     if (resolvedColSlug) {
       (updated as any).collection_slug = resolvedColSlug;
     }
+
+    const demoIssues: string[] = [];
+    if (!updated.price_cop || updated.price_cop <= 0) demoIssues.push('Falta precio válido');
+    if (!updated.fit_type_id) demoIssues.push('Falta Corte / Fit');
+    if (!updated.print_technique_id) demoIssues.push('Falta Técnica de Impresión Gráfica');
+    if ((!updated.fabric_composition || !updated.fabric_composition.trim()) && !updated.fabric_composition_id) {
+      demoIssues.push('Falta Composición Textil');
+    }
+    if (!updated.care_instructions || !updated.care_instructions.trim()) {
+      demoIssues.push('Faltan Instrucciones de Cuidado');
+    }
+    if (!updated.specs_verified_at && !(anyUpdates.specs_verified === true)) {
+      demoIssues.push('Falta Verificación Técnica Humana');
+    }
+    const demoVariants = this.getVariants(updated.id).filter(v => v.is_active);
+    if (demoVariants.length === 0) {
+      demoIssues.push('Falta al menos una variante activa');
+    }
+    const demoMedia = this.getProductMedia(updated.id);
+    const activeColors = Array.from(new Set(demoVariants.map(v => (v.color_code || '').trim().toUpperCase()))).filter(Boolean);
+    const hasCoverPerColor = activeColors.length > 0 && activeColors.every(col =>
+      demoMedia.some(m => (m.is_cover || (m as any).role === 'cover') && (m.color_code || '').trim().toUpperCase() === col)
+    );
+    if (!hasCoverPerColor) {
+      demoIssues.push('Falta imagen de portada por cada color activo');
+    }
+    if (!updated.size_chart_id) {
+      demoIssues.push('Falta Guía de Tallas asociada');
+    } else {
+      const chart = this.getSizeChart(updated.size_chart_id);
+      const chartSizes = new Set(chart?.measurements?.map(m => m.size_code) || []);
+      const unmeasuredSizes = demoVariants.map(v => v.size_code).filter(s => !chartSizes.has(s));
+      if (unmeasuredSizes.length > 0) {
+        demoIssues.push(`Faltan medidas en guía de tallas para: ${unmeasuredSizes.join(', ')}`);
+      }
+    }
+    (updated as any).issues = demoIssues;
+    (updated as any).is_publishable = demoIssues.length === 0;
+
     this.setItem(KEYS.PRODUCTS, prods.map((p, i) => i === idx ? updated : p));
     this.recordAudit('products', String(updated.id), 'UPDATE', current as unknown as Record<string, unknown>, updated as unknown as Record<string, unknown>);
     return updated;
@@ -841,10 +1028,15 @@ export class DemoStorage {
   }
 
   // --- Interesados y Habeas Data ---
-  public static getLaunchList(collectionSlug: string): LaunchListRow[] {
+  public static getLaunchList(
+    collectionSlug: string,
+    status: 'active' | 'pending' | 'all' = 'active'
+  ): LaunchListRow[] {
     this.initialize();
     void collectionSlug;
-    return this.getItem<LaunchListRow[]>(KEYS.LEADS, []);
+    const rows = this.getItem<LaunchListRow[]>(KEYS.LEADS, []);
+    if (status === 'all') return rows;
+    return rows.filter((row) => (row.status ?? 'active') === status);
   }
 
   public static anonymizeLead(publicId: string): AnonymizeResponse {

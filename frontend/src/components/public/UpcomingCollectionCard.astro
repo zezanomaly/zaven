@@ -310,6 +310,7 @@ const formattedDate = formatDate(collection.launch_at);
 
 <script>
   import { publicApi } from '../../lib/public-api';
+  import { resolveLeadFeedback } from '../../lib/lead-capture';
 
   function setupUpcomingLeadForms() {
     const forms = document.querySelectorAll<HTMLFormElement>('.upcoming-lead-form');
@@ -327,10 +328,10 @@ const formattedDate = formatDate(collection.launch_at);
 
         try {
           await publicApi.registerLead({
-            email: emailInput.value,
+            email: emailInput.value.trim().toLowerCase(),
             purpose: 'launch_notification',
             collection_slug: collectionSlug,
-            consent_privacy_policy: consentInput.checked,
+            consent: consentInput.checked,
             website: hpInput?.value || undefined,
             source: 'upcoming_card',
           });
@@ -343,9 +344,9 @@ const formattedDate = formatDate(collection.launch_at);
           consentInput.disabled = true;
           const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
           if (submitBtn) submitBtn.disabled = true;
-        } catch (err: any) {
+        } catch (err: unknown) {
           if (feedback) {
-            feedback.textContent = `⚠ ${err.message || 'Error al registrar tu solicitud. Inténtalo de nuevo.'}`;
+            feedback.textContent = `⚠ ${resolveLeadFeedback(err)}`;
             feedback.classList.add('is-error');
             feedback.classList.remove('is-hidden');
           }

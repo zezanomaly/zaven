@@ -566,3 +566,264 @@ def test_format_media_row_resolves_local_upload():
         if local_file.exists():
             local_file.unlink()
 
+
+# ------------------------------------------------------------------ 038 US1: Persistencia dual Corte / Fit y Técnica (T009)
+
+
+@pytest.mark.asyncio
+async def test_resolve_product_refs_prioritizes_valid_fit_and_print_ids_over_null_codes(mock_conn):
+    """T009/FR-003(a): {fit_type_id: 42, fit_type_code: None} y print_technique equivalente NO sobrescriben el ID a None."""
+    mock_conn.execute.return_value.fetchone = AsyncMock(side_effect=[
+        {"id": 42, "is_active": True},  # fit_types lookup by id
+        {"id": 7, "is_active": True},   # print_techniques lookup by id
+    ])
+
+    resolved = await catalog_service._resolve_product_refs(
+        mock_conn,
+        {
+            "fit_type_id": 42,
+            "fit_type_code": None,
+            "print_technique_id": 7,
+            "print_technique_code": None,
+        },
+    )
+
+    assert resolved["fit_type_id"] == 42
+    assert "fit_type_code" not in resolved
+    assert resolved["print_technique_id"] == 7
+    assert "print_technique_code" not in resolved
+
+
+@pytest.mark.asyncio
+async def test_resolve_product_refs_omits_fit_and_print_when_absent_in_partial_update(mock_conn):
+    """T009/FR-007: actualización parcial sin fit_type ni print_technique no introduce claves nulas."""
+    resolved = await catalog_service._resolve_product_refs(
+        mock_conn,
+        {"name": "Nombre Actualizado", "description": "Nueva desc"},
+    )
+    assert "fit_type_id" not in resolved
+    assert "print_technique_id" not in resolved
+    assert resolved["name"] == "Nombre Actualizado"
+
+
+@pytest.mark.asyncio
+async def test_patch_product_locks_row_for_update_and_persists_fit_and_print(mock_conn):
+    """T009/FR-001/FR-012/FR-017: patch_product bloquea fila FOR UPDATE y persiste fit_type_id y print_technique_id."""
+    mock_conn.execute.return_value.fetchone = AsyncMock(side_effect=[
+        {"id": 11, "status": "draft", "fit_type_id": None, "print_technique_id": None},  # SELECT ... FOR UPDATE
+        {"id": 42, "is_active": True},  # fit_types
+        {"id": 7, "is_active": True},   # print_techniques
+        {"id": 11, "code": "DRP01", "fit_type_id": 42, "print_technique_id": 7},  # UPDATE RETURNING *
+    ])
+
+    row = await catalog_service.patch_product(
+        mock_conn,
+        "DRP01",
+        {"fit_type_id": 42, "fit_type_code": None, "print_technique_id": 7, "print_technique_code": None},
+    )
+    assert row["fit_type_id"] == 42
+    assert row["print_technique_id"] == 7
+    first_sql = str(mock_conn.execute.call_args_list[0][0][0]).upper()
+    assert "FOR UPDATE" in first_sql
+
+
+# ------------------------------------------------------------------ 038 US3: Conflictos, vigencia, limpieza, published y creación (T021)
+
+
+@pytest.mark.asyncio
+async def test_resolve_product_refs_rejects_conflict_between_id_and_code(mock_conn):
+    """T021/FR-003(c): identificador válido y código válido de elementos distintos -> 422 reference_conflict."""
+    mock_conn.execute.return_value.fetchone = AsyncMock(side_effect=[
+        {"id": 1, "is_active": True},  # fit_type_id = 1
+        {"id": 2, "is_active": True},  # fit_type_code = 'oversize' -> id 2 != 1
+    ])
+
+    with pytest.raises(ApiError) as exc_info:
+        await catalog_service._resolve_product_refs(
+            mock_conn,
+            {"fit_type_id": 1, "fit_type_code": "oversize"},
+        )
+    assert exc_info.value.status == 422
+    assert exc_info.value.code == "reference_conflict"
+    assert "Corte / Fit" in exc_info.value.message
+
+
+@pytest.mark.asyncio
+async def test_resolve_product_refs_accepts_matching_id_and_code(mock_conn):
+    """T021/FR-003(b): identificador y código correspondientes al mismo elemento -> persiste sin error."""
+    mock_conn.execute.return_value.fetchone = AsyncMock(side_effect=[
+        {"id": 2, "is_active": True},
+        {"id": 2, "is_active": True},
+    ])
+
+    resolved = await catalog_service._resolve_product_refs(
+        mock_conn,
+        {"fit_type_id": 2, "fit_type_code": "oversize"},
+    )
+    assert resolved["fit_type_id"] == 2
+    assert "fit_type_code" not in resolved
+
+
+@pytest.mark.asyncio
+async def test_resolve_product_refs_resolves_by_textual_code_only(mock_conn):
+    """T021/FR-004: actualización solo por código de referencia textual resuelve a id."""
+    mock_conn.execute.return_value.fetchone = AsyncMock(side_effect=[
+        {"id": 3, "is_active": True},
+        {"id": 9, "is_active": True},
+    ])
+
+    resolved = await catalog_service._resolve_product_refs(
+        mock_conn,
+        {"fit_type_code": "boxy_fit", "print_technique_code": "dtf"},
+    )
+    assert resolved["fit_type_id"] == 3
+    assert resolved["print_technique_id"] == 9
+
+
+@pytest.mark.asyncio
+async def test_resolve_product_refs_not_found_returns_404_for_id_and_code(mock_conn):
+    """T021/FR-005: referencia inexistente por ID o por código -> 404 fit_type_not_found / print_technique_not_found."""
+    mock_conn.execute.return_value.fetchone = AsyncMock(return_value=None)
+
+    with pytest.raises(ApiError) as exc_id:
+        await catalog_service._resolve_product_refs(mock_conn, {"fit_type_id": 9999})
+    assert exc_id.value.status == 404
+    assert exc_id.value.code == "fit_type_not_found"
+    assert "Corte / Fit" in exc_id.value.message
+
+    with pytest.raises(ApiError) as exc_code:
+        await catalog_service._resolve_product_refs(mock_conn, {"print_technique_code": "inexistente"})
+    assert exc_code.value.status == 404
+    assert exc_code.value.code == "print_technique_not_found"
+    assert "Técnica de Impresión Gráfica" in exc_code.value.message
+
+
+@pytest.mark.asyncio
+async def test_resolve_product_refs_inactive_rejected_for_new_but_preserved_when_historical(mock_conn):
+    """T021/FR-005(c)/FR-006: opción inactiva nueva -> 422; histórica ya asignada -> conservada."""
+    mock_conn.execute.return_value.fetchone = AsyncMock(return_value={"id": 8, "is_active": False})
+
+    # Nueva asignación -> 422
+    with pytest.raises(ApiError) as exc_new:
+        await catalog_service._resolve_product_refs(
+            mock_conn,
+            {"fit_type_id": 8},
+            current_product={"id": 1, "status": "draft", "fit_type_id": 2, "print_technique_id": 1},
+        )
+    assert exc_new.value.status == 422
+    assert exc_new.value.code == "fit_type_inactive"
+    assert "Corte / Fit" in exc_new.value.message
+
+    # Conservación histórica -> permitida
+    resolved = await catalog_service._resolve_product_refs(
+        mock_conn,
+        {"fit_type_id": 8},
+        current_product={"id": 1, "status": "draft", "fit_type_id": 8, "print_technique_id": 1},
+    )
+    assert resolved["fit_type_id"] == 8
+
+
+@pytest.mark.asyncio
+async def test_patch_product_explicit_clear_allowed_in_draft_and_archived_but_blocked_in_published(mock_conn):
+    """T021/FR-008/FR-009: limpieza explícita permitida en draft/archived y bloqueada atómicamente en published."""
+    # Draft -> permitido
+    mock_conn.execute.return_value.fetchone = AsyncMock(side_effect=[
+        {"id": 10, "status": "draft", "fit_type_id": 2, "print_technique_id": 1},
+        {"id": 10, "code": "DRP01", "fit_type_id": None, "print_technique_id": 1},
+    ])
+    row_draft = await catalog_service.patch_product(mock_conn, "DRP01", {"fit_type_id": None})
+    assert row_draft["fit_type_id"] is None
+
+    # Archived -> permitido
+    mock_conn.execute.return_value.fetchone = AsyncMock(side_effect=[
+        {"id": 10, "status": "archived", "fit_type_id": 2, "print_technique_id": 1},
+        {"id": 10, "code": "DRP01", "fit_type_id": 2, "print_technique_id": None},
+    ])
+    row_arch = await catalog_service.patch_product(mock_conn, "DRP01", {"print_technique_code": None})
+    assert row_arch["print_technique_id"] is None
+
+    # Published -> rechazado 422 antes de ejecutar UPDATE
+    mock_conn.execute.reset_mock()
+    mock_conn.execute.return_value.fetchone = AsyncMock(return_value={
+        "id": 10, "status": "published", "fit_type_id": 2, "print_technique_id": 1
+    })
+    with pytest.raises(ApiError) as exc_pub:
+        await catalog_service.patch_product(mock_conn, "DRP01", {"fit_type_id": None})
+    assert exc_pub.value.status == 422
+    assert exc_pub.value.code == "published_mandatory_field"
+    assert "publicada" in exc_pub.value.message.lower()
+    assert "Corte / Fit" in exc_pub.value.message
+    assert mock_conn.execute.call_count == 1  # solo SELECT FOR UPDATE, cero UPDATE
+
+
+@pytest.mark.asyncio
+async def test_create_product_applies_same_dual_ref_and_inactive_validation(mock_conn):
+    """T021/Assumptions (I2): POST /admin/v1/products (create_product) protege creación inicial con las mismas reglas."""
+    # Conflicto en creación -> rechazado sin INSERT
+    mock_conn.execute.reset_mock()
+    mock_conn.execute.return_value.fetchone = AsyncMock(side_effect=[
+        {"id": 1},  # collection_slug
+        {"id": 2, "is_active": True},  # fit_type_id = 2
+        {"id": 3, "is_active": True},  # fit_type_code = 'boxy_fit' -> id 3 != 2
+    ])
+    with pytest.raises(ApiError) as exc_conflict:
+        await catalog_service.create_product(
+            mock_conn,
+            {
+                "code": "NEW01",
+                "slug": "new-01",
+                "name": "Nueva Pieza",
+                "collection_slug": "drop-01",
+                "fit_type_id": 2,
+                "fit_type_code": "boxy_fit",
+            },
+        )
+    assert exc_conflict.value.status == 422
+    assert exc_conflict.value.code == "reference_conflict"
+
+    # Opción inactiva en creación -> rechazado 422 sin INSERT
+    mock_conn.execute.return_value.fetchone = AsyncMock(side_effect=[
+        {"id": 1},  # collection_slug
+        {"id": 9, "is_active": False},  # print_technique inactiva
+    ])
+    with pytest.raises(ApiError) as exc_inact:
+        await catalog_service.create_product(
+            mock_conn,
+            {
+                "code": "NEW02",
+                "slug": "new-02",
+                "name": "Nueva Pieza 2",
+                "collection_slug": "drop-01",
+                "print_technique_id": 9,
+            },
+        )
+    assert exc_inact.value.status == 422
+    assert exc_inact.value.code == "print_technique_inactive"
+
+
+# ------------------------------------------------------------------ 038 US4: Concurrencia e idempotencia (T029)
+
+
+@pytest.mark.asyncio
+async def test_patch_product_is_idempotent_across_consecutive_identical_saves(mock_conn):
+    """T029/FR-017: 2 guardados consecutivos idénticos producen exactamente el mismo estado persistido sin regresar a vacío."""
+    mock_conn.execute.return_value.fetchone = AsyncMock(side_effect=[
+        # Guardado 1
+        {"id": 11, "status": "draft", "fit_type_id": None, "print_technique_id": None},
+        {"id": 42, "is_active": True},
+        {"id": 7, "is_active": True},
+        {"id": 11, "code": "DRP01", "fit_type_id": 42, "print_technique_id": 7},
+        # Guardado 2 (idéntico)
+        {"id": 11, "status": "draft", "fit_type_id": 42, "print_technique_id": 7},
+        {"id": 42, "is_active": True},
+        {"id": 7, "is_active": True},
+        {"id": 11, "code": "DRP01", "fit_type_id": 42, "print_technique_id": 7},
+    ])
+
+    payload = {"fit_type_id": 42, "print_technique_id": 7}
+    r1 = await catalog_service.patch_product(mock_conn, "DRP01", payload)
+    r2 = await catalog_service.patch_product(mock_conn, "DRP01", payload)
+    assert r1 == r2
+    assert r2["fit_type_id"] == 42
+    assert r2["print_technique_id"] == 7
+

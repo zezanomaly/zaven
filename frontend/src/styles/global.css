@@ -32,6 +32,7 @@
 @import './components/alerts.css' layer(components);
 @import './components/dialog.css' layer(components);
 @import './components/cart.css' layer(components);
+@import './components/marketing.css' layer(components);
 @import './components/cinematic-scroll.css' layer(components);
 @import './components/scroll-animations.css' layer(components);
 

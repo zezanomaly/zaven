@@ -1,0 +1,668 @@
+---
+// frontend/src/pages/admin/marketing/campaigns.astro
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminPageHeader from '../../../components/admin/AdminPageHeader.astro';
+import AdminCard from '../../../components/admin/AdminCard.astro';
+import AdminAlert from '../../../components/admin/AdminAlert.astro';
+import CampaignFormModal from '../../../components/admin/marketing/CampaignFormModal.astro';
+import SyncContactsModal from '../../../components/admin/marketing/SyncContactsModal.astro';
+import CampaignStatsModal from '../../../components/admin/marketing/CampaignStatsModal.astro';
+---
+
+<AdminLayout title="Campañas de Correo" activeNav="marketing" activePath="/admin/marketing/campaigns">
+  <div class="marketing-page">
+    <AdminPageHeader
+      title="CAMPAÑAS DE EMAIL MARKETING"
+      description="Creación, programación en hora oficial de Colombia (UTC-5), sincronización conforme a la Ley 1581 y métricas en tiempo real con Brevo."
+    >
+      <div slot="actions" class="marketing-header-actions">
+        <button
+          type="button"
+          id="btn-open-sync-modal"
+          class="btn btn-secondary marketing-btn-touch"
+        >
+          Sincronizar contactos
+        </button>
+        <button
+          type="button"
+          id="btn-open-campaign-modal"
+          class="btn btn-primary marketing-btn-touch"
+        >
+          Nueva campaña
+        </button>
+      </div>
+    </AdminPageHeader>
+
+    <div id="marketing-live-region" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+    <section id="marketing-ops-grid" class="marketing-ops-grid" aria-label="Indicadores operativos de Email Marketing">
+      <article class="marketing-ops-card">
+        <span class="marketing-ops-label">Campañas registradas</span>
+        <strong id="ops-campaigns-total" class="marketing-ops-value">0</strong>
+      </article>
+      <article class="marketing-ops-card">
+        <span class="marketing-ops-label">Eventos webhook procesados</span>
+        <strong id="ops-webhooks-total" class="marketing-ops-value">0</strong>
+      </article>
+      <article class="marketing-ops-card">
+        <span class="marketing-ops-label">Última sincronización</span>
+        <strong id="ops-last-sync" class="marketing-ops-value">Sin corridas</strong>
+      </article>
+    </section>
+
+    <AdminAlert id="marketing-error-alert" type="error" hidden={true}>
+      <span id="marketing-error-text">Error al cargar la información de campañas.</span>
+      <button slot="action" type="button" id="btn-retry-marketing" class="btn btn-secondary marketing-btn-touch">
+        Reintentar
+      </button>
+    </AdminAlert>
+
+    <AdminCard
+      title="HISTORIAL DE CAMPAÑAS"
+      subtitle="Ordenadas por fecha de creación descendente."
+    >
+      <div id="campaigns-loading-state" class="marketing-state-box" role="status" hidden>
+        Cargando campañas…
+      </div>
+
+      <div id="campaigns-empty-state" class="marketing-state-box" hidden>
+        <p>Aún no hay campañas registradas.</p>
+      </div>
+
+      <div class="table-wrapper marketing-table-wrapper" tabindex="0" role="region" aria-labelledby="campaigns-table-caption">
+        <table class="data-table marketing-table">
+          <caption id="campaigns-table-caption" class="visually-hidden">
+            Listado de campañas de correo electrónico ZAVEN
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Campaña</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Entregas</th>
+              <th scope="col">Aperturas</th>
+              <th scope="col">Clics</th>
+              <th scope="col">Bajas</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="campaigns-table-body"></tbody>
+        </table>
+      </div>
+
+      <div id="campaigns-pagination" class="marketing-pagination">
+        <button type="button" id="btn-campaigns-prev" class="btn btn-secondary marketing-btn-touch" disabled>
+          Anterior
+        </button>
+        <span id="campaigns-page-info" class="marketing-page-info">Página 1 de 1</span>
+        <button type="button" id="btn-campaigns-next" class="btn btn-secondary marketing-btn-touch" disabled>
+          Siguiente
+        </button>
+      </div>
+    </AdminCard>
+
+    <CampaignFormModal />
+    <SyncContactsModal />
+    <CampaignStatsModal />
+  </div>
+</AdminLayout>
+
+<script>
+  import {
+    createCampaign,
+    getCampaignDetail,
+    getCatalogs,
+    getContactsSyncRun,
+    getOperationalMetrics,
+    listCampaigns,
+    sendCampaignNow,
+    startContactsSync,
+  } from '../../../lib/marketing-api';
+  import {
+    formatBogotaTimestamp,
+    MarketingCampaignsController,
+  } from '../../../lib/marketing-campaigns-controller';
+  import {
+    CAMPAIGN_STATUS_META,
+    formatPercentageEsCo,
+  } from '../../../lib/marketing-metrics';
+
+  const controller = new MarketingCampaignsController({
+    getCatalogs,
+    createCampaign,
+    sendCampaignNow,
+    startContactsSync,
+    getContactsSyncRun,
+  });
+
+  const modal = document.getElementById('campaign-form-modal') as HTMLDialogElement | null;
+  const openModalBtn = document.getElementById('btn-open-campaign-modal') as HTMLButtonElement | null;
+  const closeModalBtn = document.getElementById('btn-close-campaign-modal') as HTMLButtonElement | null;
+  const cancelModalBtn = document.getElementById('btn-cancel-campaign-modal') as HTMLButtonElement | null;
+  const saveDraftBtn = document.getElementById('btn-save-draft') as HTMLButtonElement | null;
+  const scheduleBtn = document.getElementById('btn-schedule-campaign') as HTMLButtonElement | null;
+  const createAndSendBtn = document.getElementById('btn-create-and-send') as HTMLButtonElement | null;
+  const retryPartialBtn = document.getElementById('btn-retry-partial-send') as HTMLButtonElement | null;
+
+  const nameInput = document.getElementById('campaign-name-input') as HTMLInputElement | null;
+  const subjectInput = document.getElementById('campaign-subject-input') as HTMLInputElement | null;
+  const templateSelect = document.getElementById('campaign-template-select') as HTMLSelectElement | null;
+  const listSelect = document.getElementById('campaign-list-select') as HTMLSelectElement | null;
+  const senderSelect = document.getElementById('campaign-sender-select') as HTMLSelectElement | null;
+  const scheduledInput = document.getElementById('campaign-scheduled-at-input') as HTMLInputElement | null;
+
+  const nameCounter = document.getElementById('campaign-name-counter');
+  const subjectCounter = document.getElementById('campaign-subject-counter');
+  const degradedBanner = document.getElementById('campaign-degraded-banner');
+  const degradedText = document.getElementById('campaign-degraded-text');
+  const emptyBanner = document.getElementById('campaign-empty-catalog-banner');
+  const emptyText = document.getElementById('campaign-empty-catalog-text');
+  const partialBanner = document.getElementById('campaign-partial-recovery-banner');
+  const partialText = document.getElementById('campaign-partial-recovery-text');
+  const formErrorBox = document.getElementById('campaign-form-error');
+  const formErrorText = document.getElementById('campaign-form-error-text');
+  const liveRegion = document.getElementById('marketing-live-region');
+
+  function setFieldError(input: HTMLElement | null, errId: string, hintId: string, msg?: string) {
+    const errEl = document.getElementById(errId);
+    if (!input || !errEl) return;
+    if (msg) {
+      errEl.textContent = msg;
+      errEl.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', `${hintId} ${errId}`);
+      input.classList.add('user-invalid-fallback');
+    } else {
+      errEl.textContent = '';
+      errEl.hidden = true;
+      input.setAttribute('aria-invalid', 'false');
+      input.setAttribute('aria-describedby', hintId);
+      input.classList.remove('user-invalid-fallback');
+    }
+  }
+
+  function closeCampaignDialog() {
+    if (!modal) return;
+    modal.close();
+    modal.returnValue = '';
+  }
+
+  controller.subscribe((state) => {
+    if (liveRegion && state.announcement) {
+      liveRegion.textContent = state.announcement;
+    }
+
+    if (degradedBanner && degradedText) {
+      degradedBanner.hidden = !state.isDegraded;
+      if (state.degradedReason) degradedText.textContent = state.degradedReason;
+    }
+
+    if (emptyBanner && emptyText) {
+      emptyBanner.hidden = !state.emptyCatalogMessage;
+      if (state.emptyCatalogMessage) emptyText.textContent = state.emptyCatalogMessage;
+    }
+
+    if (partialBanner && partialText) {
+      partialBanner.hidden = !state.partialRecoveryCampaign;
+      if (state.partialRecoveryMessage) partialText.textContent = state.partialRecoveryMessage;
+    }
+
+    if (formErrorBox && formErrorText) {
+      formErrorBox.hidden = !state.formError;
+      if (state.formError) formErrorText.textContent = state.formError;
+    }
+
+    if (state.catalogs && templateSelect && listSelect && senderSelect) {
+      templateSelect.innerHTML = state.catalogs.templates.length
+        ? state.catalogs.templates
+            .map((t) => `<option value="${t.id}">${t.name}</option>`)
+            .join('')
+        : '<option value="">Sin plantillas activas</option>';
+      if (state.form.template_id) templateSelect.value = String(state.form.template_id);
+
+      listSelect.innerHTML = state.catalogs.lists.length
+        ? state.catalogs.lists
+            .map((l) => `<option value="${l.id}">${l.name} (${l.confirmed_subscribers})</option>`)
+            .join('')
+        : '<option value="">Sin listas disponibles</option>';
+      if (state.form.list_id) listSelect.value = String(state.form.list_id);
+
+      senderSelect.innerHTML = state.catalogs.senders.length
+        ? state.catalogs.senders
+            .map((s) => `<option value="${s.id}">${s.name} &lt;${s.email}&gt;</option>`)
+            .join('')
+        : '<option value="">Sin remitentes verificados</option>';
+      if (state.form.sender_id) senderSelect.value = String(state.form.sender_id);
+    }
+
+    setFieldError(nameInput, 'campaign-name-error', 'campaign-name-hint', state.fieldErrors.name);
+    setFieldError(subjectInput, 'campaign-subject-error', 'campaign-subject-hint', state.fieldErrors.subject);
+    setFieldError(templateSelect, 'campaign-template-error', 'campaign-template-hint', state.fieldErrors.template_id);
+    setFieldError(listSelect, 'campaign-list-error', 'campaign-list-hint', state.fieldErrors.list_id);
+    setFieldError(senderSelect, 'campaign-sender-error', 'campaign-sender-hint', state.fieldErrors.sender_id);
+    setFieldError(
+      scheduledInput,
+      'campaign-scheduled-at-error',
+      'campaign-scheduled-at-hint',
+      state.fieldErrors.scheduled_at_bogota,
+    );
+
+    const disableSubmit = state.isSubmitting || !state.canSubmitCampaign;
+    if (saveDraftBtn) saveDraftBtn.disabled = disableSubmit;
+    if (scheduleBtn) scheduleBtn.disabled = disableSubmit;
+    if (createAndSendBtn) createAndSendBtn.disabled = disableSubmit;
+  });
+
+  openModalBtn?.addEventListener('click', async () => {
+    modal?.showModal();
+    await controller.loadCatalogs();
+  });
+  closeModalBtn?.addEventListener('click', closeCampaignDialog);
+  cancelModalBtn?.addEventListener('click', closeCampaignDialog);
+  modal?.addEventListener('close', () => {
+    modal.returnValue = '';
+  });
+
+  nameInput?.addEventListener('input', () => {
+    const val = nameInput.value;
+    if (nameCounter) nameCounter.textContent = `${val.length} / 120`;
+    controller.updateFormField('name', val);
+  });
+  subjectInput?.addEventListener('input', () => {
+    const val = subjectInput.value;
+    if (subjectCounter) subjectCounter.textContent = `${val.length} / 150`;
+    controller.updateFormField('subject', val);
+  });
+  templateSelect?.addEventListener('change', () => {
+    controller.updateFormField('template_id', templateSelect.value ? Number(templateSelect.value) : null);
+  });
+  listSelect?.addEventListener('change', () => {
+    controller.updateFormField('list_id', listSelect.value ? Number(listSelect.value) : null);
+  });
+  senderSelect?.addEventListener('change', () => {
+    controller.updateFormField('sender_id', senderSelect.value ? Number(senderSelect.value) : null);
+  });
+  scheduledInput?.addEventListener('input', () => {
+    controller.updateFormField('scheduled_at_bogota', scheduledInput.value);
+  });
+
+  async function refreshAfterMutation(page = 1) {
+    await Promise.all([loadCampaignsPage(page), loadOperationalSummary()]);
+  }
+
+  saveDraftBtn?.addEventListener('click', async () => {
+    const res = await controller.submitCampaign('draft');
+    if (res) {
+      await refreshAfterMutation(1);
+      if (!res.partial_created) closeCampaignDialog();
+    }
+  });
+  scheduleBtn?.addEventListener('click', async () => {
+    const res = await controller.submitCampaign('schedule');
+    if (res) {
+      await refreshAfterMutation(1);
+      if (!res.partial_created) closeCampaignDialog();
+    }
+  });
+  createAndSendBtn?.addEventListener('click', async () => {
+    const res = await controller.submitCampaign('send_now');
+    if (res) {
+      await refreshAfterMutation(1);
+      if (!res.partial_created) closeCampaignDialog();
+    }
+  });
+  retryPartialBtn?.addEventListener('click', async () => {
+    const res = await controller.retryPartialSend();
+    if (res) {
+      await refreshAfterMutation(currentPage);
+      closeCampaignDialog();
+    }
+  });
+
+  // Modal de sincronización de contactos (US2 T026)
+  const syncModal = document.getElementById('sync-contacts-modal') as HTMLDialogElement | null;
+  const openSyncBtn = document.getElementById('btn-open-sync-modal') as HTMLButtonElement | null;
+  const closeSyncBtn = document.getElementById('btn-close-sync-modal') as HTMLButtonElement | null;
+  const cancelSyncBtn = document.getElementById('btn-cancel-sync-modal') as HTMLButtonElement | null;
+  const startSyncBtn = document.getElementById('btn-start-sync') as HTMLButtonElement | null;
+  const resumeSyncBtn = document.getElementById('btn-resume-sync') as HTMLButtonElement | null;
+  const syncListSelect = document.getElementById('sync-list-select') as HTMLSelectElement | null;
+  const syncPurposeBrand = document.getElementById('sync-purpose-brand') as HTMLInputElement | null;
+  const syncPurposeLaunch = document.getElementById('sync-purpose-launch') as HTMLInputElement | null;
+  const syncCollectionGroup = document.getElementById('sync-collection-group');
+  const syncCollectionSelect = document.getElementById('sync-collection-select') as HTMLSelectElement | null;
+  const syncErrorBanner = document.getElementById('sync-error-banner');
+  const syncErrorText = document.getElementById('sync-error-text');
+  const syncProgressPanel = document.getElementById('sync-progress-panel');
+  const syncStatusLabel = document.getElementById('sync-status-label');
+  const syncBatchesLabel = document.getElementById('sync-batches-label');
+  const syncProgressBar = document.getElementById('sync-progress-bar') as HTMLProgressElement | null;
+  const syncCountEligible = document.getElementById('sync-count-eligible');
+  const syncCountSynced = document.getElementById('sync-count-synced');
+  const syncCountExcluded = document.getElementById('sync-count-excluded');
+  const syncCountFailed = document.getElementById('sync-count-failed');
+  const syncPartialError = document.getElementById('sync-partial-error');
+
+  let syncPollTimer: number | null = null;
+  let lastRefreshedSyncRunId: string | null = null;
+  function stopSyncPoll() {
+    if (syncPollTimer !== null) {
+      window.clearInterval(syncPollTimer);
+      syncPollTimer = null;
+    }
+  }
+  function closeSyncDialog() {
+    stopSyncPoll();
+    if (!syncModal) return;
+    syncModal.close();
+    syncModal.returnValue = '';
+  }
+
+  function updateSyncPurposeVisibility() {
+    if (!syncCollectionGroup) return;
+    syncCollectionGroup.hidden = !syncPurposeLaunch?.checked;
+  }
+
+  syncPurposeBrand?.addEventListener('change', updateSyncPurposeVisibility);
+  syncPurposeLaunch?.addEventListener('change', updateSyncPurposeVisibility);
+
+  controller.subscribe((state) => {
+    if (state.catalogs && syncListSelect && syncCollectionSelect) {
+      if (syncListSelect.options.length <= 1) {
+        syncListSelect.innerHTML = state.catalogs.lists.length
+          ? state.catalogs.lists
+              .map((l) => `<option value="${l.id}">${l.name} (${l.confirmed_subscribers})</option>`)
+              .join('')
+          : '<option value="">Sin listas disponibles</option>';
+        if (state.catalogs.default_list_id) {
+          syncListSelect.value = String(state.catalogs.default_list_id);
+        }
+      }
+      if (syncCollectionSelect.options.length <= 1) {
+        syncCollectionSelect.innerHTML =
+          '<option value="">Selecciona una colección publicada…</option>' +
+          state.catalogs.collections.map((c) => `<option value="${c.slug}">${c.name}</option>`).join('');
+      }
+    }
+
+    if (syncErrorBanner && syncErrorText) {
+      syncErrorBanner.hidden = !state.syncError;
+      if (state.syncError) syncErrorText.textContent = state.syncError;
+    }
+
+    if (syncProgressPanel && state.syncRun) {
+      syncProgressPanel.hidden = false;
+      const run = state.syncRun;
+      if (syncStatusLabel) syncStatusLabel.textContent = run.status;
+      if (syncBatchesLabel) syncBatchesLabel.textContent = `${run.batches_completed} / ${run.batches_total} lotes`;
+      if (syncProgressBar) {
+        syncProgressBar.value =
+          run.batches_total > 0 ? Math.round((run.batches_completed / run.batches_total) * 100) : 100;
+      }
+      if (syncCountEligible) syncCountEligible.textContent = String(run.total_eligible);
+      if (syncCountSynced) syncCountSynced.textContent = String(run.contacts_synced);
+      if (syncCountExcluded) syncCountExcluded.textContent = String(run.contacts_excluded);
+      if (syncCountFailed) syncCountFailed.textContent = String(run.contacts_failed);
+      if (syncPartialError) {
+        syncPartialError.hidden = !run.error_summary;
+        syncPartialError.textContent = run.error_summary || '';
+      }
+      if (resumeSyncBtn) {
+        resumeSyncBtn.hidden = run.status !== 'partial_failure' && run.status !== 'failed';
+      }
+      if (run.status !== 'running') {
+        stopSyncPoll();
+        if (lastRefreshedSyncRunId !== run.sync_run_id) {
+          lastRefreshedSyncRunId = run.sync_run_id;
+          void loadOperationalSummary();
+        }
+      }
+    }
+    if (startSyncBtn) startSyncBtn.disabled = state.isSyncing || state.isDegraded;
+  });
+
+  openSyncBtn?.addEventListener('click', async () => {
+    syncModal?.showModal();
+    await controller.loadCatalogs();
+  });
+  closeSyncBtn?.addEventListener('click', closeSyncDialog);
+  cancelSyncBtn?.addEventListener('click', closeSyncDialog);
+  syncModal?.addEventListener('close', () => {
+    stopSyncPoll();
+    syncModal.returnValue = '';
+  });
+
+  async function triggerSync(resumeFromId?: string | null) {
+    const purpose = syncPurposeLaunch?.checked ? 'launch_notification' : 'brand_news';
+    const listId = syncListSelect?.value ? Number(syncListSelect.value) : null;
+    const collectionSlug = syncCollectionSelect?.value || null;
+    const run = await controller.startSync({
+      list_id: listId,
+      purpose,
+      collection_slug: collectionSlug,
+      resume_from_run_id: resumeFromId ?? null,
+    });
+    if (run && run.status === 'running') {
+      stopSyncPoll();
+      syncPollTimer = window.setInterval(() => {
+        void controller.refreshSyncRun(run.sync_run_id);
+      }, 1500);
+    }
+  }
+
+  startSyncBtn?.addEventListener('click', () => void triggerSync(null));
+  resumeSyncBtn?.addEventListener('click', () => {
+    const prevId = controller.getState().syncRun?.sync_run_id ?? null;
+    void triggerSync(prevId);
+  });
+
+  // Listado paginado + Modal de estadísticas en tiempo real (US4 T035)
+  const tableBody = document.getElementById('campaigns-table-body');
+  const loadingBox = document.getElementById('campaigns-loading-state');
+  const emptyBox = document.getElementById('campaigns-empty-state');
+  const errorAlert = document.getElementById('marketing-error-alert');
+  const errorText = document.getElementById('marketing-error-text');
+  const retryBtn = document.getElementById('btn-retry-marketing');
+  const prevPageBtn = document.getElementById('btn-campaigns-prev') as HTMLButtonElement | null;
+  const nextPageBtn = document.getElementById('btn-campaigns-next') as HTMLButtonElement | null;
+  const pageInfoEl = document.getElementById('campaigns-page-info');
+
+  const statsModal = document.getElementById('campaign-stats-modal') as HTMLDialogElement | null;
+  const closeStatsBtn = document.getElementById('btn-close-stats-modal');
+  const dismissStatsBtn = document.getElementById('btn-dismiss-stats-modal');
+  const statsLoading = document.getElementById('stats-loading');
+  const statsError = document.getElementById('stats-error');
+  const statsErrorText = document.getElementById('stats-error-text');
+  const statsContent = document.getElementById('stats-content');
+
+  let currentPage = 1;
+  const PAGE_SIZE = 20;
+  let totalPages = 1;
+
+  function closeStatsDialog() {
+    if (!statsModal) return;
+    statsModal.close();
+    statsModal.returnValue = '';
+  }
+  closeStatsBtn?.addEventListener('click', closeStatsDialog);
+  dismissStatsBtn?.addEventListener('click', closeStatsDialog);
+  statsModal?.addEventListener('close', () => {
+    statsModal.returnValue = '';
+  });
+
+  function setKpiFlag(elId: string, ok: boolean, targetText: string) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.textContent = `${ok ? 'Cumple' : 'Revisar'} · ${targetText}`;
+    el.className = `marketing-kpi-flag ${ok ? 'marketing-kpi-status--ok' : 'marketing-kpi-status--warn'}`;
+  }
+
+  async function openCampaignStats(publicId: string) {
+    if (!statsModal) return;
+    statsModal.showModal();
+    if (statsLoading) statsLoading.hidden = false;
+    if (statsError) statsError.hidden = true;
+    if (statsContent) statsContent.hidden = true;
+
+    try {
+      const detail = await getCampaignDetail(publicId);
+      const titleEl = document.getElementById('campaign-stats-modal-title');
+      const subjectEl = document.getElementById('stats-campaign-subject');
+      const badgeEl = document.getElementById('stats-status-badge');
+      const senderEl = document.getElementById('stats-sender-info');
+      const reconciledEl = document.getElementById('stats-reconciled-info');
+
+      if (titleEl) titleEl.textContent = detail.name;
+      if (subjectEl) subjectEl.textContent = detail.subject;
+      const meta = CAMPAIGN_STATUS_META[detail.status];
+      if (badgeEl) {
+        badgeEl.textContent = meta.label;
+        badgeEl.className = `campaign-badge ${meta.badgeClass}`;
+      }
+      if (senderEl) senderEl.textContent = `Remitente: ${detail.sender_name} (${detail.sender_email})`;
+      if (reconciledEl) reconciledEl.textContent = `Actualizado: ${formatBogotaTimestamp(detail.last_reconciled_at)}`;
+
+      const m = detail.metrics;
+      const setText = (id: string, text: string) => {
+        const node = document.getElementById(id);
+        if (node) node.textContent = text;
+      };
+      setText('stats-delivery-rate', formatPercentageEsCo(m.delivery_rate_pct));
+      setText('stats-delivery-counts', `${m.delivered} / ${m.sent}`);
+      setText('stats-open-rate', formatPercentageEsCo(m.open_rate_pct));
+      setText('stats-open-counts', `${m.unique_opens} aperturas`);
+      setText('stats-click-rate', formatPercentageEsCo(m.click_rate_pct));
+      setText('stats-click-counts', `${m.unique_clicks} clics`);
+      setText('stats-unsub-rate', formatPercentageEsCo(m.unsubscribe_rate_pct));
+      setText('stats-unsub-counts', `${m.unsubscriptions} bajas`);
+      setText('stats-total-bounces', String(m.total_bounces));
+      setText('stats-hard-bounces', String(m.hard_bounces));
+      setText('stats-soft-bounces', String(m.soft_bounces));
+
+      setKpiFlag('stats-kpi-delivery', m.benchmarks.delivery_meets_target, 'Meta ≥ 98,00%');
+      setKpiFlag('stats-kpi-open', m.benchmarks.open_meets_target, 'Meta ≥ 25,00%');
+      setKpiFlag('stats-kpi-click', m.benchmarks.click_meets_target, 'Meta ≥ 3,00%');
+      setKpiFlag('stats-kpi-unsub', m.benchmarks.unsubscribe_within_target, 'Meta < 0,50%');
+
+      if (statsContent) statsContent.hidden = false;
+    } catch (err) {
+      if (statsError && statsErrorText) {
+        statsError.hidden = false;
+        statsErrorText.textContent =
+          err instanceof Error ? err.message : 'No fue posible obtener las métricas actualizadas.';
+      }
+    } finally {
+      if (statsLoading) statsLoading.hidden = true;
+    }
+  }
+
+  async function loadCampaignsPage(page: number) {
+    if (loadingBox) loadingBox.hidden = false;
+    if (emptyBox) emptyBox.hidden = true;
+    if (errorAlert) errorAlert.hidden = true;
+
+    try {
+      const res = await listCampaigns(page, PAGE_SIZE);
+      const totalEl = document.getElementById('ops-campaigns-total');
+      if (totalEl) totalEl.textContent = String(res.total);
+      currentPage = res.page;
+      totalPages = Math.max(1, Math.ceil(res.total / res.page_size));
+      if (pageInfoEl) pageInfoEl.textContent = `Página ${currentPage} de ${totalPages}`;
+      if (prevPageBtn) prevPageBtn.disabled = currentPage <= 1;
+      if (nextPageBtn) nextPageBtn.disabled = currentPage >= totalPages;
+
+      if (tableBody) {
+        tableBody.innerHTML = '';
+        if (res.items.length === 0) {
+          if (emptyBox) emptyBox.hidden = false;
+        } else {
+          for (const item of res.items) {
+            const tr = document.createElement('tr');
+            const meta = CAMPAIGN_STATUS_META[item.status];
+            const canSend = item.status === 'draft';
+            tr.innerHTML = `
+              <th scope="row" data-label="Campaña">
+                <strong></strong>
+                <div class="marketing-table-sub"></div>
+              </th>
+              <td data-label="Fecha">${formatBogotaTimestamp(item.scheduled_at || item.created_at)}</td>
+              <td data-label="Estado"><span class="campaign-badge ${meta.badgeClass}">${meta.label}</span></td>
+              <td data-label="Entregas">${item.delivered_count} / ${item.recipients_count}</td>
+              <td data-label="Aperturas">${item.unique_opens_count}</td>
+              <td data-label="Clics">${item.unique_clicks_count}</td>
+              <td data-label="Bajas">${item.unsubscriptions_count}</td>
+              <td data-label="Acciones" class="marketing-row-actions"></td>
+            `;
+            const strongEl = tr.querySelector('strong');
+            const subEl = tr.querySelector('.marketing-table-sub');
+            if (strongEl) strongEl.textContent = item.name;
+            if (subEl) subEl.textContent = item.subject;
+
+            const actionsTd = tr.querySelector('.marketing-row-actions');
+            if (actionsTd) {
+              const detailBtn = document.createElement('button');
+              detailBtn.type = 'button';
+              detailBtn.className = 'btn btn-secondary marketing-btn-touch';
+              detailBtn.textContent = 'Ver detalle';
+              detailBtn.addEventListener('click', () => void openCampaignStats(item.public_id));
+              actionsTd.appendChild(detailBtn);
+
+              if (canSend) {
+                const sendBtn = document.createElement('button');
+                sendBtn.type = 'button';
+                sendBtn.className = 'btn btn-primary marketing-btn-touch';
+                sendBtn.textContent = 'Enviar ahora';
+                sendBtn.addEventListener('click', async () => {
+                  sendBtn.disabled = true;
+                  const sent = await controller.sendExistingDraft(item.public_id);
+                  if (sent) await refreshAfterMutation(currentPage);
+                  else sendBtn.disabled = false;
+                });
+                actionsTd.appendChild(sendBtn);
+              }
+            }
+            tableBody.appendChild(tr);
+          }
+        }
+      }
+    } catch (err) {
+      if (errorAlert && errorText) {
+        errorAlert.hidden = false;
+        errorText.textContent =
+          err instanceof Error ? err.message : 'Error al cargar el historial de campañas.';
+      }
+    } finally {
+      if (loadingBox) loadingBox.hidden = true;
+    }
+  }
+
+  prevPageBtn?.addEventListener('click', () => {
+    if (currentPage > 1) void loadCampaignsPage(currentPage - 1);
+  });
+  nextPageBtn?.addEventListener('click', () => {
+    if (currentPage < totalPages) void loadCampaignsPage(currentPage + 1);
+  });
+  retryBtn?.addEventListener('click', () => void loadCampaignsPage(currentPage));
+
+  async function loadOperationalSummary() {
+    try {
+      const ops = await getOperationalMetrics();
+      const webhooksTotal = Object.values(ops.webhook_events).reduce((acc, n) => acc + n, 0);
+      const whEl = document.getElementById('ops-webhooks-total');
+      if (whEl) whEl.textContent = String(webhooksTotal);
+      const lastSyncEl = document.getElementById('ops-last-sync');
+      if (lastSyncEl) {
+        const latest = ops.recent_sync_runs[0];
+        lastSyncEl.textContent = latest
+          ? `${latest.contacts_synced} sync (${latest.status})`
+          : 'Sin corridas';
+      }
+    } catch {
+      // No interrumpir la tabla principal si métricas falla temporalmente
+    }
+  }
+
+  controller.loadCatalogs();
+  void loadCampaignsPage(1);
+  void loadOperationalSummary();
+</script>

@@ -1,0 +1,132 @@
+openapi: 3.1.0
+info:
+  title: ZAVEN Public · Brevo Marketing Webhook Receiver API
+  version: 1.0.0
+  description: >
+    Contrato OpenAPI 3.1 del receptor público de notificaciones de Brevo (`FR-011`, `FR-013d`, `SC-006`).
+    Autenticado exclusivamente mediante la cabecera nativa `Authorization: Bearer <ZAVEN_BREVO_WEBHOOK_SECRET>`
+    comparada en tiempo constante (`hmac.compare_digest`), procesando de forma idempotente eventos
+    `unsubscribed`, `hardBounce` (`hard_bounce`) y `spam` (`complaint`) sin exponer PII en respuestas ni logs.
+
+servers:
+  - url: https://api.zaven.co
+    description: Producción (HTTPS obligatorio)
+
+paths:
+  /v1/webhooks/brevo:
+    post:
+      summary: Recibir notificación autenticada de baja, rebote duro o queja de spam desde Brevo (FR-011)
+      operationId: receiveBrevoWebhook
+      tags: [Webhooks · Brevo]
+      security:
+        - BrevoWebhookBearer: []
+      description: >
+        - Valida `Authorization: Bearer <ZAVEN_BREVO_WEBHOOK_SECRET>` con `hmac.compare_digest`.
+          Ante ausencia o invalidez responde `HTTP 401`, aplica cuota de `30 fallos/minuto` por IP
+          verificada (`ZAVEN_TRUSTED_PROXIES`) y registra asiento en `zaven.marketing_audit_events`.
+        - Aplica cuota de hasta `300 solicitudes autenticadas/minuto` (`FR-013d`).
+        - Extrae `ts_event` o `ts_epoch` (epoch en segundos o milisegundos UTC):
+          - Si el timestamp supera `now() + 300 segundos` (marca futura anómala), rechaza con `HTTP 422`.
+          - Los reintentos legítimos diferidos de Brevo en el pasado se aceptan y se comparan contra
+            el `max(confirmed_at)` del titular: si `event_ts < max_confirmed_at`, se descarta de forma
+            idempotente (`outcome = "discarded_stale"`) sin revocar un re-opt-in más reciente.
+        - `event = "unsubscribed"`: revoca todas las suscripciones vigentes (`pending`/`active`) vía
+          `zaven.unsubscribe_lead(public_id)` preservando evidencia histórica de consentimiento.
+        - `event = "hardBounce" | "hard_bounce" | "spam" | "complaint"`: transiciona las suscripciones
+          vigentes (`pending`/`active`) a `status = 'bounced'` vía `zaven.mark_lead_bounced(public_id)`.
+        - Correos inexistentes, ya anonimizados (`erased_at IS NOT NULL`) u otros eventos informativos
+          retornan `HTTP 200` idempotente sin revelar existencia ni PII.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BrevoWebhookPayloadIn"
+      responses:
+        "200":
+          description: Notificación procesada, descartada por antigüedad o ignorada de forma idempotente (sin PII).
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BrevoWebhookAckOut"
+        "401":
+          description: Cabecera Bearer ausente o credencial inválida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookErrorOut"
+        "422":
+          description: Payload malformado o timestamp futuro anómalo (`> 300 s`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookErrorOut"
+        "429":
+          description: Cuota superada (`300 req/min` autenticadas o `30 fallos/min` por IP).
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookErrorOut"
+
+components:
+  securitySchemes:
+    BrevoWebhookBearer:
+      type: http
+      scheme: bearer
+      description: Token secreto configurado en Brevo Marketing Webhooks coincidente con `ZAVEN_BREVO_WEBHOOK_SECRET`.
+
+  schemas:
+    BrevoWebhookPayloadIn:
+      type: object
+      required: [event, email]
+      additionalProperties: true
+      description: >
+        Brevo puede incluir metadatos adicionales según la versión del webhook (`id`, `date`, `camp_id`,
+        `campaign name`, `tag`, `reason`); el receptor extrae estrictamente los campos necesarios y
+        descarta el resto sin persistir PII.
+      properties:
+        event:
+          type: string
+          examples: [unsubscribed, hardBounce, hard_bounce, spam, complaint]
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        ts_event:
+          type: [integer, "null"]
+          description: Marca temporal Unix (segundos UTC) emitida por Brevo.
+        ts_epoch:
+          type: [integer, "null"]
+          description: Marca temporal Unix (milisegundos o segundos UTC) emitida por Brevo.
+        camp_id:
+          type: [integer, "null"]
+          description: Identificador opcional de la campaña de Brevo asociada al evento.
+
+    BrevoWebhookAckOut:
+      type: object
+      required: [status, outcome]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        outcome:
+          type: string
+          enum: [processed, discarded_stale, ignored, not_found_noop]
+
+    WebhookErrorOut:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string

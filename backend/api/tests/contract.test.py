@@ -41,3 +41,14 @@ def test_public_models_do_not_expose_internal_identifiers():
     for name in ("CollectionOut", "ProductCardOut", "ProductDetailOut", "VariantOut", "MediaOut", "SizeChartOut", "SizeRowOut"):
         props = set(spec["components"]["schemas"][name].get("properties", {}))
         assert not forbidden & props, f"{name} expone {forbidden & props}"
+
+
+def test_public_leads_post_documents_closed_error_responses():
+    """T040: POST /v1/leads declara respuestas cerradas 202, 422, 429 y 503 sin HTTPValidationError."""
+    spec = json.loads((API / "openapi.json").read_text(encoding="utf-8"))
+    responses = spec["paths"]["/v1/leads"]["post"]["responses"]
+    assert {"202", "422", "429", "503"} <= set(responses.keys())
+    assert responses["202"]["content"]["application/json"]["schema"]["$ref"].endswith("/LeadAccepted")
+    assert responses["422"]["content"]["application/json"]["schema"]["$ref"].endswith("/LeadStructuredErrorOut")
+    assert responses["429"]["content"]["application/json"]["schema"]["$ref"].endswith("/LeadRateLimitedErrorOut")
+    assert responses["503"]["content"]["application/json"]["schema"]["$ref"].endswith("/LeadStructuredErrorOut")

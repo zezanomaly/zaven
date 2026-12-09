@@ -7,7 +7,8 @@ export type LaunchPhase = 'upcoming' | 'live';
 export type FitTypeCode = 'regular' | 'oversize';
 export type AvailabilityStatus = 'available' | 'low_stock' | 'sold_out';
 export type VariantAvailability = 'in_stock' | 'out_of_stock';
-export type LeadPurpose = 'launch_notification' | 'restock_notification' | 'newsletter';
+export type LeadPurpose = 'launch_notification' | 'brand_news';
+export type LeadErrorCategory = 'VALIDATION_ERROR' | 'RATE_LIMITED' | 'TEMPORARY_UNAVAILABLE';
 
 export type MediaRole =
   | 'cover'
@@ -122,14 +123,13 @@ export interface LeadIn {
   full_name?: string | null;
   purpose: LeadPurpose;
   collection_slug?: string | null;
-  sku?: string | null;
-  source?: string | null;
-  consent_privacy_policy: boolean;
+  source: string;
+  consent: boolean;
   website?: string | null;
 }
 
 export interface LeadAccepted {
-  status: string;
+  status: 'received';
   message: string;
 }
 
