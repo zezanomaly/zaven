@@ -29,7 +29,7 @@ PRODUCT_SELECT = """
 SELECT p.code, p.slug, p.name, p.collection_id, c.slug AS collection_slug, p.status, p.concept_summary, p.description, p.price_cop,
        p.sort_order, p.category_id, cat.code AS category_code, cat.name AS category, p.fit_type_id, ft.code AS fit_type_code, p.print_technique_id, pt.code AS print_technique_code, p.print_placement,
        p.fabric_composition_id, COALESCE(p.fabric_composition, fc.name) AS fabric_composition, p.fabric_weight_gsm, p.care_instructions, p.size_chart_id, p.specs_verified_at,
-       r.is_publishable, r.issues, p.created_at, p.updated_at
+       r.is_publishable, r.issues, cover.storage_key AS cover_storage_key, p.created_at, p.updated_at
   FROM zaven.products p
   JOIN zaven.collections c ON c.id = p.collection_id
   JOIN zaven.v_admin_product_readiness r ON r.product_id = p.id
@@ -37,6 +37,17 @@ SELECT p.code, p.slug, p.name, p.collection_id, c.slug AS collection_slug, p.sta
   LEFT JOIN zaven.fit_types ft ON ft.id = p.fit_type_id
   LEFT JOIN zaven.print_techniques pt ON pt.id = p.print_technique_id
   LEFT JOIN zaven.fabric_compositions fc ON fc.id = p.fabric_composition_id
+  LEFT JOIN LATERAL (
+    SELECT ma.storage_key
+      FROM zaven.product_media pm
+      JOIN zaven.media_assets ma ON ma.id = pm.media_asset_id
+     WHERE pm.product_id = p.id
+     ORDER BY CASE WHEN pm.role = 'cover' THEN 0 ELSE 1 END,
+              pm.color_id NULLS FIRST,
+              pm.position,
+              pm.id
+     LIMIT 1
+  ) cover ON true
 """
 
 VARIANT_SELECT = """SELECT sku, product_code, product_name, collection_slug, size_code, color_code, is_active, on_hand,
@@ -88,8 +99,17 @@ async def _upsert_measurements(conn: Any, chart_id: int, items: Sequence[Any]) -
     )
 
 
+def _format_product_row(row: dict[str, Any]) -> dict[str, Any]:
+    """Proyecta cover_image_url desde cover_storage_key y descarta la clave cruda antes de validar ProductOut."""
+    out = dict(row)
+    cover_storage_key = out.pop("cover_storage_key", None)
+    out["cover_image_url"] = resolve_media_public_url(cover_storage_key)
+    return out
+
+
 async def _product(conn: Any, code: str) -> dict[str, Any] | None:
-    return await fetch_one(conn, PRODUCT_SELECT + " WHERE p.code = %s", [code])
+    row = await fetch_one(conn, PRODUCT_SELECT + " WHERE p.code = %s", [code])
+    return _format_product_row(row) if row else None
 
 
 async def _resolve_ref_field(
@@ -475,12 +495,13 @@ async def list_products(
     limit: int = 100,
     offset: int = 0,
 ) -> list[dict[str, Any]]:
-    return await fetch_all(
+    rows = await fetch_all(
         conn,
         PRODUCT_SELECT + """ WHERE (%(s)s::text IS NULL OR p.status = %(s)s) AND (%(c)s::text IS NULL OR c.slug = %(c)s)
                             ORDER BY c.slug, p.sort_order, p.code LIMIT %(l)s OFFSET %(o)s""",
         {"s": status, "c": collection, "l": limit, "o": offset},
     )
+    return [_format_product_row(r) for r in rows]
 
 
 async def get_product(conn: Any, code: str) -> dict[str, Any] | None:
@@ -575,15 +596,14 @@ async def get_variant_by_sku(conn: Any, sku: str) -> dict[str, Any] | None:
 
 # ------------------------------------------------------------------ imágenes de producto
 
-def _format_media_row(row: dict[str, Any]) -> dict[str, Any]:
-    key = (row.get("storage_key") or "").strip()
+def resolve_media_public_url(storage_key: str | None) -> str | None:
+    """Resuelve un storage_key hacia una URL pública reproducible (absoluta, local /media o Cloudinary)."""
+    key = (storage_key or "").strip()
     if not key:
-        row["public_url"] = None
-        return row
+        return None
 
-    if key.startswith("http://") or key.startswith("https://") or key.startswith("/"):
-        row["public_url"] = key
-        return row
+    if key.startswith(("http://", "https://", "/", "data:")):
+        return key
 
     clean_key = key.lstrip("/")
     try:
@@ -595,20 +615,22 @@ def _format_media_row(row: dict[str, Any]) -> dict[str, Any]:
         bundled_dir = getattr(st, "bundled_uploads_dir", None)
         if local_path.is_file() or (bundled_dir is not None and (bundled_dir / clean_key).is_file()):
             base = st.api_media_base_url.rstrip("/")
-            row["public_url"] = f"{base}/media/{clean_key}"
-            return row
+            return f"{base}/media/{clean_key}"
 
         # 2. Si Cloudinary está configurado con credenciales reales, usar CDN
         if st.is_cloudinary_configured:
             cloud_name = st.cloudinary_cloud_name
-            row["public_url"] = f"https://res.cloudinary.com/{cloud_name}/image/upload/f_auto,q_auto/{clean_key}"
-            return row
+            return f"https://res.cloudinary.com/{cloud_name}/image/upload/f_auto,q_auto/{clean_key}"
 
         # 3. Fallback de desarrollo: entregar a través del proxy local de medios
         base = st.api_media_base_url.rstrip("/")
-        row["public_url"] = f"{base}/media/{clean_key}"
+        return f"{base}/media/{clean_key}"
     except Exception:
-        row["public_url"] = f"http://localhost:8000/media/{clean_key}"
+        return f"http://localhost:8000/media/{clean_key}"
+
+
+def _format_media_row(row: dict[str, Any]) -> dict[str, Any]:
+    row["public_url"] = resolve_media_public_url(row.get("storage_key"))
     return row
 
 

@@ -4860,6 +4860,17 @@
             ],
             "title": "Concept Summary"
           },
+          "cover_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Image Url"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",

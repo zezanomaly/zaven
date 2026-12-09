@@ -451,6 +451,57 @@ async def test_create_size_chart_and_associate_to_product(admin, seed):
     assert updated_chart["measurements"][0]["width_cm"] == 53.0
 
 
+async def test_list_and_get_product_expose_cover_image_url(admin, seed):
+    """GET /products y GET /products/{code} deben incluir cover_image_url coherente con la portada."""
+    media = (await admin.get("/products/DIST/media")).json()
+    expected_cover = next(m for m in media if m["role"] == "cover")["public_url"]
+    assert expected_cover
+
+    listed = (await admin.get("/products")).json()
+    dist_row = next(p for p in listed if p["code"] == "DIST")
+    assert dist_row["cover_image_url"] == expected_cover
+
+    dist_detail = (await admin.get("/products/DIST")).json()
+    assert dist_detail["cover_image_url"] == expected_cover
+
+    # Prenda nueva sin imágenes → cover_image_url debe ser None
+    created = await admin.post(
+        "/products",
+        json={"collection_slug": "muestra-api", "code": "NOCOV", "slug": "sin-portada", "name": "Sin Portada"},
+    )
+    assert created.status_code == 201
+    assert created.json()["cover_image_url"] is None
+
+    listed_after = (await admin.get("/products")).json()
+    nocov_row = next(p for p in listed_after if p["code"] == "NOCOV")
+    assert nocov_row["cover_image_url"] is None
+
+    # Al adjuntar una imagen pasa a devolver cover_image_url no nulo
+    asset = await admin.post(
+        "/media-assets",
+        json={
+            "storage_key": "zaven/nocov-cover.webp",
+            "mime_type": "image/webp",
+            "width_px": 800,
+            "height_px": 800,
+            "byte_size": 12000,
+            "checksum_sha256": "e" * 64,
+            "is_decorative": True,
+        },
+    )
+    assert asset.status_code == 201
+    attached = await admin.post(
+        "/products/NOCOV/media",
+        json={"media_asset_id": asset.json()["id"], "role": "cover"},
+    )
+    assert attached.status_code == 201
+    expected_nocov_url = attached.json()["public_url"]
+
+    detail_after = (await admin.get("/products/NOCOV")).json()
+    assert detail_after["cover_image_url"] == expected_nocov_url
+
+
+
 
 
 

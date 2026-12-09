@@ -23,8 +23,9 @@ export function validateProductImage(file?: File): { valid: boolean; error?: str
 }
 
 export function renderProductThumbnail(coverImageUrl: string | null | undefined, title: string): string {
-  if (coverImageUrl) {
-    return `<img src="${escapeHtml(coverImageUrl)}" alt="${escapeHtml(title)}" width="44" height="44" style="width: 44px; height: 44px; object-fit: cover; border-radius: 4px; border: 1px solid var(--color-border-subtle); display: block;" loading="lazy" />`;
+  const cleanUrl = coverImageUrl?.trim();
+  if (cleanUrl) {
+    return `<img class="product-thumb-img" src="${escapeHtml(cleanUrl)}" alt="${escapeHtml(title)}" width="44" height="44" style="width: 44px; height: 44px; object-fit: cover; border-radius: 4px; border: 1px solid var(--color-border-subtle); display: block;" loading="lazy" decoding="async" />`;
   }
   return `
     <div style="width: 44px; height: 44px; border-radius: 4px; background: var(--color-surface-sunken); border: 1px solid var(--color-border-subtle); display: flex; align-items: center; justify-content: center; color: var(--color-text-muted);" title="${escapeHtml(title)}">

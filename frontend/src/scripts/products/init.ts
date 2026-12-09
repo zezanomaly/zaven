@@ -12,9 +12,31 @@ import {
 import {
   validateProductImage,
   renderProductRow,
+  renderProductThumbnail,
   populateCollectionDropdowns,
   renderTable,
 } from './render';
+
+export function bindThumbnailErrorFallback(tbodyEl: HTMLElement | null): void {
+  if (!tbodyEl || tbodyEl.dataset.thumbFallbackBound === '1') return;
+  tbodyEl.dataset.thumbFallbackBound = '1';
+  tbodyEl.addEventListener(
+    'error',
+    (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLImageElement) || !target.classList.contains('product-thumb-img')) {
+        return;
+      }
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = renderProductThumbnail(null, target.alt || '').trim();
+      const placeholder = wrapper.firstElementChild;
+      if (placeholder) {
+        target.replaceWith(placeholder);
+      }
+    },
+    true,
+  );
+}
 
 export async function loadData(): Promise<void> {
   const errorBanner = document.getElementById('products-error');
@@ -143,6 +165,7 @@ export function init(): void {
     syncWithUrl: true,
   });
 
+  bindThumbnailErrorFallback(tbodyEl);
   setTableController(controller);
   loadData();
 

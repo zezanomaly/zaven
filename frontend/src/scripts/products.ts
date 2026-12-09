@@ -10,6 +10,7 @@ export {
   ALLOWED_IMAGE_MIME,
   MAX_IMAGE_BYTES,
   applyFilters,
+  bindThumbnailErrorFallback,
   getAllCollections,
   getAllProducts,
   getStatusLabel,

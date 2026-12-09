@@ -300,6 +300,7 @@ class ProductOut(Out):
     specs_verified_at: datetime | None
     is_publishable: bool
     issues: list[str]
+    cover_image_url: str | None = None
     created_at: datetime
     updated_at: datetime
 

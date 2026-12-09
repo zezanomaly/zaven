@@ -342,7 +342,29 @@ export class DemoStorage {
   // --- Productos ---
   public static getProducts(filters?: { collectionSlug?: string; status?: string; query?: string }): Product[] {
     this.initialize();
-    let prods = this.getItem<Product[]>(KEYS.PRODUCTS, []);
+    const allMedia = this.getItem<ProductMediaDetail[]>(KEYS.MEDIA, []);
+    let prods = this.getItem<Product[]>(KEYS.PRODUCTS, []).map((p) => {
+      const explicitCover = p.cover_image_url?.trim();
+      if (explicitCover) {
+        return { ...p, cover_image_url: explicitCover };
+      }
+      const mediaForProduct = allMedia
+        .filter((m) => m.product_id === p.id)
+        .sort((a, b) => {
+          const aCover = a.is_cover || a.role === 'cover' ? 0 : 1;
+          const bCover = b.is_cover || b.role === 'cover' ? 0 : 1;
+          if (aCover !== bCover) return aCover - bCover;
+          const aColorless = a.color_code ? 1 : 0;
+          const bColorless = b.color_code ? 1 : 0;
+          if (aColorless !== bColorless) return aColorless - bColorless;
+          const aOrder = a.sort_order ?? a.position ?? 0;
+          const bOrder = b.sort_order ?? b.position ?? 0;
+          if (aOrder !== bOrder) return aOrder - bOrder;
+          return a.id - b.id;
+        });
+      const resolvedUrl = (mediaForProduct[0]?.public_url || mediaForProduct[0]?.asset?.public_url || '').trim() || null;
+      return { ...p, cover_image_url: resolvedUrl };
+    });
     if (filters?.collectionSlug) {
       const col = this.getCollection(filters.collectionSlug);
       if (col) {
