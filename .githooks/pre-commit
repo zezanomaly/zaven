@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+
+if command -v python3 >/dev/null 2>&1 && python3 -c "import sys; sys.exit(0)" >/dev/null 2>&1; then
+  exec python3 .githooks/check_secrets.py
+elif command -v python >/dev/null 2>&1; then
+  exec python .githooks/check_secrets.py
+else
+  echo "ADVERTENCIA: Python no encontrado; no se pudo ejecutar .githooks/check_secrets.py" >&2
+  exit 1
+fi

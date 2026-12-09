@@ -1,0 +1,27 @@
+title = "ZAVEN Secret Scanning Policy"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "zaven-postgres-uri-with-credentials"
+description = "PostgreSQL URI con credenciales hacia un host no local"
+regex = '''(?i)postgres(?:ql)?://[A-Za-z0-9_.-]+:[^@\s"'`<>()\[\]${}]+@(?!localhost\b|127\.0\.0\.1\b|db\b|db\.internal\b|db\.zaven\.internal\b)[A-Za-z0-9][A-Za-z0-9.-]*'''
+tags = ["database", "postgresql", "credentials"]
+
+[[rules]]
+id = "zaven-railway-tcp-proxy"
+description = "Endpoint TCP público de Railway expuesto en código"
+regex = '''(?i)[a-z0-9.-]+\.proxy\.rlwy\.net(?::\d+)?'''
+tags = ["railway", "infrastructure"]
+
+[allowlist]
+description = "Exclusiones de archivos de definición de reglas y pruebas con valores sintéticos"
+paths = [
+  '''^\.gitleaks\.toml$''',
+  '''^\.githooks/pre-commit$''',
+  '''^\.githooks/check_secrets\.py$''',
+  '''^tests/adversarial/security/test_no_hardcoded_secrets\.py$''',
+  '''^\.env\.example$''',
+  '''^backend/api/\.env\.example$''',
+]
