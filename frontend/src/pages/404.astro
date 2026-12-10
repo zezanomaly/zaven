@@ -8,19 +8,34 @@ import PublicLayout from '../layouts/PublicLayout.astro';
   noindex={true}
 >
   <script is:inline>
-    // Fallback de compatibilidad para rutas administrativas legadas
+    // Fallback de compatibilidad para rutas dinámicas en SSG (/admin/products/<code> y /productos/<slug>)
     (function() {
       try {
         var path = window.location.pathname;
-        var match = path.match(/^\/admin\/products\/([A-Za-z0-9_-]+)\/?$/);
-        if (match && match[1]) {
-          var segment = match[1].toLowerCase();
-          if (segment !== 'detail' && segment !== 'publish' && segment !== 'index') {
-            var code = match[1];
+        var adminMatch = path.match(/^\/admin\/products\/([A-Za-z0-9_-]+)\/?$/);
+        if (adminMatch && adminMatch[1]) {
+          var adminSeg = adminMatch[1].toLowerCase();
+          if (adminSeg !== 'detail' && adminSeg !== 'publish' && adminSeg !== 'index') {
+            var code = adminMatch[1];
             var search = window.location.search;
             var hash = window.location.hash;
             var query = search ? (search + '&code=' + encodeURIComponent(code)) : ('?code=' + encodeURIComponent(code));
             window.location.replace('/admin/products/detail' + query + hash);
+            return;
+          }
+        }
+
+        var prodMatch = path.match(/^\/productos\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
+        if (prodMatch && prodMatch[1]) {
+          var slug = prodMatch[1].toLowerCase();
+          if (slug !== 'detalle' && slug !== 'index') {
+            var pSearch = window.location.search;
+            var pHash = window.location.hash;
+            var pQuery = pSearch
+              ? (pSearch + '&slug=' + encodeURIComponent(slug))
+              : ('?slug=' + encodeURIComponent(slug));
+            window.location.replace('/productos/detalle' + pQuery + pHash);
+            return;
           }
         }
       } catch (e) {

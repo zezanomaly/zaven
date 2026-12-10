@@ -1,0 +1,483 @@
+---
+import PublicLayout from '../../layouts/PublicLayout.astro';
+---
+
+<PublicLayout
+  title="Ficha Técnica de Prenda"
+  description="Detalle técnico, variantes, disponibilidad y compra de prenda de autor ZAVEN."
+  noindex={true}
+>
+  <div class="product-page-container" id="dynamic-product-root">
+    <div id="pdp-loading" class="pdp-state-card" role="status" aria-live="polite">
+      <p class="pdp-state-text">Cargando ficha técnica de la prenda…</p>
+    </div>
+
+    <div id="pdp-not-found" class="pdp-state-card is-hidden">
+      <span class="error-code">404</span>
+      <h1 class="error-title">Esta pieza no está en exhibición</h1>
+      <p class="error-description">
+        La prenda que buscas no existe, fue despublicada o forma parte de un drop que aún no ha visto la luz.
+      </p>
+      <div class="error-actions">
+        <a href="/" class="btn-primary">Explorar Inicio</a>
+        <a href="/colecciones" class="btn-secondary">Ver Catálogo Completo</a>
+      </div>
+    </div>
+
+    <div id="pdp-content" class="is-hidden"></div>
+  </div>
+
+  <dialog id="pdp-size-chart-modal" class="size-modal" closedby="any" aria-labelledby="pdp-size-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge">Patronaje Textil</span>
+          <h2 id="pdp-size-modal-title" class="modal-title">Guía de Tallas</h2>
+        </div>
+        <button type="button" id="pdp-close-size-chart" class="modal-close-btn" aria-label="Cerrar guía de tallas">
+          &times;
+        </button>
+      </div>
+      <div class="modal-body" id="pdp-size-modal-body"></div>
+    </div>
+  </dialog>
+</PublicLayout>
+
+<script>
+  import { publicApi } from '../../lib/public-api';
+  import { escapeHtml } from '../../lib/html';
+  import { formatCOP } from '../../lib/format';
+  import { addItem, requestOpenCartDrawer } from '../../lib/cart-store';
+  import { isVariantPurchasable } from '../../scripts/cart-drawer';
+  import { buildProductInquiryWhatsAppLink } from '../../lib/whatsapp';
+  import { getOfficialWhatsAppPhone, syncOfficialWhatsAppPhone } from '../../lib/whatsapp-sync';
+  import type { MediaOut, ProductDetailOut, VariantOut } from '../../types/storefront';
+
+  const FALLBACK_IMG = '/assets/prototipo_zaven.jpeg';
+
+  function resolveSafeMediaUrl(url?: string | null): string {
+    const clean = (url || '').trim();
+    if (!clean) return FALLBACK_IMG;
+    if (clean.includes('res.cloudinary.com/zaven_cloudinary/')) return FALLBACK_IMG;
+    if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('/') || clean.startsWith('data:')) {
+      return clean;
+    }
+    return FALLBACK_IMG;
+  }
+
+  function resolveValidHex(color: { hex_code?: string; hex?: string }): string | undefined {
+    const raw = (color.hex_code || color.hex || '').trim();
+    if (/^#?[0-9a-fA-F]{3,8}$/.test(raw)) {
+      return raw.startsWith('#') ? raw : `#${raw}`;
+    }
+    return undefined;
+  }
+
+  function showNotFound() {
+    document.getElementById('pdp-loading')?.classList.add('is-hidden');
+    document.getElementById('pdp-content')?.classList.add('is-hidden');
+    document.getElementById('pdp-not-found')?.classList.remove('is-hidden');
+  }
+
+  function renderDynamicProduct(product: ProductDetailOut) {
+    const root = document.getElementById('pdp-content');
+    const loadingEl = document.getElementById('pdp-loading');
+    if (!root) return;
+
+    document.title = `${product.name} · Ficha Técnica · ZAVEN`;
+
+    const mediaList: MediaOut[] = product.media || [];
+    const coverMedia = mediaList.find((m) => m.role === 'cover' || m.role === 'cover_desktop' || m.role === 'cover_mobile') || mediaList[0];
+    const mainCoverUrl = resolveSafeMediaUrl(product.cover_public_url || coverMedia?.public_url || coverMedia?.storage_key);
+
+    const thumbsHtml = mediaList.length > 1
+      ? `<div class="gallery-thumbnails-strip" role="region" aria-label="Galería de imágenes de la prenda">
+          ${mediaList.map((item, idx) => {
+            const itemUrl = resolveSafeMediaUrl(item.public_url || item.storage_key);
+            const itemAlt = item.alt_text || `${product.name} - Vista ${idx + 1}`;
+            return `
+              <button
+                type="button"
+                class="gallery-thumb-btn ${idx === 0 ? 'active' : ''}"
+                data-media-url="${escapeHtml(itemUrl)}"
+                data-media-alt="${escapeHtml(itemAlt)}"
+                data-color-code="${escapeHtml(item.color_code || '')}"
+                aria-label="Ver imagen ${idx + 1}: ${escapeHtml(itemAlt)}"
+              >
+                <img src="${escapeHtml(itemUrl)}" alt="${escapeHtml(itemAlt)}" width="120" height="150" loading="lazy" onerror="this.onerror=null; this.src='${FALLBACK_IMG}';" class="thumb-img" />
+              </button>
+            `;
+          }).join('')}
+        </div>`
+      : '';
+
+    const colors = product.colors || [];
+    const variants: VariantOut[] = product.variants || [];
+    const params = new URLSearchParams(window.location.search);
+    const paramColor = params.get('color') || '';
+    const paramSize = params.get('talla') || '';
+
+    const defaultColor = colors.some((c) => c.code === paramColor) ? paramColor : (colors[0]?.code ?? '');
+    const allSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+    const defaultSize = paramSize || product.available_sizes?.[0] || 'M';
+
+    const colorsHtml = colors.map((c) => {
+      const hex = resolveValidHex(c);
+      const checked = c.code === defaultColor;
+      return `
+        <label class="color-chip-label ${checked ? 'active' : ''}">
+          <input type="radio" name="product-color" value="${escapeHtml(c.code)}" data-name="${escapeHtml(c.name)}" ${checked ? 'checked' : ''} class="sr-only color-radio" />
+          <span class="color-chip-circle"${hex ? ` style="background-color: ${escapeHtml(hex)};"` : ''} title="${escapeHtml(c.name)}"></span>
+        </label>
+      `;
+    }).join('');
+
+    const sizesHtml = allSizes.map((sz) => {
+      const exists = variants.some((v) => v.color_code === defaultColor && v.size_code === sz);
+      const checked = sz === defaultSize && exists;
+      return `
+        <label class="size-box-label ${checked ? 'active' : ''} ${!exists ? 'disabled' : ''}">
+          <input type="radio" name="product-size" value="${escapeHtml(sz)}" ${checked ? 'checked' : ''} ${!exists ? 'disabled tabindex="-1"' : ''} class="sr-only size-radio" />
+          <span class="size-box-text">${escapeHtml(sz)}</span>
+        </label>
+      `;
+    }).join('');
+
+    root.innerHTML = `
+      <nav class="breadcrumbs" aria-label="Ruta de navegación">
+        <a href="/" class="breadcrumb-link">Inicio</a>
+        <span class="breadcrumb-separator">/</span>
+        <a href="/colecciones" class="breadcrumb-link">Colecciones</a>
+        <span class="breadcrumb-separator">/</span>
+        <span class="breadcrumb-current" aria-current="page">${escapeHtml(product.name)}</span>
+      </nav>
+
+      <div class="product-grid">
+        <div class="product-gallery-col">
+          <div class="main-image-container" id="main-image-wrapper">
+            <img
+              id="pdp-main-img"
+              src="${escapeHtml(mainCoverUrl)}"
+              alt="${escapeHtml(coverMedia?.alt_text || product.name)}"
+              width="800"
+              height="1000"
+              onerror="this.onerror=null; this.src='${FALLBACK_IMG}';"
+              class="main-product-img"
+            />
+          </div>
+          ${thumbsHtml}
+        </div>
+
+        <div class="product-details-col">
+          <span class="product-collection-badge">${escapeHtml(product.collection_name)}</span>
+          <h1 class="product-title">${escapeHtml(product.name)}</h1>
+          <p class="product-price">${escapeHtml(formatCOP(product.price_cop))}</p>
+          ${product.concept_summary ? `<p class="product-concept">${escapeHtml(product.concept_summary)}</p>` : ''}
+
+          <div class="variant-selector-island">
+            <div class="selector-group">
+              <div class="group-header">
+                <span class="group-label">Color:</span>
+                <span id="selected-color-name" class="group-value">${escapeHtml(colors.find((c) => c.code === defaultColor)?.name || '')}</span>
+              </div>
+              <div class="color-options" role="radiogroup" aria-label="Selección de color">${colorsHtml}</div>
+            </div>
+
+            <div class="selector-group">
+              <div class="group-header">
+                <span class="group-label">Talla:</span>
+                <span id="selected-size-label" class="group-value">${escapeHtml(defaultSize)}</span>
+              </div>
+              <div class="size-options" role="radiogroup" aria-label="Selección de talla">${sizesHtml}</div>
+            </div>
+
+            <div class="variant-status-bar">
+              <span class="sku-display">SKU: <strong id="active-sku-display">${escapeHtml(product.code)}</strong></span>
+              <span id="stock-status-pill" class="status-pill pill-in-stock">Disponible</span>
+            </div>
+
+            <div class="action-btn-wrapper">
+              <button type="button" id="btn-add-to-cart" class="btn-primary-action">Agregar al carrito</button>
+              <a id="btn-whatsapp-inquiry" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary-whatsapp">Consultar por WhatsApp</a>
+              <div id="add-to-cart-feedback" class="cart-add-feedback is-hidden" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="size-chart-slot">
+            <button type="button" id="pdp-open-size-chart" class="size-chart-trigger">Guía de tallas y medidas (cm)</button>
+          </div>
+
+          <div class="technical-specs-card">
+            <h3 class="specs-title">Anatomía y Especificaciones Técnicas</h3>
+            <dl class="specs-list">
+              ${product.fabric_composition ? `<div class="spec-row"><dt>Composición Textil:</dt><dd>${escapeHtml(product.fabric_composition)}</dd></div>` : ''}
+              ${product.fabric_weight_gsm ? `<div class="spec-row"><dt>Gramaje de Tejido:</dt><dd>${escapeHtml(String(product.fabric_weight_gsm))} g/m²</dd></div>` : ''}
+              ${product.print_technique_name ? `<div class="spec-row"><dt>Técnica de Estampa:</dt><dd>${escapeHtml(product.print_technique_name)}</dd></div>` : ''}
+              ${product.print_placement ? `<div class="spec-row"><dt>Ubicación de Arte:</dt><dd>${escapeHtml(product.print_placement)}</dd></div>` : ''}
+              ${product.fit_type_name ? `<div class="spec-row"><dt>Calce / Corte:</dt><dd>${escapeHtml(product.fit_type_name)}</dd></div>` : ''}
+              ${product.care_instructions ? `<div class="spec-row"><dt>Cuidados de Lavado:</dt><dd>${escapeHtml(product.care_instructions)}</dd></div>` : ''}
+            </dl>
+          </div>
+
+          ${product.description ? `
+            <div class="product-narrative">
+              <h3 class="narrative-title">La Historia de la Pieza</h3>
+              <p class="narrative-text">${escapeHtml(product.description)}</p>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+
+    loadingEl?.classList.add('is-hidden');
+    root.classList.remove('is-hidden');
+
+    // Interactividad de miniaturas
+    const mainImg = document.getElementById('pdp-main-img') as HTMLImageElement | null;
+    const thumbBtns = root.querySelectorAll<HTMLButtonElement>('.gallery-thumb-btn');
+    thumbBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const url = btn.dataset.mediaUrl;
+        if (url && mainImg) {
+          mainImg.src = url;
+          if (btn.dataset.mediaAlt) mainImg.alt = btn.dataset.mediaAlt;
+          thumbBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        }
+      });
+    });
+
+    // Interactividad de variantes y carrito
+    const colorRadios = root.querySelectorAll<HTMLInputElement>('input[name="product-color"]');
+    const sizeRadios = root.querySelectorAll<HTMLInputElement>('input[name="product-size"]');
+    const selectedColorNameEl = document.getElementById('selected-color-name');
+    const selectedSizeLabelEl = document.getElementById('selected-size-label');
+    const activeSkuEl = document.getElementById('active-sku-display');
+    const stockPillEl = document.getElementById('stock-status-pill');
+    const btnAdd = document.getElementById('btn-add-to-cart') as HTMLButtonElement | null;
+    const btnWa = document.getElementById('btn-whatsapp-inquiry') as HTMLAnchorElement | null;
+    const feedbackEl = document.getElementById('add-to-cart-feedback');
+
+    function getActiveColor() {
+      const checked = Array.from(colorRadios).find((r) => r.checked);
+      return checked
+        ? { code: checked.value, name: checked.dataset.name || checked.value }
+        : { code: colors[0]?.code || '', name: colors[0]?.name || '' };
+    }
+
+    function getActiveSize() {
+      const checked = Array.from(sizeRadios).find((r) => r.checked && !r.disabled);
+      return checked ? checked.value : (product.available_sizes?.[0] || 'M');
+    }
+
+    function updateVariantUi() {
+      const activeColor = getActiveColor();
+      let activeSize = getActiveSize();
+      let firstValidSize: string | null = null;
+      let currentValid = false;
+
+      sizeRadios.forEach((radio) => {
+        const exists = variants.some((v) => v.color_code === activeColor.code && v.size_code === radio.value);
+        const label = radio.closest('.size-box-label');
+        if (exists) {
+          radio.disabled = false;
+          radio.removeAttribute('tabindex');
+          label?.classList.remove('disabled');
+          if (!firstValidSize) firstValidSize = radio.value;
+          if (radio.value === activeSize) currentValid = true;
+        } else {
+          radio.disabled = true;
+          radio.setAttribute('tabindex', '-1');
+          label?.classList.add('disabled');
+        }
+      });
+
+      if (!currentValid && firstValidSize) {
+        activeSize = firstValidSize;
+        sizeRadios.forEach((r) => {
+          r.checked = r.value === activeSize;
+        });
+      }
+
+      colorRadios.forEach((r) => r.closest('.color-chip-label')?.classList.toggle('active', r.checked));
+      sizeRadios.forEach((r) => r.closest('.size-box-label')?.classList.toggle('active', r.checked));
+
+      if (selectedColorNameEl) selectedColorNameEl.textContent = activeColor.name;
+      if (selectedSizeLabelEl) selectedSizeLabelEl.textContent = activeSize;
+
+      const activeVariant = variants.find((v) => v.color_code === activeColor.code && v.size_code === activeSize);
+      if (activeSkuEl) activeSkuEl.textContent = activeVariant?.sku || product.code;
+
+      const purchasable = Boolean(activeVariant && isVariantPurchasable(activeVariant.availability_status));
+      if (stockPillEl) {
+        stockPillEl.textContent = activeVariant?.availability_status === 'low_stock'
+          ? 'Últimas unidades'
+          : purchasable ? 'Disponible' : 'Agotado';
+        stockPillEl.className = `status-pill ${purchasable ? 'pill-in-stock' : 'pill-out-of-stock'}`;
+      }
+      if (btnAdd) {
+        btnAdd.disabled = !purchasable;
+        btnAdd.textContent = purchasable ? 'Agregar al carrito' : 'Agotado';
+      }
+      if (btnWa) {
+        btnWa.href = buildProductInquiryWhatsAppLink({
+          productName: product.name,
+          sku: activeVariant?.sku,
+          colorName: activeVariant?.color_name || activeColor.name,
+          sizeLabel: activeVariant?.size_label || activeSize,
+          phone: getOfficialWhatsAppPhone(),
+        });
+      }
+    }
+
+    colorRadios.forEach((r) => r.addEventListener('change', updateVariantUi));
+    sizeRadios.forEach((r) => r.addEventListener('change', updateVariantUi));
+
+    btnAdd?.addEventListener('click', () => {
+      const activeColor = getActiveColor();
+      const activeSize = getActiveSize();
+      const activeVariant = variants.find((v) => v.color_code === activeColor.code && v.size_code === activeSize);
+      if (!activeVariant || !isVariantPurchasable(activeVariant.availability_status)) return;
+
+      const mediaForColor =
+        mediaList.find((m) => m.color_code === activeColor.code && m.role === 'cover') ||
+        coverMedia;
+
+      const res = addItem({
+        sku: activeVariant.sku,
+        product_slug: product.slug,
+        product_name: product.name,
+        color_code: activeVariant.color_code,
+        color_name: activeVariant.color_name || activeColor.name,
+        size_code: activeVariant.size_code,
+        size_label: activeVariant.size_label || activeVariant.size_code,
+        cover_url: resolveSafeMediaUrl(product.cover_public_url || mediaForColor?.public_url || mediaForColor?.storage_key),
+        cover_alt: mediaForColor?.alt_text || product.name,
+        unit_price_cop: product.price_cop,
+        quantity: 1,
+      });
+
+      if (feedbackEl) {
+        if (!res.ok && res.reason === 'MAX_LINES_EXCEEDED') {
+          feedbackEl.textContent = 'Alcanzaste el máximo de 20 prendas distintas por pedido.';
+          feedbackEl.classList.remove('is-hidden');
+          return;
+        }
+        feedbackEl.classList.add('is-hidden');
+      }
+      requestOpenCartDrawer(btnAdd);
+    });
+
+    updateVariantUi();
+    void syncOfficialWhatsAppPhone().then(updateVariantUi);
+
+    // Modal guía de tallas
+    const openChartBtn = document.getElementById('pdp-open-size-chart');
+    const closeChartBtn = document.getElementById('pdp-close-size-chart');
+    const chartDialog = document.getElementById('pdp-size-chart-modal') as HTMLDialogElement | null;
+    const chartTitle = document.getElementById('pdp-size-modal-title');
+    const chartBody = document.getElementById('pdp-size-modal-body');
+
+    if (openChartBtn && chartDialog && chartBody) {
+      const rows = product.size_chart?.rows || [];
+      if (chartTitle) chartTitle.textContent = product.size_chart?.name || 'Guía de Tallas ZAVEN';
+      const tolerance = product.size_chart?.tolerance_cm ?? 1.5;
+      chartBody.innerHTML = rows.length > 0
+        ? `<p class="modal-instructions">Medidas reales en <strong>cm</strong>. Margen de confección: &plusmn;${escapeHtml(String(tolerance))} cm.</p>
+           <table class="size-table">
+             <thead><tr><th>Talla</th><th>Ancho (A)</th><th>Largo (B)</th></tr></thead>
+             <tbody>${rows.map((r) => `<tr><td><strong>${escapeHtml(r.size_code)}</strong></td><td>${escapeHtml(String(r.width_cm))} cm</td><td>${escapeHtml(String(r.length_cm))} cm</td></tr>`).join('')}</tbody>
+           </table>`
+        : '<p class="modal-instructions">Consulta medidas específicas por WhatsApp.</p>';
+
+      openChartBtn.addEventListener('click', () => chartDialog.showModal());
+      closeChartBtn?.addEventListener('click', () => chartDialog.close());
+    }
+  }
+
+  async function initDynamicProductPage() {
+    const params = new URLSearchParams(window.location.search);
+    const slug = (params.get('slug') || '').trim();
+    if (!slug) {
+      showNotFound();
+      return;
+    }
+
+    try {
+      const product = await publicApi.getProductBySlug(slug);
+      renderDynamicProduct(product);
+    } catch {
+      showNotFound();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { void initDynamicProductPage(); });
+  } else {
+    void initDynamicProductPage();
+  }
+</script>
+
+<style is:global>
+  .product-page-container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
+  .is-hidden { display: none !important; }
+  .pdp-state-card { min-height: 50vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1rem; padding: 3rem 1rem; }
+  .pdp-state-text { color: var(--color-text-secondary); font-size: 1rem; }
+  .error-code { display: inline-block; font-family: var(--font-family-headings, 'Montserrat', sans-serif); font-size: 4rem; font-weight: 900; background-color: var(--primitive-graphite); color: var(--color-action); padding: 0.25rem 1.25rem; border-radius: 6px; }
+  .error-title { font-family: var(--font-family-headings, 'Montserrat', sans-serif); font-size: 1.75rem; font-weight: 700; color: var(--color-text-primary); margin: 0; }
+  .error-description { max-width: 500px; color: var(--color-text-secondary); margin: 0 0 1rem; }
+  .error-actions { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+  .btn-primary, .btn-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.75rem 1.5rem; border-radius: 4px; text-decoration: none; font-weight: 700; font-size: 0.875rem; }
+  .btn-primary { background-color: var(--color-action); color: var(--color-on-action, #111111); }
+  .btn-secondary { border: 1px solid var(--color-border-divider); color: var(--color-text-primary); }
+  .breadcrumbs { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; margin-bottom: 2rem; color: var(--color-text-secondary); }
+  .breadcrumb-link { color: var(--color-text-secondary); text-decoration: none; }
+  .breadcrumb-current { color: var(--color-text-primary); font-weight: 600; }
+  .product-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 4rem; align-items: start; }
+  .product-gallery-col { display: flex; flex-direction: column; gap: 1.5rem; }
+  .main-image-container { background-color: var(--color-surface-sunken); border: 1px solid var(--color-border-subtle); border-radius: 8px; overflow: hidden; aspect-ratio: 4 / 5; }
+  .main-product-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gallery-thumbnails-strip { display: flex; gap: 0.75rem; overflow-x: auto; padding-bottom: 0.5rem; }
+  .gallery-thumb-btn { flex: 0 0 72px; width: 72px; aspect-ratio: 4 / 5; border-radius: 4px; border: 2px solid var(--color-border-subtle); background: transparent; padding: 0; cursor: pointer; overflow: hidden; opacity: 0.75; }
+  .gallery-thumb-btn.active { opacity: 1; border-color: var(--color-action); }
+  .thumb-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .product-details-col { display: flex; flex-direction: column; gap: 1rem; }
+  .product-collection-badge { display: inline-block; width: fit-content; background-color: var(--primitive-graphite); padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-action); }
+  .product-title { font-family: var(--font-family-headings, 'Montserrat', sans-serif); font-size: clamp(2rem, 3.5vw, 2.75rem); font-weight: 900; color: var(--color-text-primary); margin: 0; line-height: 1.15; }
+  .product-price { font-family: var(--font-family-headings, 'Montserrat', sans-serif); font-size: 1.5rem; font-weight: 800; color: var(--color-text-primary); margin: 0; }
+  .product-concept { font-size: 1rem; line-height: 1.6; color: var(--color-text-secondary); margin: 0; }
+  .variant-selector-island { display: flex; flex-direction: column; gap: 1.25rem; padding: 1.25rem 0; border-top: 1px solid var(--color-border-subtle); border-bottom: 1px solid var(--color-border-subtle); }
+  .selector-group { display: flex; flex-direction: column; gap: 0.6rem; }
+  .group-header { display: flex; gap: 0.5rem; font-size: 0.875rem; }
+  .group-label { color: var(--color-text-secondary); }
+  .group-value { color: var(--color-text-primary); font-weight: 700; }
+  .color-options, .size-options { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .color-chip-label { display: inline-flex; padding: 3px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .color-chip-label.active { border-color: var(--color-action); }
+  .color-chip-circle { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--color-border-subtle); display: block; }
+  .size-box-label { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 44px; padding: 0 0.75rem; border: 1px solid var(--color-border-subtle); border-radius: 4px; cursor: pointer; font-weight: 700; }
+  .size-box-label.active { border-color: var(--color-action); background-color: var(--primitive-graphite); color: var(--color-action); }
+  .size-box-label.disabled { opacity: 0.35; cursor: not-allowed; }
+  .variant-status-bar { display: flex; align-items: center; justify-content: space-between; font-size: 0.8125rem; }
+  .status-pill { padding: 0.25rem 0.6rem; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+  .pill-in-stock { background: rgba(223, 255, 0, 0.14); color: var(--color-action); }
+  .pill-out-of-stock { background: var(--color-surface-sunken); color: var(--color-text-muted); }
+  .action-btn-wrapper { display: flex; flex-direction: column; gap: 0.75rem; }
+  .btn-primary-action { min-height: 48px; border: none; border-radius: 4px; background-color: var(--color-action); color: var(--color-on-action, #111111); font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; }
+  .btn-primary-action:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary-whatsapp { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--color-border-divider); border-radius: 4px; color: var(--color-text-primary); text-decoration: none; font-weight: 600; font-size: 0.875rem; }
+  .size-chart-trigger { background: transparent; border: none; padding: 0; color: var(--color-action-text, var(--color-action)); font-weight: 600; cursor: pointer; text-decoration: underline; }
+  .technical-specs-card { background-color: var(--color-surface-card); border: 1px solid var(--color-border-subtle); border-radius: 6px; padding: 1.5rem; }
+  .specs-title, .narrative-title { font-family: var(--font-family-headings, 'Montserrat', sans-serif); font-size: 0.9375rem; font-weight: 700; margin: 0 0 1rem; color: var(--color-text-primary); }
+  .specs-list { margin: 0; display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.875rem; }
+  .spec-row { display: grid; grid-template-columns: 140px 1fr; gap: 0.5rem; }
+  .spec-row dt { color: var(--color-text-secondary); }
+  .spec-row dd { margin: 0; color: var(--color-text-primary); font-weight: 600; }
+  .narrative-text { color: var(--color-text-secondary); line-height: 1.7; margin: 0; }
+  .size-modal { border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-surface-card); color: var(--color-text-primary); max-width: 520px; width: 92vw; padding: 1.5rem; }
+  .size-modal::backdrop { background: rgba(0, 0, 0, 0.7); }
+  .modal-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem; }
+  .modal-close-btn { background: transparent; border: none; color: var(--color-text-primary); font-size: 1.75rem; cursor: pointer; line-height: 1; }
+  .size-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+  .size-table th, .size-table td { border-bottom: 1px solid var(--color-border-subtle); padding: 0.6rem; text-align: left; }
+  @media (max-width: 900px) { .product-grid { grid-template-columns: 1fr; gap: 2rem; } }
+</style>

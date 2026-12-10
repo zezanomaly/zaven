@@ -11,7 +11,15 @@ const { product } = Astro.props;
 
 const isSoldOut = product.availability_status === 'sold_out';
 const isLowStock = product.availability_status === 'low_stock';
-const coverSource = product.cover_public_url || product.cover_storage_key;
+const rawStorageKey = (product.cover_storage_key || '').trim();
+const safeStorageKey =
+  rawStorageKey.startsWith('/') || rawStorageKey.startsWith('http://') || rawStorageKey.startsWith('https://') || rawStorageKey.startsWith('data:')
+    ? rawStorageKey
+    : null;
+const coverSource =
+  product.cover_public_url && !product.cover_public_url.includes('res.cloudinary.com/zaven_cloudinary/')
+    ? product.cover_public_url
+    : safeStorageKey;
 
 // Normalización y validación segura de código HEX (hex_code o hex)
 function getValidHex(color: { hex_code?: string; hex?: string }): string | undefined {

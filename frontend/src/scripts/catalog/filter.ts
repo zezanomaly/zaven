@@ -189,16 +189,34 @@ export function resolveColorHex(color: { hex_code?: string; hex?: string }): str
   return undefined;
 }
 
+export const PRODUCT_FALLBACK_IMAGE = '/assets/prototipo_zaven.jpeg';
+
+/**
+ * Resuelve de manera segura la URL de portada de una prenda para renderizado en cliente.
+ * Descarta claves crudas sin prefijo ('zaven/...') y URLs ficticias de zaven_cloudinary.
+ */
+export function resolveProductCoverUrl(
+  product: Pick<ProductCardOut, 'cover_public_url' | 'cover_storage_key'>
+): string {
+  const candidates = [product.cover_public_url, product.cover_storage_key];
+  for (const candidate of candidates) {
+    const clean = (candidate || '').trim();
+    if (!clean) continue;
+    if (clean.includes('res.cloudinary.com/zaven_cloudinary/')) continue;
+    if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('/') || clean.startsWith('data:')) {
+      return clean;
+    }
+  }
+  return PRODUCT_FALLBACK_IMAGE;
+}
+
 /**
  * Renderiza el marcado HTML de una tarjeta de producto para hidratación dinámica desde la API.
  */
 export function renderProductCardHtml(product: ProductCardOut): string {
   const isSoldOut = product.availability_status === 'sold_out';
   const isLowStock = product.availability_status === 'low_stock';
-  const rawCover = product.cover_public_url || product.cover_storage_key || '/assets/prototipo_zaven.jpeg';
-  const coverUrl = rawCover.includes('res.cloudinary.com/zaven_cloudinary/')
-    ? '/assets/prototipo_zaven.jpeg'
-    : rawCover;
+  const coverUrl = resolveProductCoverUrl(product);
   const altText = product.cover_alt_text || `Camiseta de autor ${product.name}`;
   const sizesCsv = (product.available_sizes || []).join(',');
 

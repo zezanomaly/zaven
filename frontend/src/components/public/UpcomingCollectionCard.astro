@@ -9,7 +9,18 @@ interface Props {
 
 const { collection } = Astro.props;
 
-const coverSrc = collection.cover_public_url || collection.cover_storage_key || '/assets/prototipo_zaven.jpeg';
+const rawUpcomingStorage = (collection.cover_storage_key || '').trim();
+const safeUpcomingStorage =
+  rawUpcomingStorage.startsWith('/') ||
+  rawUpcomingStorage.startsWith('http://') ||
+  rawUpcomingStorage.startsWith('https://') ||
+  rawUpcomingStorage.startsWith('data:')
+    ? rawUpcomingStorage
+    : null;
+const coverSrc =
+  (collection.cover_public_url && !collection.cover_public_url.includes('res.cloudinary.com/zaven_cloudinary/')
+    ? collection.cover_public_url
+    : safeUpcomingStorage) || '/assets/prototipo_zaven.jpeg';
 const formattedDate = collection.launch_at ? formatDate(collection.launch_at) : '';
 const dateLabel = formattedDate && formattedDate !== '—'
   ? `Lanzamiento estimado: ${formattedDate}`

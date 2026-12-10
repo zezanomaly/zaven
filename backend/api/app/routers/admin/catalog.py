@@ -212,30 +212,31 @@ async def upload_media(
     except Exception:
         pass
 
-    # 5. Deduplicación transparente
+    # 5. Deduplicación transparente (y restauración del binario si faltara en volumen/disco local)
     async with db.admin(actor.audit_name) as conn:
         existing = await catalog_service.find_media_by_checksum(conn, checksum)
         if existing:
-            local_target = settings.uploads_dir / existing["storage_key"]
-            if not local_target.exists():
-                local_target.parent.mkdir(parents=True, exist_ok=True)
-                local_target.write_bytes(content)
+            clean_existing_key = existing["storage_key"].lstrip("/")
+            if not clean_existing_key.startswith(("http://", "https://")):
+                local_target = settings.uploads_dir / clean_existing_key
+                if not local_target.is_file():
+                    local_target.parent.mkdir(parents=True, exist_ok=True)
+                    local_target.write_bytes(content)
 
             if existing["storage_key"].startswith("http"):
                 public_url = existing["storage_key"]
             elif settings.is_cloudinary_configured:
                 cloud_name = settings.cloudinary_cloud_name
-                public_url = f"https://res.cloudinary.com/{cloud_name}/image/upload/f_auto,q_auto/{existing['storage_key'].lstrip('/')}"
+                public_url = f"https://res.cloudinary.com/{cloud_name}/image/upload/f_auto,q_auto/{clean_existing_key}"
             else:
                 base = settings.api_media_base_url.rstrip("/")
-                public_url = f"{base}/media/{existing['storage_key'].lstrip('/')}"
+                public_url = f"{base}/media/{clean_existing_key}"
             return {**existing, "public_url": public_url}
 
-        # 6. Carga en Cloudinary (con fallback transparente en entorno dev si las credenciales son de prueba)
-        has_credentials = bool(settings.cloudinary_cloud_name and settings.cloudinary_api_key and settings.cloudinary_api_secret)
+        # 6. Carga en Cloudinary (solo si existen credenciales reales; sin credenciales reales usa almacenamiento local en dev)
         upload_res: MediaAssetRead | None = None
 
-        if has_credentials:
+        if settings.is_cloudinary_configured:
             cloud_svc = CloudinaryService(
                 cloud_name=settings.cloudinary_cloud_name,
                 api_key=settings.cloudinary_api_key,
@@ -247,14 +248,14 @@ async def upload_media(
                 if settings.env in ("prod", "production"):
                     raise ApiError(502, "cloud_provider_error", f"Fallo en el servicio de almacenamiento en la nube: {exc}") from exc
                 logging.getLogger("zaven.api.catalog").warning(
-                    "Cloudinary no respondió en entorno %s (%s); utilizando almacenamiento simulado de desarrollo.",
+                    "Cloudinary no respondió en entorno %s (%s); utilizando almacenamiento local.",
                     settings.env,
                     exc,
                 )
 
         if upload_res is None:
-            if settings.env in ("prod", "production") or (not has_credentials and settings.env != "dev"):
-                if not has_credentials:
+            if settings.env in ("prod", "production"):
+                if not settings.is_cloudinary_configured:
                     raise ApiError(503, "cloudinary_not_configured", "Las credenciales de Cloudinary no están configuradas en el servidor.")
                 raise ApiError(502, "cloud_provider_error", "Fallo en el servicio de almacenamiento en la nube.")
 

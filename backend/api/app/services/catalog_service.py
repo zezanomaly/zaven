@@ -694,6 +694,27 @@ async def attach_product_media(
 ) -> dict[str, Any]:
     product_id = await lookup_id(conn, "products", "code", product_code, "la pieza")
     color_id = None if color_code is None else await lookup_id(conn, "colors", "code", color_code, "el color")
+
+    # Idempotencia: si la asociación ya existe en zaven.product_media, retornarla sin error 23505
+    if role:
+        existing = await fetch_one(
+            conn,
+            "SELECT * FROM zaven.product_media "
+            "WHERE product_id = %s AND media_asset_id = %s AND role = %s AND (color_id IS NOT DISTINCT FROM %s) "
+            "LIMIT 1",
+            [product_id, media_asset_id, role, color_id],
+        )
+    else:
+        existing = await fetch_one(
+            conn,
+            "SELECT * FROM zaven.product_media "
+            "WHERE product_id = %s AND media_asset_id = %s AND (color_id IS NOT DISTINCT FROM %s) "
+            "ORDER BY CASE role WHEN 'cover' THEN 0 ELSE 1 END, id LIMIT 1",
+            [product_id, media_asset_id, color_id],
+        )
+    if existing:
+        return existing
+
     if not role:
         # Regla de portada automática: si el color no tiene portada aún, asignar 'cover'; de lo contrario, 'gallery'
         has_cover = await fetch_one(

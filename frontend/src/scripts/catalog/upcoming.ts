@@ -18,11 +18,16 @@ export const UPCOMING_FALLBACK_IMAGE = '/assets/prototipo_zaven.jpeg';
 export function resolveCollectionCoverUrl(
   collection: Pick<CollectionOut, 'cover_public_url' | 'cover_storage_key'>,
 ): string {
-  const rawCover = (collection.cover_public_url || collection.cover_storage_key || '').trim();
-  if (!rawCover || rawCover.includes('res.cloudinary.com/zaven_cloudinary/')) {
-    return UPCOMING_FALLBACK_IMAGE;
+  const candidates = [collection.cover_public_url, collection.cover_storage_key];
+  for (const candidate of candidates) {
+    const clean = (candidate || '').trim();
+    if (!clean) continue;
+    if (clean.includes('res.cloudinary.com/zaven_cloudinary/')) continue;
+    if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('/') || clean.startsWith('data:')) {
+      return clean;
+    }
   }
-  return rawCover;
+  return UPCOMING_FALLBACK_IMAGE;
 }
 
 /**

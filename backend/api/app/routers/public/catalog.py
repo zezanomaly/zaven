@@ -60,7 +60,11 @@ def build_cloudinary_url(
         transforms = f"f_auto,q_auto,w_{width},c_limit" if width else "f_auto,q_auto"
         return f"https://res.cloudinary.com/{resolved_cloud}/image/upload/{transforms}/{clean_key}"
 
-    # 3. Fallback canónico (Cloudinary con cloud_name resuelto o tests sin archivos en disco)
+    # 3. En ejecución real sin archivo en disco ni Cloudinary configurado, no fabricar URLs rotas de mock
+    if settings is not None and settings.env != "test":
+        return None
+
+    # 4. Fallback canónico para pruebas unitarias sin archivos en disco
     resolved_cloud = (cloud_name or (settings.cloudinary_cloud_name if settings else "")).strip() or "zaven_cloudinary"
     if width:
         transforms = f"f_auto,q_auto,w_{width},c_limit"
