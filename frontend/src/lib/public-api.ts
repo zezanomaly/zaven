@@ -183,14 +183,16 @@ class PublicApiClient {
     if (filters.only_available) params.set('only_available', 'true');
 
     const qs = params.toString();
-    return this.request<ProductCardOut[]>(`/products${qs ? `?${qs}` : ''}`);
+    const requestInit: RequestInit = typeof window !== 'undefined' ? { cache: 'no-store' } : {};
+    return this.request<ProductCardOut[]>(`/products${qs ? `?${qs}` : ''}`, requestInit);
   }
 
   /**
    * Obtiene la ficha técnica completa de una prenda.
    */
   public async getProductBySlug(slug: string): Promise<ProductDetailOut> {
-    return this.request<ProductDetailOut>(`/products/${encodeURIComponent(slug)}`);
+    const requestInit: RequestInit = typeof window !== 'undefined' ? { cache: 'no-store' } : {};
+    return this.request<ProductDetailOut>(`/products/${encodeURIComponent(slug)}`, requestInit);
   }
 
   /**

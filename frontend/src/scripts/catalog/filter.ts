@@ -211,6 +211,86 @@ export function resolveProductCoverUrl(
 }
 
 /**
+ * Construye una firma determinista para detectar cambios de portada, metadatos, precio o variantes.
+ */
+function buildProductHydrationSignature(prod: ProductCardOut): string {
+  const cover = resolveProductCoverUrl(prod);
+  const sizes = (prod.available_sizes || []).join(',');
+  const colors = (prod.colors || [])
+    .map((c) => `${c.code}:${c.hex_code || c.hex || ''}`)
+    .join(',');
+  return [
+    cover,
+    prod.cover_alt_text || '',
+    prod.name,
+    prod.concept_summary || '',
+    String(prod.price_cop),
+    prod.collection_slug,
+    prod.collection_name,
+    prod.fit_type_code || '',
+    prod.availability_status,
+    sizes,
+    colors,
+  ].join('|');
+}
+
+/**
+ * Sincroniza el grid del catálogo con los datos frescos de la API,
+ * actualizando tarjetas SSG obsoletas cuando cambia su firma e insertando piezas nuevas.
+ */
+export function syncCatalogGridFromApi(gridEl: HTMLElement, apiProducts: ProductCardOut[]): number {
+  const list = apiProducts || [];
+  const matchedSlugs = new Set<string>(list.map((p) => p.slug));
+
+  const existingBySlug = new Map<string, HTMLElement>();
+  gridEl.querySelectorAll<HTMLElement>('.catalog-product-item').forEach((el) => {
+    const s = el.dataset.productSlug;
+    if (s) existingBySlug.set(s, el);
+  });
+
+  list.forEach((prod) => {
+    const hydratedSig = buildProductHydrationSignature(prod);
+    const existingEl = existingBySlug.get(prod.slug);
+
+    if (!existingEl) {
+      const tempContainer = document.createElement('div');
+      tempContainer.innerHTML = renderProductCardHtml(prod);
+      const newCard = tempContainer.firstElementChild as HTMLElement | null;
+      if (newCard) {
+        newCard.dataset.hydratedSig = hydratedSig;
+        gridEl.appendChild(newCard);
+        existingBySlug.set(prod.slug, newCard);
+      }
+      return;
+    }
+
+    if (existingEl.dataset.hydratedSig !== hydratedSig) {
+      const tempContainer = document.createElement('div');
+      tempContainer.innerHTML = renderProductCardHtml(prod);
+      const updatedCard = tempContainer.firstElementChild as HTMLElement | null;
+      if (updatedCard) {
+        updatedCard.dataset.hydratedSig = hydratedSig;
+        existingEl.replaceWith(updatedCard);
+        existingBySlug.set(prod.slug, updatedCard);
+      }
+    }
+  });
+
+  let visibleCount = 0;
+  gridEl.querySelectorAll<HTMLElement>('.catalog-product-item').forEach((card) => {
+    const slug = card.dataset.productSlug || '';
+    if (matchedSlugs.has(slug)) {
+      card.style.display = '';
+      visibleCount++;
+    } else {
+      card.style.display = 'none';
+    }
+  });
+
+  return visibleCount;
+}
+
+/**
  * Renderiza el marcado HTML de una tarjeta de producto para hidratación dinámica desde la API.
  */
 export function renderProductCardHtml(product: ProductCardOut): string {
@@ -433,38 +513,7 @@ export async function initCatalogFilters(): Promise<void> {
         size: state.size || undefined,
       });
 
-      const matchedSlugs = new Set<string>((apiProducts || []).map((p) => p.slug));
-
-      // Asegurar que cualquier pieza devuelta por PostgreSQL exista en el DOM
-      const existingBySlug = new Map<string, HTMLElement>();
-      gridEl.querySelectorAll<HTMLElement>('.catalog-product-item').forEach((el) => {
-        const s = el.dataset.productSlug;
-        if (s) existingBySlug.set(s, el);
-      });
-
-      (apiProducts || []).forEach((prod) => {
-        if (!existingBySlug.has(prod.slug)) {
-          const tempContainer = document.createElement('div');
-          tempContainer.innerHTML = renderProductCardHtml(prod);
-          const newCard = tempContainer.firstElementChild as HTMLElement | null;
-          if (newCard) {
-            gridEl.appendChild(newCard);
-            existingBySlug.set(prod.slug, newCard);
-          }
-        }
-      });
-
-      let visibleCount = 0;
-      gridEl.querySelectorAll<HTMLElement>('.catalog-product-item').forEach((card) => {
-        const slug = card.dataset.productSlug || '';
-        if (matchedSlugs.has(slug)) {
-          card.style.display = '';
-          visibleCount++;
-        } else {
-          card.style.display = 'none';
-        }
-      });
-
+      const visibleCount = syncCatalogGridFromApi(gridEl, apiProducts || []);
       updateVisibilityAndCounter(visibleCount);
     } catch {
       // Si la API no está disponible (modo estático offline), mantener el resultado del filtrado DOM

@@ -159,11 +159,25 @@ try {
   // Respaldo institucional DEFAULT_ZAVEN_PHONE
 }
 
+const FALLBACK_PRODUCT_IMG = '/assets/prototipo_zaven.jpeg';
+
+function safePublicMediaUrl(primary?: string | null, fallbackKey?: string | null): string {
+  for (const candidate of [primary, fallbackKey]) {
+    const clean = (candidate || '').trim();
+    if (!clean) continue;
+    if (clean.includes('res.cloudinary.com/zaven_cloudinary/')) continue;
+    if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('/') || clean.startsWith('data:')) {
+      return clean;
+    }
+  }
+  return FALLBACK_PRODUCT_IMG;
+}
+
 // Buscar activo print_detail para zoom
 const printDetailMedia = product.media?.find((m) => m.role === 'print_detail') || product.media?.[0];
 const coverMedia = product.media?.find((m) => m.role === 'cover' || m.role === 'cover_desktop' || m.role === 'cover_mobile') || product.media?.[0];
-const coverImageUrl = product.cover_public_url || coverMedia?.public_url || coverMedia?.storage_key || '/assets/prototipo_zaven.jpeg';
-const printDetailUrl = (printDetailMedia && printDetailMedia.public_url) ? printDetailMedia.public_url : (printDetailMedia?.storage_key || coverImageUrl);
+const coverImageUrl = safePublicMediaUrl(product.cover_public_url || coverMedia?.public_url, coverMedia?.storage_key);
+const printDetailUrl = safePublicMediaUrl(printDetailMedia ? printDetailMedia.public_url : null, printDetailMedia?.storage_key || coverImageUrl);
 ---
 
 <PublicLayout
@@ -173,7 +187,7 @@ const printDetailUrl = (printDetailMedia && printDetailMedia.public_url) ? print
   ogType="product"
   schemaData={schemaData}
 >
-  <div class="product-page-container">
+  <div class="product-page-container" data-product-slug={product.slug}>
     <!-- Migas de Pan (Breadcrumbs) -->
     <nav class="breadcrumbs" aria-label="Ruta de navegación">
       <a href="/" class="breadcrumb-link">Inicio</a>
@@ -202,7 +216,7 @@ const printDetailUrl = (printDetailMedia && printDetailMedia.public_url) ? print
         {product.media && product.media.length > 1 && (
           <div class="gallery-thumbnails-strip" role="region" aria-label="Galería de imágenes de la prenda">
             {product.media.map((item, idx) => {
-              const itemUrl = item.public_url || item.storage_key;
+              const itemUrl = safePublicMediaUrl(item.public_url, item.storage_key);
               const isFirst = idx === 0;
               return (
                 <button
@@ -564,14 +578,31 @@ const printDetailUrl = (printDetailMedia && printDetailMedia.public_url) ? print
 </style>
 
 <script>
+  import { publicApi } from '../../lib/public-api';
+
+  const FALLBACK_GALLERY_IMG = '/assets/prototipo_zaven.jpeg';
+
+  function resolveSafeGalleryUrl(primary?: string | null, fallbackKey?: string | null): string {
+    for (const candidate of [primary, fallbackKey]) {
+      const clean = (candidate || '').trim();
+      if (!clean) continue;
+      if (clean.includes('res.cloudinary.com/zaven_cloudinary/')) continue;
+      if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('/') || clean.startsWith('data:')) {
+        return clean;
+      }
+    }
+    return FALLBACK_GALLERY_IMG;
+  }
+
   function setupProductGallery() {
+    const pageRoot = document.querySelector('.product-page-container') as HTMLElement | null;
     const mainImgWrapper = document.getElementById('main-image-wrapper');
     const mainImg = mainImgWrapper?.querySelector('img') as HTMLImageElement | null;
     const thumbButtons = document.querySelectorAll<HTMLButtonElement>('.gallery-thumb-btn');
 
     if (!mainImg) return;
 
-    function selectMedia(url: string, altText?: string, colorCode?: string) {
+    function selectMedia(url: string, altText?: string, _colorCode?: string) {
       if (!mainImg) return;
       mainImg.style.opacity = '0.5';
       const tempImg = new Image();
@@ -581,7 +612,7 @@ const printDetailUrl = (printDetailMedia && printDetailMedia.public_url) ? print
         mainImg.style.opacity = '1';
       };
       tempImg.onerror = () => {
-        mainImg.src = '/assets/prototipo_zaven.jpeg';
+        mainImg.src = FALLBACK_GALLERY_IMG;
         mainImg.style.opacity = '1';
       };
       tempImg.src = url;
@@ -627,6 +658,57 @@ const printDetailUrl = (printDetailMedia && printDetailMedia.public_url) ? print
         handleColorChange(customEvent.detail.color);
       }
     });
+
+    // Hidratación en vivo desde la API para reflejar nuevas imágenes subidas sin esperar rebuild SSG
+    const productSlug = pageRoot?.dataset.productSlug?.trim();
+    if (productSlug) {
+      void publicApi.getProductBySlug(productSlug).then((liveProduct) => {
+        const mediaList = liveProduct.media || [];
+        const liveCoverMedia =
+          mediaList.find((m) => m.role === 'cover' || m.role === 'cover_desktop' || m.role === 'cover_mobile') ||
+          mediaList[0];
+        const liveCoverUrl = resolveSafeGalleryUrl(
+          liveProduct.cover_public_url || liveCoverMedia?.public_url,
+          liveCoverMedia?.storage_key
+        );
+
+        if (liveCoverUrl !== FALLBACK_GALLERY_IMG && mainImg.getAttribute('src') !== liveCoverUrl) {
+          mainImg.src = liveCoverUrl;
+          mainImg.alt = liveCoverMedia?.alt_text || liveProduct.cover_alt_text || liveProduct.name;
+        }
+
+        thumbButtons.forEach((btn, idx) => {
+          const liveItem = mediaList[idx];
+          if (!liveItem) return;
+          const liveUrl = resolveSafeGalleryUrl(liveItem.public_url, liveItem.storage_key);
+          if (liveUrl !== FALLBACK_GALLERY_IMG) {
+            btn.dataset.mediaUrl = liveUrl;
+            const thumbImg = btn.querySelector('img');
+            if (thumbImg && thumbImg.getAttribute('src') !== liveUrl) {
+              thumbImg.src = liveUrl;
+            }
+          }
+        });
+
+        const liveDetailMedia = mediaList.find((m) => m.role === 'print_detail') || mediaList[0];
+        const liveDetailUrl = resolveSafeGalleryUrl(
+          liveDetailMedia?.public_url,
+          liveDetailMedia?.storage_key || liveCoverUrl
+        );
+        if (liveDetailUrl !== FALLBACK_GALLERY_IMG) {
+          const zoomThumb = document.querySelector('#open-art-zoom-btn img') as HTMLImageElement | null;
+          const zoomHighRes = document.getElementById('zoom-high-res-img') as HTMLImageElement | null;
+          if (zoomThumb && zoomThumb.getAttribute('src') !== liveDetailUrl) {
+            zoomThumb.src = liveDetailUrl;
+          }
+          if (zoomHighRes && zoomHighRes.getAttribute('src') !== liveDetailUrl) {
+            zoomHighRes.src = liveDetailUrl;
+          }
+        }
+      }).catch(() => {
+        // Conservar imágenes pre-renderizadas en SSG si la API no responde
+      });
+    }
   }
 
   if (document.readyState === 'loading') {
