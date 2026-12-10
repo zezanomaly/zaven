@@ -331,11 +331,25 @@ const totalCountFormatted = String(totalCollections).padStart(2, '0');
           </div>
           <div class="fallback-grid">
             {collectionsWithProducts.map((col) => {
+              const isUsableUrl = (url?: string | null): url is string => {
+                if (!url || typeof url !== 'string') return false;
+                const clean = url.trim();
+                if (!clean || clean.includes('res.cloudinary.com/zaven_cloudinary/')) return false;
+                return (
+                  clean.startsWith('http://') ||
+                  clean.startsWith('https://') ||
+                  clean.startsWith('/') ||
+                  clean.startsWith('data:')
+                );
+              };
               const preferredProduct =
-                (col.products || []).find(
-                  (p) => p.cover_public_url && !p.cover_public_url.includes('res.cloudinary.com/zaven_cloudinary/')
-                ) || (col.products && col.products[0]);
-              const fallbackImageUrl = preferredProduct?.cover_public_url || col.cover_public_url;
+                (col.products || []).find((p) => isUsableUrl(p.cover_public_url)) ||
+                (col.products && col.products[0]);
+              const fallbackImageUrl =
+                (preferredProduct && isUsableUrl(preferredProduct.cover_public_url)
+                  ? preferredProduct.cover_public_url.trim()
+                  : null) ||
+                (isUsableUrl(col.cover_public_url) ? col.cover_public_url.trim() : null);
               return (
                 <article class="fallback-card">
                   <div class="fallback-card-media">
@@ -398,7 +412,7 @@ const totalCountFormatted = String(totalCollections).padStart(2, '0');
     try {
       const { initDropGallery } = await import('../../scripts/drop-gallery');
       if (galleryLoadTimeout) clearTimeout(galleryLoadTimeout);
-      initDropGallery();
+      void initDropGallery();
     } catch (err) {
       console.error('[DropGallery] Error importando módulo Drop Gallery:', err);
       if (galleryLoadTimeout) clearTimeout(galleryLoadTimeout);

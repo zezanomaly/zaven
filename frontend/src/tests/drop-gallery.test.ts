@@ -8,8 +8,16 @@ import {
   selectRepresentativeItem,
   getGallerySessionState,
   saveGallerySessionState,
+  hasValidImage,
+  isRealMediaUrl,
+  resolveProductImageUrl,
   STORAGE_KEY_GALLERY_SELECTION,
 } from '../scripts/drop-gallery/state';
+import {
+  hydrateDropGalleryCollections,
+  syncDropGalleryMarkersDom,
+} from '../scripts/drop-gallery';
+import { publicApi } from '../lib/public-api';
 import {
   isWebGLSupported,
   WebGLRendererSingleton,
@@ -49,6 +57,7 @@ import {
   extractVisibleBoundingBox,
   buildAlphaMaskFromRgba,
   createNeutralSilhouetteDataUri,
+  processCollectionGarment,
 } from '../scripts/drop-gallery/textures';
 import { DropGalleryDrawer, buildCollectionFilterUrl } from '../scripts/drop-gallery/drawer';
 import fs from 'node:fs';
@@ -1086,6 +1095,314 @@ describe('Drop Gallery - Foundational Tests (T004 - T006)', () => {
       expect(content).toContain('object-fit: contain;');
       expect(content).toContain('padding-top: 28px;');
       expect(content).not.toMatch(/\.drawer-cover-img\s*\{[^}]*object-fit:\s*cover/s);
+    });
+  });
+
+  describe('Resiliencia de Portadas Reales e Hidratación en Vivo de Drop Gallery 3D', () => {
+    it('rechaza claves crudas zaven/... en hasValidImage, isRealMediaUrl, resolveProductImageUrl y selectRepresentativeItem', () => {
+      const rawKeyProduct = {
+        slug: 'built-by-resistance',
+        name: 'BUILT BY RESISTANCE',
+        cover_public_url: null,
+        cover_storage_key: 'zaven/4266a73acde04dd69fe0fb3cd7e5353e',
+      };
+      const realUrlProduct = {
+        slug: 'anubis-guardian',
+        name: 'ANUBIS GUARDIAN',
+        cover_public_url: 'https://api.zez-anomaly.com/media/zaven/a6d6a18652fd41589087feb2f28fd32b',
+        cover_storage_key: 'zaven/a6d6a18652fd41589087feb2f28fd32b',
+      };
+      const secondRealProduct = {
+        slug: 'zen-warrior',
+        name: 'ZEN WARRIOR',
+        cover_public_url: 'https://api.zez-anomaly.com/media/zaven/27bde6a6a3c9439dae9a86c96fa869d2',
+        cover_storage_key: 'zaven/27bde6a6a3c9439dae9a86c96fa869d2',
+      };
+
+      expect(hasValidImage(rawKeyProduct)).toBe(false);
+      expect(isRealMediaUrl(rawKeyProduct)).toBe(false);
+      expect(resolveProductImageUrl(rawKeyProduct)).toBe('');
+
+      expect(hasValidImage(realUrlProduct)).toBe(true);
+      expect(isRealMediaUrl(realUrlProduct)).toBe(true);
+      expect(resolveProductImageUrl(realUrlProduct)).toBe(realUrlProduct.cover_public_url);
+
+      // Si sessionStorage guardó previamente una pieza cuya cover_public_url ahora es null, debe descartarse
+      saveGallerySessionState({
+        version: 1,
+        timestamp: Date.now(),
+        selections: { 'ilustracion-ornamental': 'built-by-resistance' },
+      });
+
+      const selected = selectRepresentativeItem('ilustracion-ornamental', [
+        rawKeyProduct,
+        realUrlProduct,
+        secondRealProduct,
+      ]);
+      expect(selected).not.toBeNull();
+      expect(['anubis-guardian', 'zen-warrior']).toContain(selected?.slug);
+
+      // Selección aleatoria exclusivamente dentro del pool con URL válida real
+      const randomSpy = vi.spyOn(Math, 'random').mockReturnValueOnce(0.0).mockReturnValueOnce(0.99);
+      sessionStorage.clear();
+      const firstPick = selectRepresentativeItem('ilustracion-ornamental', [
+        rawKeyProduct,
+        realUrlProduct,
+        secondRealProduct,
+      ]);
+      sessionStorage.clear();
+      const secondPick = selectRepresentativeItem('ilustracion-ornamental', [
+        rawKeyProduct,
+        realUrlProduct,
+        secondRealProduct,
+      ]);
+      randomSpy.mockRestore();
+
+      expect(firstPick?.slug).toBe('anubis-guardian');
+      expect(secondPick?.slug).toBe('zen-warrior');
+    });
+
+    it('hydrateDropGalleryCollections reemplaza productos SSG obsoletos con la API viva y mantiene fallback ante fallo', async () => {
+      const ssgCollections: any[] = [
+        {
+          slug: 'ilustracion-ornamental',
+          name: 'ANOMALY GRAPHICS',
+          description: 'Desc',
+          launch_at: '2026-12-10T01:20:00Z',
+          launch_phase: 'live',
+          products: [
+            {
+              slug: 'built-by-resistance',
+              name: 'BUILT BY RESISTANCE',
+              cover_public_url: null,
+              cover_storage_key: 'zaven/4266a73acde04dd69fe0fb3cd7e5353e',
+            },
+          ],
+        },
+      ];
+
+      const liveCol = {
+        slug: 'ilustracion-ornamental',
+        name: 'ANOMALY GRAPHICS',
+        description: 'Desc viva',
+        launch_at: '2026-12-10T01:20:00Z',
+        launch_phase: 'live',
+      };
+      const liveProds = [
+        {
+          slug: 'built-by-resistance',
+          name: 'BUILT BY RESISTANCE',
+          cover_public_url: 'https://api.zez-anomaly.com/media/zaven/4266a73acde04dd69fe0fb3cd7e5353e',
+          cover_storage_key: 'zaven/4266a73acde04dd69fe0fb3cd7e5353e',
+        },
+        {
+          slug: 'anubis-guardian',
+          name: 'ANUBIS GUARDIAN',
+          cover_public_url: 'https://api.zez-anomaly.com/media/zaven/a6d6a18652fd41589087feb2f28fd32b',
+          cover_storage_key: 'zaven/a6d6a18652fd41589087feb2f28fd32b',
+        },
+      ];
+
+      const getColsSpy = vi.spyOn(publicApi, 'getCollections').mockResolvedValueOnce([liveCol as any]);
+      const getProdsSpy = vi.spyOn(publicApi, 'getCollectionProducts').mockResolvedValueOnce(liveProds as any);
+
+      const hydrated = await hydrateDropGalleryCollections(ssgCollections);
+      expect(hydrated).toHaveLength(1);
+      expect(hydrated[0].description).toBe('Desc viva');
+      expect(hydrated[0].products[0].cover_public_url).toBe(
+        'https://api.zez-anomaly.com/media/zaven/4266a73acde04dd69fe0fb3cd7e5353e'
+      );
+
+      // Fallback seguro si la API falla
+      getColsSpy.mockRejectedValueOnce(new Error('Network error'));
+      const fallbackResult = await hydrateDropGalleryCollections(ssgCollections);
+      expect(fallbackResult).toEqual(ssgCollections);
+
+      getColsSpy.mockRestore();
+      getProdsSpy.mockRestore();
+    });
+
+    it('syncDropGalleryMarkersDom actualiza #ticks .markers-tablist y #counterTotal preservando data-astro-cid-*', () => {
+      const makeDomNode = (tag: string, attrs: Record<string, string> = {}) => {
+        const attrMap = new Map<string, string>(Object.entries(attrs));
+        const children: any[] = [];
+        const node: any = {
+          tagName: tag.toUpperCase(),
+          className: '',
+          textContent: '',
+          children,
+          get attributes() {
+            return Array.from(attrMap.entries()).map(([name, value]) => ({ name, value }));
+          },
+          setAttribute: vi.fn((k: string, v: string) => attrMap.set(k, String(v))),
+          getAttribute: vi.fn((k: string) => attrMap.get(k) ?? null),
+          append: vi.fn((...els: any[]) => children.push(...els)),
+          appendChild: vi.fn((el: any) => {
+            children.push(el);
+            return el;
+          }),
+          replaceChildren: vi.fn((...els: any[]) => {
+            children.length = 0;
+            children.push(...els);
+          }),
+          querySelector: vi.fn((selector: string): any => {
+            if (selector === '.markers-tablist') {
+              return children.find((c) => c.className?.includes('markers-tablist')) || null;
+            }
+            if (selector === '.tick__name') {
+              return children.find((c) => c.className?.includes('tick__name')) || null;
+            }
+            return null;
+          }),
+          querySelectorAll: vi.fn((selector: string): any[] => {
+            if (selector.includes('.tick')) {
+              return children.filter((c) => c.className?.includes('tick'));
+            }
+            return [];
+          }),
+        };
+        return node;
+      };
+
+      const root = makeDomNode('section', { id: 'drop-activo', 'data-astro-cid-xyz123': '' });
+      const tablist = makeDomNode('div', { role: 'tablist' });
+      tablist.className = 'markers-tablist';
+      const oldTab = makeDomNode('button', { 'data-collection-slug': 'antigua' });
+      oldTab.className = 'tick marker-dot-btn is-active active';
+      const oldLabel = makeDomNode('span');
+      oldLabel.className = 'tick__name marker-label';
+      oldLabel.textContent = 'Antigua';
+      oldTab.appendChild(oldLabel);
+      tablist.appendChild(oldTab);
+
+      const ticks = makeDomNode('nav', { id: 'ticks' });
+      ticks.appendChild(tablist);
+      const counterTotal = makeDomNode('span', { id: 'counterTotal' });
+      counterTotal.textContent = '01';
+
+      const originalGetById = globalThis.document.getElementById;
+      const originalCreateEl = globalThis.document.createElement;
+      (globalThis.document.getElementById as any) = vi.fn((id: string) => {
+        if (id === 'ticks') return ticks;
+        if (id === 'counterTotal') return counterTotal;
+        return null;
+      });
+      (globalThis.document.createElement as any) = vi.fn((tag: string) => makeDomNode(tag));
+
+      try {
+        syncDropGalleryMarkersDom(root, [
+          { slug: 'drop-uno', name: 'DROP UNO', description: '', launch_at: '', launch_phase: 'live', products: [] },
+          { slug: 'drop-dos', name: 'DROP DOS', description: '', launch_at: '', launch_phase: 'live', products: [] },
+        ]);
+
+        expect(counterTotal.textContent).toBe('02');
+        expect(tablist.children).toHaveLength(2);
+        expect(tablist.children[0].getAttribute('data-collection-slug')).toBe('drop-uno');
+        expect(tablist.children[0].getAttribute('data-astro-cid-xyz123')).toBe('');
+        expect(tablist.children[1].getAttribute('data-collection-slug')).toBe('drop-dos');
+        expect(tablist.children[1].getAttribute('data-astro-cid-xyz123')).toBe('');
+      } finally {
+        (globalThis.document.getElementById as any) = originalGetById;
+        (globalThis.document.createElement as any) = originalCreateEl;
+      }
+    });
+
+    it('processCollectionGarment soporta fallbackUrls cuando falla la primera imagen y usa timeout >= 8000ms', async () => {
+      const texturesPath = path.resolve(__dirname, '../scripts/drop-gallery/textures.ts');
+      const texturesSource = fs.readFileSync(texturesPath, 'utf-8');
+      const timeoutMatch = texturesSource.match(/Timeout loading garment image:[\s\S]{0,120}\},\s*(\d+)\s*\)/);
+      expect(timeoutMatch).not.toBeNull();
+      expect(Number(timeoutMatch?.[1] || 0)).toBeGreaterThanOrEqual(8000);
+
+      const attemptedUrls: string[] = [];
+      const originalImage = (globalThis as any).Image;
+      const originalCreateEl = globalThis.document.createElement;
+
+      class MockImage {
+        crossOrigin = '';
+        width = 100;
+        height = 100;
+        naturalWidth = 100;
+        naturalHeight = 100;
+        onload: (() => void) | null = null;
+        onerror: ((err: any) => void) | null = null;
+        set src(val: string) {
+          attemptedUrls.push(val);
+          queueMicrotask(() => {
+            if (val.includes('broken-first.png')) {
+              this.onerror?.(new Error('404'));
+            } else {
+              this.onload?.();
+            }
+          });
+        }
+      }
+
+      const makeCanvasMock = () => {
+        let w = 100;
+        let h = 100;
+        const ctx: any = {
+          clearRect: vi.fn(),
+          drawImage: vi.fn(),
+          putImageData: vi.fn(),
+          fillRect: vi.fn(),
+          beginPath: vi.fn(),
+          moveTo: vi.fn(),
+          lineTo: vi.fn(),
+          quadraticCurveTo: vi.fn(),
+          closePath: vi.fn(),
+          fill: vi.fn(),
+          save: vi.fn(),
+          restore: vi.fn(),
+          translate: vi.fn(),
+          getImageData: vi.fn((_x: number, _y: number, cw: number, ch: number) => {
+            const data = new Uint8ClampedArray(cw * ch * 4);
+            for (let y = Math.floor(ch * 0.2); y < Math.floor(ch * 0.8); y++) {
+              for (let x = Math.floor(cw * 0.2); x < Math.floor(cw * 0.8); x++) {
+                const p = (y * cw + x) * 4;
+                data[p] = 200;
+                data[p + 1] = 200;
+                data[p + 2] = 200;
+                data[p + 3] = 255;
+              }
+            }
+            return { data, width: cw, height: ch };
+          }),
+        };
+        return {
+          get width() { return w; },
+          set width(v: number) { w = v; },
+          get height() { return h; },
+          set height(v: number) { h = v; },
+          getContext: vi.fn(() => ctx),
+          toDataURL: vi.fn(() => 'data:image/png;base64,validFallbackPng'),
+        };
+      };
+
+      (globalThis as any).Image = MockImage;
+      (globalThis.document.createElement as any) = vi.fn((tag: string) => {
+        if (tag === 'canvas') return makeCanvasMock();
+        return createMockElement(tag);
+      });
+
+      try {
+        const asset = await (processCollectionGarment as any)(
+          'https://api.zez-anomaly.com/media/zaven/broken-first.png',
+          'ANOMALY GRAPHICS',
+          undefined,
+          128,
+          ['https://api.zez-anomaly.com/media/zaven/valid-second.png']
+        );
+
+        expect(attemptedUrls).toEqual([
+          'https://api.zez-anomaly.com/media/zaven/broken-first.png',
+          'https://api.zez-anomaly.com/media/zaven/valid-second.png',
+        ]);
+        expect(asset.previewDataUrl).toBe('data:image/png;base64,validFallbackPng');
+      } finally {
+        (globalThis as any).Image = originalImage;
+        (globalThis.document.createElement as any) = originalCreateEl;
+      }
     });
   });
 });

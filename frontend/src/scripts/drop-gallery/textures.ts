@@ -1097,7 +1097,8 @@ export async function processCollectionGarment(
   imageUrl: string,
   title: string = 'ZAVEN',
   renderer?: WebGLRenderer,
-  maxDimension: number = 1024
+  maxDimension: number = 1024,
+  fallbackUrls: string[] = []
 ): Promise<ProcessedGarmentAsset> {
   const buildFallbackAsset = (): ProcessedGarmentAsset => {
     const tex = createProceduralGarmentTexture(title);
@@ -1119,13 +1120,23 @@ export async function processCollectionGarment(
     };
   };
 
-  if (!imageUrl || typeof document === 'undefined') {
+  const candidateUrls: string[] = [];
+  const seenUrls = new Set<string>();
+  for (const rawCandidate of [imageUrl, ...fallbackUrls]) {
+    if (typeof rawCandidate !== 'string') continue;
+    const trimmed = rawCandidate.trim();
+    if (!trimmed || seenUrls.has(trimmed)) continue;
+    seenUrls.add(trimmed);
+    candidateUrls.push(trimmed);
+  }
+
+  if (candidateUrls.length === 0 || typeof document === 'undefined') {
     return buildFallbackAsset();
   }
 
-  const optimizedUrl = optimizeCloudinaryUrl(imageUrl, maxDimension, maxDimension);
+  const processSingleUrl = async (candidateUrl: string): Promise<ProcessedGarmentAsset | null> => {
+    const optimizedUrl = optimizeCloudinaryUrl(candidateUrl, maxDimension, maxDimension);
 
-  try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const image = new Image();
       image.crossOrigin = 'anonymous';
@@ -1133,7 +1144,7 @@ export async function processCollectionGarment(
       const timer = setTimeout(() => {
         timedOut = true;
         reject(new Error(`Timeout loading garment image: ${optimizedUrl}`));
-      }, 2500);
+      }, 8000);
 
       image.onload = () => {
         if (!timedOut) {
@@ -1163,7 +1174,7 @@ export async function processCollectionGarment(
     workCanvas.height = workH;
     const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
     if (!workCtx) {
-      return buildFallbackAsset();
+      return null;
     }
 
     workCtx.clearRect(0, 0, workW, workH);
@@ -1192,7 +1203,7 @@ export async function processCollectionGarment(
     outCanvas.height = outH;
     const outCtx = outCanvas.getContext('2d', { willReadFrequently: true });
     if (!outCtx) {
-      return buildFallbackAsset();
+      return null;
     }
 
     // Lienzo final estrictamente transparente: sin rectángulos oscuros (#14120F) ni filetes artificiales
@@ -1256,10 +1267,22 @@ export async function processCollectionGarment(
 
     tex.userData = { garmentAsset: asset };
     return asset;
-  } catch (err) {
-    console.warn(`[DropGallery] No se pudo cargar o procesar la imagen para "${title}". Usando silueta neutra de respaldo.`, err);
-    return buildFallbackAsset();
+  };
+
+  let lastErr: unknown = null;
+  for (const candidateUrl of candidateUrls) {
+    try {
+      const asset = await processSingleUrl(candidateUrl);
+      if (asset) {
+        return asset;
+      }
+    } catch (err) {
+      lastErr = err;
+    }
   }
+
+  console.warn(`[DropGallery] No se pudo cargar o procesar la imagen para "${title}". Usando silueta neutra de respaldo.`, lastErr);
+  return buildFallbackAsset();
 }
 
 /**
@@ -1270,9 +1293,10 @@ export async function makeCollectionTexture(
   imageUrl: string,
   title: string = 'ZAVEN',
   renderer?: WebGLRenderer,
-  size: number = 1024
+  size: number = 1024,
+  fallbackUrls: string[] = []
 ): Promise<Texture> {
-  const asset = await processCollectionGarment(imageUrl, title, renderer, size);
+  const asset = await processCollectionGarment(imageUrl, title, renderer, size, fallbackUrls);
   return asset.texture;
 }
 

@@ -16,12 +16,162 @@ import {
   scrollYForProgress,
   trackHangerClick,
 } from './interaction';
-import { selectRepresentativeItem } from './state';
+import { publicApi } from '../../lib/public-api';
+import {
+  isRealMediaUrl,
+  isUsableImageUrl,
+  resolveProductImageUrl,
+  selectRepresentativeItem,
+} from './state';
 
 let activeEngine: DropGalleryEngine | null = null;
 let activeDrawer: DropGalleryDrawer | null = null;
 let activeMarkers: MarkersController | null = null;
 let cleanupHandlers: Array<() => void> = [];
+let initGeneration = 0;
+
+function findAstroScopeAttr(el: Element | null | undefined): string | null {
+  if (!el || !el.attributes) return null;
+  for (const attr of Array.from(el.attributes)) {
+    if (attr?.name?.startsWith('data-astro-cid-')) {
+      return attr.name;
+    }
+  }
+  return null;
+}
+
+/**
+ * Hidrata en vivo las colecciones y sus piezas desde /v1/collections para evitar datos SSG obsoletos.
+ * Ante falla de red o timeout, conserva las colecciones SSG originales sin romper la escena 3D.
+ */
+export async function hydrateDropGalleryCollections(
+  ssgCollections: CollectionWithProducts[],
+  timeoutMs: number = 3000
+): Promise<CollectionWithProducts[]> {
+  if (typeof window === 'undefined') {
+    return ssgCollections;
+  }
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    const fetchLive = async (): Promise<CollectionWithProducts[]> => {
+      const allCollections = await publicApi.getCollections();
+      const liveCollections = (allCollections || []).filter(
+        (c) => c.launch_phase === 'live' || !c.launch_phase
+      );
+      if (liveCollections.length === 0) {
+        return ssgCollections;
+      }
+
+      const ssgBySlug = new Map(ssgCollections.map((c) => [c.slug, c]));
+      const loaded = await Promise.all(
+        liveCollections.slice(0, 8).map(async (col) => {
+          try {
+            const prods = await publicApi.getCollectionProducts(col.slug);
+            return { ...col, products: prods || [] } as CollectionWithProducts;
+          } catch {
+            const fallbackProducts = ssgBySlug.get(col.slug)?.products || [];
+            return { ...col, products: fallbackProducts } as CollectionWithProducts;
+          }
+        })
+      );
+
+      return loaded.length > 0 ? loaded : ssgCollections;
+    };
+
+    const timeoutPromise = new Promise<CollectionWithProducts[]>((resolve) => {
+      timer = setTimeout(() => resolve(ssgCollections), timeoutMs);
+    });
+
+    return await Promise.race([fetchLive(), timeoutPromise]);
+  } catch {
+    return ssgCollections;
+  } finally {
+    if (timer !== null) {
+      clearTimeout(timer);
+    }
+  }
+}
+
+/**
+ * Sincroniza el contador total y los marcadores laterales (.ticks) cuando la hidratación en vivo
+ * modifica la lista de colecciones respecto al HTML SSG.
+ */
+export function syncDropGalleryMarkersDom(
+  root: HTMLElement,
+  collections: CollectionWithProducts[]
+): void {
+  const counterTotal = document.getElementById('counterTotal');
+  if (counterTotal) {
+    counterTotal.textContent = String(collections.length).padStart(2, '0');
+  }
+
+  const ticksNav = document.getElementById('ticks') || document.getElementById('drop-gallery-markers');
+  const tablist =
+    (ticksNav && typeof ticksNav.querySelector === 'function'
+      ? (ticksNav.querySelector('.markers-tablist') as HTMLElement | null)
+      : null) ||
+    (typeof root.querySelector === 'function'
+      ? (root.querySelector('.markers-tablist') as HTMLElement | null)
+      : null);
+
+  if (!tablist) return;
+
+  const existingTabs =
+    typeof tablist.querySelectorAll === 'function'
+      ? Array.from(tablist.querySelectorAll<HTMLElement>('.tick, [role="tab"]'))
+      : [];
+
+  const matchesCurrent =
+    existingTabs.length === collections.length &&
+    existingTabs.every((tab, idx) => {
+      const slug = tab.getAttribute?.('data-collection-slug');
+      const labelEl = typeof tab.querySelector === 'function' ? tab.querySelector('.tick__name') : null;
+      return slug === collections[idx].slug && labelEl?.textContent === collections[idx].name;
+    });
+
+  if (matchesCurrent) return;
+
+  const scopeAttr = findAstroScopeAttr(root) || findAstroScopeAttr(tablist);
+
+  const buttons = collections.map((col, index) => {
+    const btn = document.createElement('button');
+    btn.setAttribute('type', 'button');
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('id', `marker-tab-${index}`);
+    btn.setAttribute('aria-selected', index === 0 ? 'true' : 'false');
+    btn.setAttribute('aria-controls', 'drop-gallery-drawer');
+    btn.setAttribute('data-collection-index', String(index));
+    btn.setAttribute('data-collection-slug', col.slug);
+    btn.className = `tick marker-dot-btn ${index === 0 ? 'is-active active' : ''}`;
+    if (scopeAttr) btn.setAttribute(scopeAttr, '');
+
+    const line = document.createElement('span');
+    line.className = 'tick__line marker-dot';
+    if (scopeAttr) line.setAttribute(scopeAttr, '');
+
+    const name = document.createElement('span');
+    name.className = 'tick__name marker-label';
+    name.textContent = col.name;
+    if (scopeAttr) name.setAttribute(scopeAttr, '');
+
+    if (typeof btn.append === 'function') {
+      btn.append(line, name);
+    } else {
+      btn.appendChild(line);
+      btn.appendChild(name);
+    }
+
+    return btn;
+  });
+
+  if (typeof tablist.replaceChildren === 'function') {
+    tablist.replaceChildren(...buttons);
+  } else {
+    tablist.innerHTML = '';
+    buttons.forEach((btn) => tablist.appendChild(btn));
+  }
+}
 
 function readEndWallConfigFromDom(root: HTMLElement): EndWallSignConfig {
   const mode = root.dataset.endWallMode === 'image' ? 'image' : 'text';
@@ -42,8 +192,9 @@ export function syncHeaderHeight(): number {
   return hh;
 }
 
-export function initDropGallery(): void {
+export async function initDropGallery(): Promise<void> {
   destroyDropGallery();
+  const myGen = ++initGeneration;
 
   const root = document.getElementById('drop-activo');
   const track = document.getElementById('drop-gallery-track') || document.getElementById('aisleTrack');
@@ -97,14 +248,22 @@ export function initDropGallery(): void {
     return;
   }
 
-  // 2. Carga y deserialización de colecciones
-  let collections: CollectionWithProducts[] = [];
+  // 2. Carga y deserialización de colecciones + hidratación en vivo
+  let ssgCollections: CollectionWithProducts[] = [];
   try {
-    collections = JSON.parse(dataScript.textContent || '[]');
+    ssgCollections = JSON.parse(dataScript.textContent || '[]');
   } catch (e) {
     console.error('[DropGallery] Error parsing collections data:', e);
     dismissLoader();
     activate2DFallback();
+    return;
+  }
+
+  // Marcar listo antes de hidratar en vivo para evitar disparo falso del timeout de 6s en DropGallery.astro
+  root.setAttribute('data-drop-gallery-ready', 'true');
+
+  const collections = await hydrateDropGalleryCollections(ssgCollections);
+  if (myGen !== initGeneration) {
     return;
   }
 
@@ -114,16 +273,40 @@ export function initDropGallery(): void {
     return;
   }
 
-  // 3. Resolución determinista de prendas representativas en sessionStorage (FR-003, FR-004, FR-005)
-  const resolvedTextureUrls: string[] = [];
+  dataScript.textContent = JSON.stringify(collections);
+  syncDropGalleryMarkersDom(root, collections);
+
+  // 3. Resolución determinista de prendas representativas en sessionStorage y lista de respaldo real (FR-003..FR-007)
+  const resolvedTextureCandidates: string[][] = [];
   collections.forEach((col) => {
-    const selectedItem = selectRepresentativeItem(col.slug, col.products || []);
+    const products = col.products || [];
+    const selectedItem = selectRepresentativeItem(col.slug, products);
     col.representativeProduct = selectedItem;
-    const rawUrl =
-      selectedItem?.cover_public_url ||
-      col.cover_public_url ||
-      '';
-    resolvedTextureUrls.push(rawUrl);
+
+    const candidates: string[] = [];
+    const pushCandidate = (url: string) => {
+      if (url && !candidates.includes(url)) {
+        candidates.push(url);
+      }
+    };
+
+    if (selectedItem) {
+      pushCandidate(resolveProductImageUrl(selectedItem));
+    }
+
+    products.filter(isRealMediaUrl).forEach((prod) => {
+      pushCandidate(resolveProductImageUrl(prod));
+    });
+
+    if (isUsableImageUrl(col.cover_public_url) && !col.cover_public_url.includes('res.cloudinary.com/zaven_cloudinary/')) {
+      pushCandidate(col.cover_public_url.trim());
+    }
+
+    if (candidates.length === 0 && isUsableImageUrl(col.cover_public_url)) {
+      pushCandidate(col.cover_public_url.trim());
+    }
+
+    resolvedTextureCandidates.push(candidates);
   });
 
   try {
@@ -408,13 +591,13 @@ export function initDropGallery(): void {
     // 15. Construcción asíncrona de la escena 3D y desvanecimiento del loader
     root.setAttribute('data-drop-gallery-ready', 'true');
 
-    // Watchdog de seguridad (máximo 1600ms): garantiza que el loader nunca bloquee la pantalla
+    // Watchdog de seguridad (máximo 2500ms): garantiza que el loader nunca bloquee la pantalla
     const loaderWatchdog = setTimeout(() => {
       console.warn('[DropGallery] Watchdog de carga alcanzado. Mostrando pasillo.');
       dismissLoader();
-    }, 1600);
+    }, 2500);
 
-    engine.buildScene(resolvedTextureUrls, readEndWallConfigFromDom(root))
+    engine.buildScene(resolvedTextureCandidates, readEndWallConfigFromDom(root))
       .then(() => {
         clearTimeout(loaderWatchdog);
         engine.items.forEach((it, idx) => {
@@ -442,6 +625,7 @@ export function initDropGallery(): void {
 }
 
 export function destroyDropGallery(): void {
+  initGeneration++;
   cleanupHandlers.forEach((handler) => {
     try {
       handler();

@@ -159,14 +159,16 @@ class PublicApiClient {
    * Obtiene la lista de colecciones publicadas (en vivo y próximas).
    */
   public async getCollections(): Promise<CollectionOut[]> {
-    return this.request<CollectionOut[]>('/collections');
+    const requestInit: RequestInit = typeof window !== 'undefined' ? { cache: 'no-store' } : {};
+    return this.request<CollectionOut[]>('/collections', requestInit);
   }
 
   /**
    * Obtiene las prendas de una colección activa.
    */
   public async getCollectionProducts(slug: string): Promise<ProductCardOut[]> {
-    return this.request<ProductCardOut[]>(`/collections/${encodeURIComponent(slug)}/products`);
+    const requestInit: RequestInit = typeof window !== 'undefined' ? { cache: 'no-store' } : {};
+    return this.request<ProductCardOut[]>(`/collections/${encodeURIComponent(slug)}/products`, requestInit);
   }
 
   /**

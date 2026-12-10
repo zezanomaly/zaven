@@ -6,6 +6,7 @@
  */
 
 import { trackDrawerOpen, trackDrawerClose } from './interaction';
+import { isUsableImageUrl, resolveProductImageUrl } from './state';
 import { createNeutralSilhouetteDataUri } from './textures';
 import type { CollectionOut, ProductCardOut } from '../../types/storefront';
 
@@ -125,7 +126,10 @@ export class DropGalleryDrawer {
     }
     if (this.coverImgElement) {
       const fallbackSilhouetteUri = createNeutralSilhouetteDataUri(col.name);
-      const candidateUrl = repProd?.cover_public_url || col.cover_public_url || '';
+      const candidateUrl =
+        (repProd ? resolveProductImageUrl(repProd) : '') ||
+        (isUsableImageUrl(col.cover_public_url) ? col.cover_public_url.trim() : '') ||
+        '';
       const isFictionalUrl = !candidateUrl || candidateUrl.includes('res.cloudinary.com/zaven_cloudinary/');
       const resolvedUrl = col.previewDataUrl
         ? col.previewDataUrl

@@ -320,7 +320,7 @@ export class DropGalleryEngine {
   }
 
   public async buildScene(
-    resolvedTextureUrls: string[] = [],
+    resolvedTextureUrls: Array<string | string[]> = [],
     endWallConfig?: EndWallSignConfig
   ): Promise<void> {
     const count = this.collections.length;
@@ -344,8 +344,10 @@ export class DropGalleryEngine {
     // Cargar texturas de cada colección en paralelo
     const textures = await Promise.all(
       this.collections.map((col, i) => {
-        const url = resolvedTextureUrls[i] || '';
-        return makeCollectionTexture(url, col.name, this.renderer);
+        const entry = resolvedTextureUrls[i];
+        const urls = Array.isArray(entry) ? entry : entry ? [entry] : [];
+        const [primaryUrl = '', ...fallbackUrls] = urls;
+        return makeCollectionTexture(primaryUrl, col.name, this.renderer, 1024, fallbackUrls);
       })
     );
 

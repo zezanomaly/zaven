@@ -50,15 +50,51 @@ export interface CandidateProduct {
   colors?: Array<{ code: string; name: string; hex: string }>;
 }
 
+/**
+ * Verifica si un valor es una URL multimedia utilizable en navegador (http://, https://, / o data:).
+ * Rechaza cadenas vacías y claves crudas de almacenamiento (p. ej. "zaven/...").
+ */
+export function isUsableImageUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('data:')
+  );
+}
+
+/**
+ * Resuelve la URL de imagen utilizable de un producto priorizando medios reales
+ * sobre URLs semilla ficticias (zaven_cloudinary).
+ */
+export function resolveProductImageUrl(product: CandidateProduct): string {
+  const candidates = [product.cover_public_url, product.cover_url, product.cover_storage_key];
+
+  for (const candidate of candidates) {
+    if (isUsableImageUrl(candidate) && !candidate.includes('res.cloudinary.com/zaven_cloudinary/')) {
+      return candidate.trim();
+    }
+  }
+
+  for (const candidate of candidates) {
+    if (isUsableImageUrl(candidate)) {
+      return candidate.trim();
+    }
+  }
+
+  return '';
+}
+
 export function hasValidImage(product: CandidateProduct): boolean {
-  const url = product.cover_public_url || product.cover_url || product.cover_storage_key;
-  return typeof url === 'string' && url.trim().length > 0;
+  return resolveProductImageUrl(product).length > 0;
 }
 
 export function isRealMediaUrl(product: CandidateProduct): boolean {
-  const url = product.cover_public_url || product.cover_url || product.cover_storage_key;
-  if (typeof url !== 'string' || url.trim().length === 0) return false;
-  return !url.includes('res.cloudinary.com/zaven_cloudinary/');
+  const url = resolveProductImageUrl(product);
+  return url.length > 0 && !url.includes('res.cloudinary.com/zaven_cloudinary/');
 }
 
 /**
