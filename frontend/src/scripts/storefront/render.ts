@@ -7,6 +7,7 @@ import {
 import type {
   StorefrontSectionKey,
   BrandingSectionPayload,
+  SeoSectionPayload,
   HeroSectionPayload,
   TaglineSectionPayload,
   BenefitsSectionPayload,
@@ -67,6 +68,9 @@ export function renderActiveSectionForm(active: StorefrontSectionKey): void {
   switch (active) {
     case 'branding':
       renderBrandingEditor();
+      break;
+    case 'seo':
+      renderSeoEditor();
       break;
     case 'hero':
       renderHeroEditor();
@@ -216,6 +220,100 @@ export function renderBrandingEditor(): void {
         </div>
       </div>
     </div>
+  `;
+}
+
+// ============================================================================
+// 1b. Metadatos para Buscadores (SEO)
+// ============================================================================
+
+export function renderSeoCharacterCounterHtml(length: number, maxLength: number): string {
+  const ratio = maxLength > 0 ? length / maxLength : 0;
+  let cls = 'field-counter';
+  let suffix = '';
+  if (length > maxLength) {
+    cls += ' counter-over';
+    suffix = ' · Excede el límite';
+  } else if (ratio >= 0.9) {
+    cls += ' counter-warning';
+    suffix = ' · Cerca del límite (≥90%)';
+  }
+  return `<span class="${cls}" data-char-counter data-max="${maxLength}">${length} / ${maxLength}${suffix}</span>`;
+}
+
+export function updateSeoFieldCounter(input: HTMLInputElement): void {
+  const max = Number.parseInt(input.dataset.max || input.getAttribute('maxlength') || '0', 10);
+  if (!max) return;
+  const group = input.closest('.field-group');
+  const counterEl = group?.querySelector<HTMLElement>('[data-char-counter]');
+  if (!counterEl) return;
+
+  const len = input.value.length;
+  const ratio = len / max;
+  counterEl.className = 'field-counter';
+  let suffix = '';
+  if (len > max) {
+    counterEl.classList.add('counter-over');
+    suffix = ' · Excede el límite';
+  } else if (ratio >= 0.9) {
+    counterEl.classList.add('counter-warning');
+    suffix = ' · Cerca del límite (≥90%)';
+  }
+  counterEl.textContent = `${len} / ${max}${suffix}`;
+}
+
+export function renderSeoEditor(): void {
+  const container = document.getElementById('seo-editor-container');
+  if (!container) return;
+
+  const draft = getWorkingDraft<SeoSectionPayload>('seo');
+  if (!draft) return;
+
+  const title = draft.title ?? '';
+  const description = draft.description ?? '';
+
+  container.innerHTML = `
+    <fieldset class="storefront-seo-fieldset">
+      <div class="storefront-seo-fieldset-header">
+        <h3 class="storefront-seo-fieldset-title">Metadatos para Buscadores (SEO)</h3>
+      </div>
+      <div class="storefront-seo-row-2">
+        <div class="field-group">
+          <div class="field-label-row">
+            <label for="storefront-seo-title" class="form-label">Título SEO *</label>
+            ${renderSeoCharacterCounterHtml(title.length, 100)}
+          </div>
+          <input
+            type="text"
+            id="storefront-seo-title"
+            class="form-input"
+            value="${escapeHtml(title)}"
+            maxlength="100"
+            data-max="100"
+            required
+            placeholder="ZAVEN · Moda Urbana Ilustrada y Camisetas de Autor en Colombia"
+          />
+          <small class="field-helper">Se aplica al título principal de la portada (&lt;title&gt;), OpenGraph y Twitter Card.</small>
+        </div>
+        <div class="field-group">
+          <div class="field-label-row">
+            <label for="storefront-seo-desc" class="form-label">Descripción SEO *</label>
+            ${renderSeoCharacterCounterHtml(description.length, 220)}
+          </div>
+          <input
+            type="text"
+            id="storefront-seo-desc"
+            class="form-input"
+            value="${escapeHtml(description)}"
+            maxlength="220"
+            data-max="220"
+            required
+            placeholder="Descripción breve optimizada para buscadores y redes sociales (máx. 220 caracteres)."
+          />
+          <small class="field-helper">Se refleja en meta description, OpenGraph, Twitter Card y Schema.org WebSite.</small>
+        </div>
+      </div>
+    </fieldset>
   `;
 }
 

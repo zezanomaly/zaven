@@ -228,6 +228,7 @@ class PublicStorefrontContentOut(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     branding: dict[str, Any]
+    seo: dict[str, Any]
     hero: dict[str, Any] | PublicHeroOut
     tagline: dict[str, Any]
     benefits: dict[str, Any]

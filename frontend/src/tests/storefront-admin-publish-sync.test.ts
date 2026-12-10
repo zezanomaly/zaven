@@ -20,7 +20,7 @@ import {
 } from '../scripts/storefront/state';
 import { initStorefrontListeners } from '../scripts/storefront/init';
 import { STOREFRONT_PUBLISHED_SIGNAL_KEY } from '../lib/storefront-hydrator';
-import type { BenefitsSectionPayload } from '../types/storefront';
+import type { BenefitsSectionPayload, SeoSectionPayload } from '../types/storefront';
 
 function mountAdminStorefrontDom(): void {
   document.body.innerHTML = `
@@ -30,10 +30,12 @@ function mountAdminStorefrontDom(): void {
     <button id="btn-publish-all" type="button">Publicar Cambios</button>
     <nav>
       <button type="button" data-storefront-tab="branding">Branding</button>
+      <button type="button" data-storefront-tab="seo">Metadatos SEO</button>
       <button type="button" data-storefront-tab="benefits">Benefits</button>
       <button type="button" data-storefront-tab="hero">Hero</button>
     </nav>
     <section data-section-panel="branding"><div id="branding-editor-container"></div></section>
+    <section data-section-panel="seo"><div id="seo-editor-container"></div></section>
     <section data-section-panel="benefits"><div id="benefits-editor-container"></div></section>
     <section data-section-panel="hero"><div id="hero-editor-container"></div></section>
     <dialog id="modal-confirm-discard">
@@ -133,5 +135,30 @@ describe('Admin Storefront Publish & Sync Guarantees', () => {
 
     expect(storefrontStore.getState().isDirty.benefits).toBe(false);
     expect(getWorkingDraft<BenefitsSectionPayload>('benefits')?.title).toBe(originalTitle);
+  });
+
+  it('auto-guarda y publica cambios en Metadatos SEO desde la pestaña seo', async () => {
+    setActiveSection('seo');
+    updateWorkingDraft<SeoSectionPayload>('seo', (prev) => ({
+      ...prev,
+      title: 'ZAVEN · SEO Actualizado en Admin',
+      description: 'Meta descripción actualizada desde el panel de Storefront.',
+    }));
+
+    const btnPublish = document.getElementById('btn-publish-all') as HTMLButtonElement;
+    btnPublish.click();
+
+    const btnConfirm = document.getElementById('btn-confirm-publish') as HTMLButtonElement;
+    await vi.waitFor(() => {
+      expect(btnConfirm.hasAttribute('disabled')).toBe(false);
+    });
+
+    btnConfirm.click();
+    await vi.waitFor(() => {
+      expect(DemoStorage.getStorefrontContent().seo.title).toBe('ZAVEN · SEO Actualizado en Admin');
+    });
+    expect(DemoStorage.getStorefrontContent().seo.description).toBe(
+      'Meta descripción actualizada desde el panel de Storefront.'
+    );
   });
 });

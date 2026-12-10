@@ -697,6 +697,20 @@ class BrandingSettingsIn(In):
     footer_logo_light: MediaRef
 
 
+class StorefrontSeoSettingsIn(In):
+    """Metadatos para Buscadores (SEO) de la portada principal del Storefront."""
+
+    title: str = Field(..., min_length=1, max_length=100)
+    description: str = Field(..., min_length=1, max_length=220)
+
+    @field_validator("title", "description")
+    @classmethod
+    def _reject_newlines(cls, v: str) -> str:
+        if "\n" in v or "\r" in v:
+            raise ValueError("El campo no admite saltos de línea.")
+        return v
+
+
 class HeroSettingsIn(ThemeBackgroundsIn):
     badge: str = Field(..., max_length=40)
     title: str = Field(..., max_length=100)
@@ -827,6 +841,7 @@ class FinalCtaSettingsIn(ThemeBackgroundsIn):
 
 StorefrontSectionKey = Literal[
     "branding",
+    "seo",
     "hero",
     "tagline",
     "benefits",
@@ -839,6 +854,7 @@ StorefrontSectionKey = Literal[
 
 SECTION_SCHEMA_MAP: dict[str, type[In]] = {
     "branding": BrandingSettingsIn,
+    "seo": StorefrontSeoSettingsIn,
     "hero": HeroSettingsIn,
     "tagline": TaglineSettingsIn,
     "benefits": BenefitsSettingsIn,

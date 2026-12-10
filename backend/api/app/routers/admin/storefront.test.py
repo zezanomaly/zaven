@@ -5,13 +5,14 @@ pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
 async def test_get_storefront_settings(admin):
-    """GET /admin/v1/storefront devuelve todas las 9 secciones configuradas."""
+    """GET /admin/v1/storefront devuelve todas las 10 secciones configuradas."""
     r = await admin.get("/storefront")
     assert r.status_code == 200
     data = r.json()
     assert "sections" in data
     assert "has_any_pending_draft" in data
     assert "branding" in data["sections"]
+    assert "seo" in data["sections"]
     assert "hero" in data["sections"]
 
 
@@ -227,14 +228,14 @@ async def test_drop_gallery_editorial_persistence(admin):
 
 
 async def test_publish_preflight_audit_evaluates_requirements(admin):
-    """GET /admin/v1/storefront/publish/preflight evalúa los 9 requisitos de publicación y calcula diffs."""
+    """GET /admin/v1/storefront/publish/preflight evalúa los 10 requisitos de publicación y calcula diffs."""
     r = await admin.get("/storefront/publish/preflight")
     assert r.status_code == 200
     data = r.json()
     assert "can_publish" in data
-    assert data["total_requirements"] == 9
-    assert len(data["checklist"]) == 9
-    assert len(data["diffs"]) == 9
+    assert data["total_requirements"] == 10
+    assert len(data["checklist"]) == 10
+    assert len(data["diffs"]) == 10
     rule_ids = {c["rule_id"] for c in data["checklist"]}
     expected_rules = {
         "CHK-BRAND-01",
@@ -246,8 +247,43 @@ async def test_publish_preflight_audit_evaluates_requirements(admin):
         "CHK-SOC-07",
         "CHK-FAQ-08",
         "CHK-CTA-09",
+        "CHK-SEO-10",
     }
     assert expected_rules == rule_ids
+
+
+async def test_seo_draft_and_publish_flow(admin):
+    """Ciclo Borrador -> Preflight -> Publicar para la sección SEO del Storefront."""
+    initial = (await admin.get("/storefront/sections/seo")).json()
+    rev = initial["revision_id"]
+
+    # 1. Guardar borrador SEO válido
+    r_draft = await admin.put(
+        "/storefront/sections/seo/draft",
+        json={
+            "expected_revision_id": rev,
+            "draft_payload": {
+                "title": "ZAVEN · Edición Limitada Colombia",
+                "description": "Camisetas de autor en algodón peinado 240g con ilustraciones exclusivas.",
+            },
+        },
+    )
+    assert r_draft.status_code == 200
+    assert r_draft.json()["has_pending_draft"] is True
+
+    # 2. Verificar preflight específico de SEO
+    r_pre = await admin.get("/storefront/publish/preflight?section_key=seo")
+    assert r_pre.status_code == 200
+    pre = r_pre.json()
+    assert pre["can_publish"] is True
+    assert pre["checklist"][0]["rule_id"] == "CHK-SEO-10"
+
+    # 3. Publicar SEO
+    r_pub = await admin.post("/storefront/publish", json={"section_key": "seo"})
+    assert r_pub.status_code == 200
+    seo_pub = r_pub.json()["sections"]["seo"]
+    assert seo_pub["has_pending_draft"] is False
+    assert seo_pub["published_payload"]["title"] == "ZAVEN · Edición Limitada Colombia"
 
 
 async def test_publish_preflight_audit_single_section(admin):

@@ -90,20 +90,23 @@ async def test_audit_storefront_preflight_detects_theme_background_changes():
     conn = AsyncMock()
 
     sections = [
-        "branding", "hero", "tagline", "benefits",
+        "branding", "seo", "hero", "tagline", "benefits",
         "how_it_works", "drop_gallery", "social_proof",
         "faq", "final_cta"
     ]
 
     mock_rows = []
     for s in sections:
-        # Base válida para pasar las 9 reglas
+        # Base válida para pasar los 10 requisitos
         draft: dict = {}
         pub: dict = {}
 
         if s == "branding":
             item = {"public_url": "https://img.com/logo.svg", "alt_text": "Logo"}
             draft = {k: item for k in ("header_logo_dark", "header_logo_light", "floating_logo_dark", "floating_logo_light", "footer_logo_dark", "footer_logo_light")}
+            pub = dict(draft)
+        elif s == "seo":
+            draft = {"title": "ZAVEN · Moda Urbana", "description": "Camisetas de autor 240g en Colombia."}
             pub = dict(draft)
         elif s == "hero":
             draft = {"title": "Titulo Hero", "lead": "Bajada descriptiva extensa de autor", "cta_text": "Ver drop", "background_image_light": "/img/light.webp", "background_image_dark": "/img/dark.webp"}
@@ -203,6 +206,87 @@ async def test_publish_storefront_global_includes_payload_diff_guard():
     update_query = executed_queries[1]
     assert "draft_payload IS DISTINCT FROM published_payload" in select_query
     assert "draft_payload IS DISTINCT FROM published_payload" in update_query
+
+
+@pytest.mark.asyncio
+async def test_save_section_draft_seo_persists():
+    conn = AsyncMock()
+    rev_id = str(uuid.uuid4())
+    conn_existing = {
+        "revision_id": rev_id,
+        "published_payload": {"title": "Antiguo Título", "description": "Antigua Descripción"},
+    }
+    now = datetime.now(timezone.utc)
+    updated_row = {
+        "section_key": "seo",
+        "draft_payload": {"title": "Nuevo SEO", "description": "Nueva meta descripción"},
+        "published_payload": conn_existing["published_payload"],
+        "has_pending_draft": True,
+        "revision_id": rev_id,
+        "published_at": None,
+        "published_by": None,
+        "updated_at": now,
+        "updated_by": "test-admin",
+    }
+
+    with patch("app.services.storefront_service.fetch_one", side_effect=[conn_existing, updated_row]):
+        result = await storefront_service.save_section_draft(
+            conn=conn,
+            section_key="seo",
+            draft_payload={"title": "  Nuevo SEO  ", "description": "  Nueva meta descripción  "},
+            actor="test-admin",
+            expected_revision_id=uuid.UUID(rev_id),
+        )
+        assert result.section_key == "seo"
+        assert result.has_pending_draft is True
+        assert result.draft_payload["title"] == "Nuevo SEO"
+
+
+@pytest.mark.asyncio
+async def test_get_public_storefront_content_seo_fallback_and_value():
+    conn = AsyncMock()
+    now = datetime.now(timezone.utc)
+
+    # Caso 1: sin fila seo en BD -> fallback determinista
+    with patch("app.services.storefront_service.fetch_all", return_value=[]):
+        res_fallback = await storefront_service.get_public_storefront_content(conn)
+        assert res_fallback["seo"] == storefront_service.DEFAULT_STOREFRONT_SEO
+
+    # Caso 2: con fila seo en BD
+    rows = [
+        {"section_key": "seo", "content": {"title": "SEO Custom", "description": "Desc Custom"}, "updated_at": now},
+    ]
+    with patch("app.services.storefront_service.fetch_all", return_value=rows):
+        res_custom = await storefront_service.get_public_storefront_content(conn)
+        assert res_custom["seo"] == {"title": "SEO Custom", "description": "Desc Custom"}
+
+
+@pytest.mark.asyncio
+async def test_audit_storefront_preflight_validates_seo():
+    conn = AsyncMock()
+    rev = str(uuid.uuid4())
+    mock_rows = [
+        {
+            "section_key": "seo",
+            "draft_payload": {"title": "", "description": "Desc"},
+            "published_payload": {"title": "SEO Original", "description": "Desc Original"},
+            "has_pending_draft": True,
+            "revision_id": rev,
+        }
+    ]
+
+    with patch("app.services.storefront_service.fetch_all", return_value=mock_rows):
+        audit_fail = await storefront_service.audit_storefront_preflight(conn, target_section_key="seo")
+        assert audit_fail.can_publish is False
+        assert audit_fail.total_requirements == 1
+        assert audit_fail.checklist[0].rule_id == "CHK-SEO-10"
+        assert audit_fail.checklist[0].passed is False
+
+    mock_rows[0]["draft_payload"] = {"title": "SEO Válido", "description": "Descripción válida"}
+    with patch("app.services.storefront_service.fetch_all", return_value=mock_rows):
+        audit_ok = await storefront_service.audit_storefront_preflight(conn, target_section_key="seo")
+        assert audit_ok.can_publish is True
+        assert audit_ok.checklist[0].passed is True
 
 
 

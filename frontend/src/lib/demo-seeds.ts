@@ -305,6 +305,10 @@ export const INITIAL_STOREFRONT_CONTENT: PublicStorefrontContent = {
       alt_text: 'ZAVEN'
     }
   },
+  seo: {
+    title: 'ZAVEN · Moda Urbana Ilustrada y Camisetas de Autor en Colombia',
+    description: 'Descubre el drop inaugural de ZAVEN: camisetas de autor con ilustraciones exclusivas en serigrafía, algodón de 240g y confección ética en Colombia. Tiraje limitado.'
+  },
   hero: {
     badge: 'Drop Inaugural · Edición Limitada',
     title: 'Viste arte gráfico de autor sin uniformarte',

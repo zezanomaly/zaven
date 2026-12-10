@@ -1357,7 +1357,21 @@ export class DemoStorage {
 
   public static getStorefrontSettings(): StorefrontSettingsResponse {
     this.initialize();
-    return this.getItem<StorefrontSettingsResponse>(KEYS.STOREFRONT_SETTINGS, buildInitialStorefrontSettings());
+    const defaults = buildInitialStorefrontSettings();
+    const stored = this.getItem<StorefrontSettingsResponse>(KEYS.STOREFRONT_SETTINGS, defaults);
+    let patched = false;
+    for (const [k, defSec] of Object.entries(defaults.sections)) {
+      const key = k as StorefrontSectionKey;
+      if (!stored.sections[key]) {
+        stored.sections[key] = structuredClone(defSec);
+        patched = true;
+      }
+    }
+    if (patched) {
+      stored.has_any_pending_draft = Object.values(stored.sections).some(s => s.has_pending_draft);
+      this.setItem(KEYS.STOREFRONT_SETTINGS, stored);
+    }
+    return stored;
   }
 
   public static getStorefrontSection(sectionKey: StorefrontSectionKey): StorefrontSectionSettings {
@@ -1538,6 +1552,44 @@ export class DemoStorage {
         description: 'Encabezado de conversión, destino comercial y formulario.',
         passed: Boolean((sections.final_cta?.draft_payload?.title?.length || 0) >= 5),
         error_message: null,
+      },
+      {
+        section_key: 'seo',
+        rule_id: 'CHK-SEO-10',
+        title: 'Metadatos para Buscadores (SEO)',
+        description: 'Título SEO (máx. 100 car.) y descripción SEO (máx. 220 car.) completos y sin saltos de línea para buscadores y redes sociales.',
+        passed: (() => {
+          const seoTitle = sections.seo?.draft_payload?.title;
+          const seoDesc = sections.seo?.draft_payload?.description;
+          const validTitle =
+            typeof seoTitle === 'string' &&
+            seoTitle.trim().length >= 1 &&
+            seoTitle.trim().length <= 100 &&
+            !/[\r\n]/.test(seoTitle);
+          const validDesc =
+            typeof seoDesc === 'string' &&
+            seoDesc.trim().length >= 1 &&
+            seoDesc.trim().length <= 220 &&
+            !/[\r\n]/.test(seoDesc);
+          return validTitle && validDesc;
+        })(),
+        error_message: (() => {
+          const seoTitle = sections.seo?.draft_payload?.title;
+          const seoDesc = sections.seo?.draft_payload?.description;
+          const validTitle =
+            typeof seoTitle === 'string' &&
+            seoTitle.trim().length >= 1 &&
+            seoTitle.trim().length <= 100 &&
+            !/[\r\n]/.test(seoTitle);
+          const validDesc =
+            typeof seoDesc === 'string' &&
+            seoDesc.trim().length >= 1 &&
+            seoDesc.trim().length <= 220 &&
+            !/[\r\n]/.test(seoDesc);
+          return validTitle && validDesc
+            ? null
+            : 'Título SEO (1–100 car.) y Descripción SEO (1–220 car.) deben estar completos y sin saltos de línea.';
+        })(),
       },
     ];
 

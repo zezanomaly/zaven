@@ -22,6 +22,7 @@ from ..schemas_admin import (
     SectionDiffItem,
     StorefrontPreflightAuditOut,
     StorefrontSectionOut,
+    StorefrontSeoSettingsIn,
     StorefrontSettingsResponse,
 )
 from ..sqlutil import fetch_all, fetch_one
@@ -58,6 +59,13 @@ def _row_to_section_out(row: dict[str, Any]) -> StorefrontSectionOut:
 
 DEFAULT_HERO_BG_LIGHT = "/images/hero/hero-bg-default-light.webp"
 DEFAULT_HERO_BG_DARK = "/images/hero/hero-bg-default-dark.webp"
+DEFAULT_STOREFRONT_SEO: dict[str, str] = {
+    "title": "ZAVEN · Moda Urbana Ilustrada y Camisetas de Autor en Colombia",
+    "description": (
+        "Descubre el drop inaugural de ZAVEN: camisetas de autor con ilustraciones exclusivas en "
+        "serigrafía, algodón de 240g y confección ética en Colombia. Tiraje limitado."
+    ),
+}
 
 
 def resolve_public_hero(hero_data: dict[str, Any]) -> dict[str, Any]:
@@ -133,12 +141,23 @@ async def get_public_storefront_content(conn: Any) -> dict[str, Any]:
 
     # Exposición determinista de campos de fondo temático para los 6 módulos editoriales (US2)
     for sec_key in SECTIONS_WITH_THEME_BACKGROUNDS:
-        if sec_key in result and isinstance(result[sec_key], dict):
-            sec_dict = result[sec_key]
+        if sec_key in result and isinstance(sec_dict := result[sec_key], dict):
             if "background_image_light" not in sec_dict:
                 sec_dict["background_image_light"] = None
             if "background_image_dark" not in sec_dict:
                 sec_dict["background_image_dark"] = None
+
+    # Exposición determinista de metadatos SEO para garantizar contrato público
+    raw_seo = result.get("seo")
+    if not isinstance(raw_seo, dict):
+        result["seo"] = dict(DEFAULT_STOREFRONT_SEO)
+    else:
+        seo_title = raw_seo.get("title")
+        seo_desc = raw_seo.get("description")
+        result["seo"] = {
+            "title": seo_title.strip() if isinstance(seo_title, str) and seo_title.strip() else DEFAULT_STOREFRONT_SEO["title"],
+            "description": seo_desc.strip() if isinstance(seo_desc, str) and seo_desc.strip() else DEFAULT_STOREFRONT_SEO["description"],
+        }
 
     result["updated_at"] = latest_update
     return result
@@ -380,7 +399,7 @@ async def audit_storefront_preflight(
     conn: Any,
     target_section_key: str | None = None,
 ) -> StorefrontPreflightAuditOut:
-    """Ejecuta la auditoría previa de publicación validando los 9 requisitos y calculando diffs."""
+    """Ejecuta la auditoría previa de publicación validando los 10 requisitos y calculando diffs."""
     rows = await fetch_all(
         conn,
         """SELECT section_key, draft_payload, published_payload, has_pending_draft, revision_id
@@ -425,7 +444,7 @@ async def audit_storefront_preflight(
             )
         )
 
-    # 2. Checklist de integridad de las 9 secciones
+    # 2. Checklist de integridad de las 10 secciones
     # R1: Branding
     brand_draft = by_key.get("branding", {}).get("draft", {})
     brand_passed = True
@@ -605,6 +624,28 @@ async def audit_storefront_preflight(
             description="Encabezado de conversión, destino comercial y formulario de captura rápida de interesados.",
             passed=cta_passed,
             error_message=cta_err,
+        )
+    )
+
+    # R10: Metadatos para Buscadores (SEO)
+    seo_draft = by_key.get("seo", {}).get("draft", {})
+    seo_passed = True
+    seo_err = None
+    try:
+        StorefrontSeoSettingsIn.model_validate(seo_draft)
+    except ValidationError:
+        seo_passed = False
+        seo_err = (
+            "Título SEO (1–100 car.) y Descripción SEO (1–220 car.) deben estar completos y sin saltos de línea."
+        )
+    checklist.append(
+        PreflightCheckItem(
+            section_key="seo",
+            rule_id="CHK-SEO-10",
+            title="Metadatos para Buscadores (SEO)",
+            description="Título SEO (máx. 100 car.) y descripción SEO (máx. 220 car.) completos y sin saltos de línea para buscadores y redes sociales.",
+            passed=seo_passed,
+            error_message=seo_err,
         )
     )
 

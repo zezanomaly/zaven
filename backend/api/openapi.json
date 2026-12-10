@@ -5532,6 +5532,11 @@
             "title": "How It Works",
             "type": "object"
           },
+          "seo": {
+            "additionalProperties": true,
+            "title": "Seo",
+            "type": "object"
+          },
           "social_proof": {
             "additionalProperties": true,
             "title": "Social Proof",
@@ -5550,6 +5555,7 @@
         },
         "required": [
           "branding",
+          "seo",
           "hero",
           "tagline",
           "benefits",
@@ -6035,6 +6041,7 @@
               {
                 "enum": [
                   "branding",
+                  "seo",
                   "hero",
                   "tagline",
                   "benefits",
@@ -6410,6 +6417,7 @@
               {
                 "enum": [
                   "branding",
+                  "seo",
                   "hero",
                   "tagline",
                   "benefits",

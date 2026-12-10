@@ -11,6 +11,7 @@ async def test_public_storefront_contract_and_headers(client, seed):
     data = r.json()
     expected_sections = {
         "branding",
+        "seo",
         "hero",
         "tagline",
         "benefits",
@@ -50,6 +51,11 @@ async def test_public_storefront_sections_structure(client, seed):
         assert logo_key in branding
         assert "public_url" in branding[logo_key]
         assert "alt_text" in branding[logo_key]
+
+    # 1b. SEO
+    seo = data["seo"]
+    assert "title" in seo
+    assert "description" in seo
 
     # 2. Hero
     hero = data["hero"]

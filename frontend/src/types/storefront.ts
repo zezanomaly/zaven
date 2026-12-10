@@ -157,6 +157,7 @@ export interface UnsubscribeOut {
 
 export type StorefrontSectionKey =
   | 'branding'
+  | 'seo'
   | 'hero'
   | 'tagline'
   | 'benefits'
@@ -165,6 +166,11 @@ export type StorefrontSectionKey =
   | 'social_proof'
   | 'faq'
   | 'final_cta';
+
+export interface SeoSectionPayload {
+  title: string;
+  description: string;
+}
 
 export interface LogoRef {
   media_asset_id?: number | null;
@@ -345,6 +351,7 @@ export interface StorefrontSectionSettings<T = unknown> {
 
 export interface PublicStorefrontContent {
   branding: BrandingSectionPayload;
+  seo: SeoSectionPayload;
   hero: HeroSectionPayload;
   tagline: TaglineSectionPayload;
   benefits: BenefitsSectionPayload;

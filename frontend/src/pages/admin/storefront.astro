@@ -33,12 +33,17 @@ import ModalDialog from '../../components/ModalDialog.astro';
       <span id="storefront-error-message">Ocurrió un error al procesar la solicitud.</span>
     </AdminAlert>
 
-    <!-- Barra de navegación por pestañas (8 secciones + Identidad de Marca) -->
+    <!-- Barra de navegación por pestañas (9 secciones + Identidad de Marca) -->
     <nav class="storefront-tabs-nav" aria-label="Secciones del Storefront">
       <ul class="tabs-list" role="tablist">
         <li role="presentation">
           <button type="button" role="tab" class="tab-btn active" data-storefront-tab="branding" id="tab-branding" aria-controls="panel-branding" aria-selected="true">
             Identidad y Logotipos
+          </button>
+        </li>
+        <li role="presentation">
+          <button type="button" role="tab" class="tab-btn" data-storefront-tab="seo" id="tab-seo" aria-controls="panel-seo" aria-selected="false">
+            Metadatos SEO
           </button>
         </li>
         <li role="presentation">
@@ -96,6 +101,13 @@ import ModalDialog from '../../components/ModalDialog.astro';
       <section id="panel-branding" data-section-panel="branding" role="tabpanel" aria-labelledby="tab-branding" class="section-panel">
         <AdminCard title="LOGOTIPOS INSTITUCIONALES" subtitle="Configura de forma independiente las variantes Dark (superficies oscuras) y Light (superficies claras) para Header, Header flotante y Footer.">
           <div id="branding-editor-container" class="branding-grid"></div>
+        </AdminCard>
+      </section>
+
+      <!-- 1b. Panel Metadatos para Buscadores (SEO) -->
+      <section id="panel-seo" data-section-panel="seo" role="tabpanel" aria-labelledby="tab-seo" class="section-panel hidden">
+        <AdminCard title="METADATOS PARA BUSCADORES (SEO)" subtitle="Configura el título SEO y la descripción SEO de la portada principal (/) para buscadores, OpenGraph y tarjetas en redes sociales.">
+          <div id="seo-editor-container" class="form-grid"></div>
         </AdminCard>
       </section>
 
@@ -182,7 +194,7 @@ import ModalDialog from '../../components/ModalDialog.astro';
         <div class="audit-status-badge-container">
           <span id="audit-status-badge" class="badge">Evaluando requisitos...</span>
         </div>
-        <span id="audit-progress-counter" class="audit-counter">0 / 9 Requisitos Cumplidos</span>
+        <span id="audit-progress-counter" class="audit-counter">0 / 10 Requisitos Cumplidos</span>
       </div>
 
       <div id="audit-error-banner" class="banner banner-error hidden" role="alert" style="margin-bottom: 1rem; padding: 0.75rem 1rem; border-radius: 6px; background-color: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5;">
@@ -414,6 +426,86 @@ import ModalDialog from '../../components/ModalDialog.astro';
     font-size: 0.7rem;
     font-weight: 600;
     margin-left: 0.5rem;
+  }
+
+  /* Bloque Metadatos para Buscadores (SEO) coherente con /admin/pages */
+  :global(.storefront-seo-fieldset) {
+    border: 1px solid var(--color-border-subtle, var(--color-border));
+    border-radius: var(--radius-md, 8px);
+    padding: 1.25rem;
+    background-color: var(--color-surface-sunken, rgba(255, 255, 255, 0.02));
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    margin: 0;
+  }
+
+  :global(.storefront-seo-fieldset-header) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--color-border-divider, var(--color-border));
+    padding-bottom: 0.65rem;
+  }
+
+  :global(.storefront-seo-fieldset-title) {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-primary);
+  }
+
+  :global(.storefront-seo-row-2) {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  @media (min-width: 768px) {
+    :global(.storefront-seo-row-2) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  :global(.storefront-seo-fieldset .field-group) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  :global(.storefront-seo-fieldset .field-label-row) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  :global(.storefront-seo-fieldset .field-counter) {
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.storefront-seo-fieldset .field-counter.counter-warning) {
+    color: var(--color-warning, #f59e0b);
+    font-weight: 700;
+  }
+
+  :global(.storefront-seo-fieldset .field-counter.counter-over) {
+    color: var(--color-error, #ef4444);
+    font-weight: 800;
+  }
+
+  :global(.storefront-seo-fieldset .field-helper) {
+    font-size: 0.78rem;
+    color: var(--color-text-secondary);
   }
 </style>
 

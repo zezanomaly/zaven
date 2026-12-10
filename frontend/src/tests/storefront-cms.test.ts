@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Pruebas unitarias para Storefront CMS y conmutación de logotipos.
  * Conforme a la Constitución ZAVEN (Principio II: TDD & Verificación Empírica).
@@ -41,9 +42,11 @@ import {
 } from '../scripts/storefront/state';
 import type {
   BrandingSectionPayload,
+  SeoSectionPayload,
   MediaRef,
 } from '../types/storefront';
-import { renderThemeBackgroundSelectors } from '../scripts/storefront/render';
+import { renderSeoEditor, renderThemeBackgroundSelectors } from '../scripts/storefront/render';
+import { attachSeoListeners } from '../scripts/storefront/init';
 
 describe('Storefront CMS & Branding Unit Tests', () => {
   beforeEach(() => {
@@ -56,13 +59,49 @@ describe('Storefront CMS & Branding Unit Tests', () => {
   });
 
   describe('DemoStorage Storefront Persistence', () => {
-    it('debe inicializar las 9 secciones institucionales con borrador igual a publicado', () => {
+    it('debe inicializar las 10 secciones institucionales con borrador igual a publicado', () => {
       const data = DemoStorage.getStorefrontSettings();
       expect(data.has_any_pending_draft).toBe(false);
-      expect(Object.keys(data.sections)).toHaveLength(9);
+      expect(Object.keys(data.sections)).toHaveLength(10);
       expect(data.sections.branding).toBeDefined();
+      expect(data.sections.seo).toBeDefined();
       expect(data.sections.hero).toBeDefined();
       expect(data.sections.branding.draft_payload).toEqual(data.sections.branding.published_payload);
+    });
+
+    it('debe rellenar la sección seo desde semillas si existe una sesión previa sin seo en sessionStorage', () => {
+      const current = DemoStorage.getStorefrontSettings();
+      const legacy = structuredClone(current) as any;
+      delete legacy.sections.seo;
+      sessionStorage.setItem('zaven:demo:storefront_settings', JSON.stringify(legacy));
+
+      const patched = DemoStorage.getStorefrontSettings();
+      expect(patched.sections.seo).toBeDefined();
+      expect((patched.sections.seo.published_payload as SeoSectionPayload).title.length).toBeGreaterThan(0);
+    });
+
+    it('debe soportar ciclo completo de borrador, publicación y descarte para seo en DemoStorage', () => {
+      const initial = DemoStorage.getStorefrontSettings();
+      const originalTitle = (initial.sections.seo.published_payload as SeoSectionPayload).title;
+
+      const saved = DemoStorage.saveStorefrontDraft('seo', {
+        title: 'ZAVEN · Nueva Colección SEO',
+        description: 'Descripción optimizada para buscadores.',
+      });
+      expect(saved.has_pending_draft).toBe(true);
+      expect(DemoStorage.getStorefrontContent().seo.title).toBe(originalTitle);
+
+      const published = DemoStorage.publishStorefront('seo');
+      expect(published.sections.seo.has_pending_draft).toBe(false);
+      expect(DemoStorage.getStorefrontContent().seo.title).toBe('ZAVEN · Nueva Colección SEO');
+
+      DemoStorage.saveStorefrontDraft('seo', {
+        title: 'Cambio Descartable SEO',
+        description: 'Desc descartable',
+      });
+      const discarded = DemoStorage.discardStorefrontDraft('seo');
+      expect(discarded.sections.seo.has_pending_draft).toBe(false);
+      expect((discarded.sections.seo.draft_payload as SeoSectionPayload).title).toBe('ZAVEN · Nueva Colección SEO');
     });
 
     it('debe guardar un borrador de branding y marcar has_pending_draft en true', () => {
@@ -360,11 +399,11 @@ describe('Storefront CMS & Branding Unit Tests', () => {
   });
 
   describe('Pre-Publication Audit & Integrity Gate', () => {
-    it('debe evaluar los 9 requisitos de publicación y diffs antes de permitir publicar', () => {
+    it('debe evaluar los 10 requisitos de publicación y diffs antes de permitir publicar', () => {
       const preflight = DemoStorage.getStorefrontPreflight(null);
-      expect(preflight.total_requirements).toBe(9);
-      expect(preflight.checklist).toHaveLength(9);
-      expect(preflight.diffs).toHaveLength(9);
+      expect(preflight.total_requirements).toBe(10);
+      expect(preflight.checklist).toHaveLength(10);
+      expect(preflight.diffs).toHaveLength(10);
       // Con datos limpios sin cambios, can_publish debe ser false (sin cambios pendientes)
       expect(preflight.sections_with_changes).toHaveLength(0);
       expect(preflight.can_publish).toBe(false);
@@ -379,11 +418,31 @@ describe('Storefront CMS & Branding Unit Tests', () => {
       const auditWithChanges = DemoStorage.getStorefrontPreflight(null);
       expect(auditWithChanges.sections_with_changes).toContain('hero');
       expect(auditWithChanges.can_publish).toBe(true);
-      expect(auditWithChanges.passed_requirements).toBe(9);
+      expect(auditWithChanges.passed_requirements).toBe(10);
 
       const heroDiff = auditWithChanges.diffs.find(d => d.section_key === 'hero');
       expect(heroDiff?.has_changes).toBe(true);
       expect(heroDiff?.changed_fields).toContain('title');
+    });
+
+    it('debe validar CHK-SEO-10 en preflight (aprueba válido y bloquea vacío o con saltos de línea)', () => {
+      DemoStorage.saveStorefrontDraft('seo', {
+        title: 'Título SEO Válido',
+        description: 'Descripción SEO válida para motores de búsqueda.',
+      });
+      const validAudit = DemoStorage.getStorefrontPreflight('seo');
+      expect(validAudit.can_publish).toBe(true);
+      expect(validAudit.checklist[0].rule_id).toBe('CHK-SEO-10');
+      expect(validAudit.checklist[0].passed).toBe(true);
+
+      DemoStorage.saveStorefrontDraft('seo', {
+        title: 'Título con\nsalto',
+        description: '',
+      });
+      const invalidAudit = DemoStorage.getStorefrontPreflight('seo');
+      expect(invalidAudit.can_publish).toBe(false);
+      expect(invalidAudit.checklist[0].passed).toBe(false);
+      expect(invalidAudit.checklist[0].error_message).toBeTruthy();
     });
 
     it('debe bloquear la publicación si un requisito obligatorio falla en borrador', () => {
@@ -451,6 +510,44 @@ describe('Storefront CMS & Branding Unit Tests', () => {
         expect(output).toContain(`id="btn-clear-${mod}-bg-light"`);
         expect(output).toContain(`id="btn-clear-${mod}-bg-dark"`);
       }
+    });
+  });
+
+  describe('Editor de Metadatos para Buscadores (SEO) en Storefront', () => {
+    it('renderiza el fieldset Metadatos para Buscadores (SEO) y actualiza contadores ≥90% y workingDraft', () => {
+      document.body.innerHTML = '<div id="seo-editor-container"></div>';
+      const initial = DemoStorage.getStorefrontSettings();
+      setStorefrontSettings(initial);
+      setActiveSection('seo');
+
+      renderSeoEditor();
+      attachSeoListeners();
+
+      const container = document.getElementById('seo-editor-container')!;
+      expect(container.innerHTML).toContain('Metadatos para Buscadores (SEO)');
+
+      const titleInput = document.getElementById('storefront-seo-title') as HTMLInputElement;
+      const descInput = document.getElementById('storefront-seo-desc') as HTMLInputElement;
+      expect(titleInput).not.toBeNull();
+      expect(descInput).not.toBeNull();
+
+      // Alerta preventiva ≥90% en título (92/100)
+      titleInput.value = 'A'.repeat(92);
+      titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+
+      const titleCounter = titleInput.closest('.field-group')?.querySelector('[data-char-counter]');
+      expect(titleCounter?.textContent).toContain('92 / 100');
+      expect(titleCounter?.textContent).toContain('≥90%');
+      expect(titleCounter?.classList.contains('counter-warning')).toBe(true);
+
+      // Actualización de descripción
+      descInput.value = 'Nueva meta descripción SEO para portada';
+      descInput.dispatchEvent(new Event('input', { bubbles: true }));
+
+      const working = getWorkingDraft<SeoSectionPayload>('seo');
+      expect(working?.title).toBe('A'.repeat(92));
+      expect(working?.description).toBe('Nueva meta descripción SEO para portada');
+      expect(storefrontStore.getState().isDirty.seo).toBe(true);
     });
   });
 });

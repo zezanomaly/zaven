@@ -11,6 +11,7 @@ import { DemoStorage } from './demo-storage';
 import { appendMediaAssetVersion, sanitizeBrandingUrl } from './branding-logo';
 import type {
   BrandingSectionPayload,
+  SeoSectionPayload,
   HeroSectionPayload,
   TaglineSectionPayload,
   BenefitsSectionPayload,
@@ -463,6 +464,52 @@ export function applyBrandingContent(
       resolveBrandingUrl(branding.footer_logo_light),
       resolveMediaAlt(branding.footer_logo_light)
     );
+  }
+}
+
+/**
+ * 1b. Hidrata los Metadatos para Buscadores (SEO) exclusivamente en la portada (scope: 'full').
+ */
+export function applySeoContent(
+  seo: SeoSectionPayload | null | undefined,
+  doc: Document = document
+): void {
+  if (!seo) return;
+
+  const cleanTitle = typeof seo.title === 'string' ? seo.title.trim() : '';
+  const cleanDesc = typeof seo.description === 'string' ? seo.description.trim() : '';
+
+  if (cleanTitle) {
+    doc.title = `${cleanTitle} · ZAVEN`;
+    const ogTitle = doc.querySelector<HTMLMetaElement>('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', cleanTitle);
+    const twTitle = doc.querySelector<HTMLMetaElement>('meta[name="twitter:title"]');
+    if (twTitle) twTitle.setAttribute('content', cleanTitle);
+  }
+
+  if (cleanDesc) {
+    const metaDesc = doc.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute('content', cleanDesc);
+    const ogDesc = doc.querySelector<HTMLMetaElement>('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute('content', cleanDesc);
+    const twDesc = doc.querySelector<HTMLMetaElement>('meta[name="twitter:description"]');
+    if (twDesc) twDesc.setAttribute('content', cleanDesc);
+
+    const ldScripts = doc.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]');
+    ldScripts.forEach((script) => {
+      try {
+        const data = JSON.parse(script.textContent || '{}');
+        if (Array.isArray(data['@graph'])) {
+          const websiteNode = data['@graph'].find((n: any) => n && n['@type'] === 'WebSite');
+          if (websiteNode) {
+            websiteNode.description = cleanDesc;
+            script.textContent = JSON.stringify(data);
+          }
+        }
+      } catch {
+        // Ignorar JSON-LD no parseable
+      }
+    });
   }
 }
 
@@ -1061,6 +1108,7 @@ export function applyStorefrontContent(
   if (!content) return;
 
   applyBrandingContent(content.branding, doc);
+  applySeoContent(content.seo, doc);
   applyHeroContent(content.hero, doc);
   applyTaglineContent(content.tagline, doc);
   applyBenefitsContent(content.benefits, doc);

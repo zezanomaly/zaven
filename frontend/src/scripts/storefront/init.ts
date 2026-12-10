@@ -10,13 +10,14 @@ import {
   getDirtySectionKeys,
   storefrontStore,
 } from './state';
-import { renderStorefrontModule, updateStatusBadges } from './render';
+import { renderStorefrontModule, updateSeoFieldCounter, updateStatusBadges } from './render';
 import { api } from '../../lib/api';
 import { showToast } from '../../lib/toast';
 import { notifyStorefrontPublished } from '../../lib/storefront-hydrator';
 import type {
   StorefrontSectionKey,
   BrandingSectionPayload,
+  SeoSectionPayload,
   HeroSectionPayload,
   TaglineSectionPayload,
   BenefitsSectionPayload,
@@ -131,6 +132,31 @@ export function attachBrandingUploadListeners(): void {
         });
       };
     }
+  }
+}
+
+export function attachSeoListeners(): void {
+  const titleInput = document.getElementById('storefront-seo-title') as HTMLInputElement | null;
+  const descInput = document.getElementById('storefront-seo-desc') as HTMLInputElement | null;
+
+  if (titleInput) {
+    titleInput.oninput = () => {
+      updateWorkingDraft<SeoSectionPayload>('seo', prev => {
+        prev.title = titleInput.value;
+        return prev;
+      });
+      updateSeoFieldCounter(titleInput);
+    };
+  }
+
+  if (descInput) {
+    descInput.oninput = () => {
+      updateWorkingDraft<SeoSectionPayload>('seo', prev => {
+        prev.description = descInput.value;
+        return prev;
+      });
+      updateSeoFieldCounter(descInput);
+    };
   }
 }
 
@@ -1385,6 +1411,9 @@ export function attachActiveSectionListeners(key: StorefrontSectionKey): void {
   switch (key) {
     case 'branding':
       attachBrandingUploadListeners();
+      break;
+    case 'seo':
+      attachSeoListeners();
       break;
     case 'hero':
       attachHeroListeners();

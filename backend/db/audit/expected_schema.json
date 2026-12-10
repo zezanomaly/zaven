@@ -4694,7 +4694,7 @@
           "type": "c"
         },
         {
-          "definition": "CHECK ((section_key = ANY (ARRAY['branding'::text, 'hero'::text, 'tagline'::text, 'benefits'::text, 'how_it_works'::text, 'drop_gallery'::text, 'social_proof'::text, 'faq'::text, 'final_cta'::text])))",
+          "definition": "CHECK ((section_key = ANY (ARRAY['branding'::text, 'seo'::text, 'hero'::text, 'tagline'::text, 'benefits'::text, 'how_it_works'::text, 'drop_gallery'::text, 'social_proof'::text, 'faq'::text, 'final_cta'::text])))",
           "name": "ck_storefront_settings_valid_section_key",
           "type": "c"
         },
@@ -5379,8 +5379,8 @@
           "type": "text"
         }
       ],
-      "comment": "Colecciones publicadas. launch_phase=upcoming => solo teaser (sus piezas no aparecen en v_public_products).",
-      "definition": " SELECT c.id AS collection_id, c.slug, c.name, c.description, c.launch_at, CASE WHEN (c.launch_at <= now()) THEN 'live'::text ELSE 'upcoming'::text END AS launch_phase, cm.storage_key AS cover_storage_key, cm.alt_text AS cover_alt_text, mm.storage_key AS cover_mobile_storage_key, mm.alt_text AS cover_mobile_alt_text FROM ((zaven.collections c LEFT JOIN zaven.media_assets cm ON ((cm.id = c.cover_media_id))) LEFT JOIN zaven.media_assets mm ON ((mm.id = c.cover_mobile_media_id))) WHERE (c.status = 'published'::text);",
+      "comment": "Colecciones publicadas. launch_phase=upcoming => solo teaser (sus piezas no aparecen en v_public_products); si cover_media_id es NULL usa la portada de su primera pieza publicada.",
+      "definition": " SELECT c.id AS collection_id, c.slug, c.name, c.description, c.launch_at, CASE WHEN (c.launch_at <= now()) THEN 'live'::text ELSE 'upcoming'::text END AS launch_phase, COALESCE(cm.storage_key, pm_fallback.storage_key) AS cover_storage_key, COALESCE(cm.alt_text, pm_fallback.alt_text) AS cover_alt_text, mm.storage_key AS cover_mobile_storage_key, mm.alt_text AS cover_mobile_alt_text FROM (((zaven.collections c LEFT JOIN zaven.media_assets cm ON ((cm.id = c.cover_media_id))) LEFT JOIN zaven.media_assets mm ON ((mm.id = c.cover_mobile_media_id))) LEFT JOIN LATERAL ( SELECT ma.storage_key, ma.alt_text FROM ((zaven.products p JOIN zaven.product_media pm ON ((pm.product_id = p.id))) JOIN zaven.media_assets ma ON ((ma.id = pm.media_asset_id))) WHERE ((p.collection_id = c.id) AND (p.status = 'published'::text)) ORDER BY p.sort_order, p.id, CASE WHEN (pm.role = 'cover'::text) THEN 0 ELSE 1 END, pm.color_id NULLS FIRST, pm.\"position\", pm.id LIMIT 1) pm_fallback ON ((c.cover_media_id IS NULL))) WHERE (c.status = 'published'::text);",
       "privileges": [
         {
           "grantee": "zaven_admin",

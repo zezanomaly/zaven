@@ -62,6 +62,11 @@ const faqItemsForSchema = storefrontContent?.faq?.items && storefrontContent.faq
       },
     ];
 
+const homeSeoTitle =
+  storefrontContent?.seo?.title?.trim() || INITIAL_STOREFRONT_CONTENT.seo.title;
+const homeSeoDescription =
+  storefrontContent?.seo?.description?.trim() || INITIAL_STOREFRONT_CONTENT.seo.description;
+
 const homeSchema = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -70,7 +75,7 @@ const homeSchema = {
       '@id': 'https://zez-anomaly.com/#website',
       'url': 'https://zez-anomaly.com/',
       'name': 'ZAVEN',
-      'description': 'Moda urbana ilustrada y camisetas de autor confeccionadas éticamente en Colombia.',
+      'description': homeSeoDescription,
       'publisher': {
         '@type': 'Organization',
         'name': 'ZAVEN',
@@ -104,8 +109,8 @@ const heroDarkBg = (typeof storefrontContent?.hero?.background_image_dark === 's
 ---
 
 <PublicLayout
-  title="ZAVEN · Moda Urbana Ilustrada y Camisetas de Autor en Colombia"
-  description="Descubre el drop inaugural de ZAVEN: camisetas de autor con ilustraciones exclusivas en serigrafía, algodón de 240g y confección ética en Colombia. Tiraje limitado."
+  title={homeSeoTitle}
+  description={homeSeoDescription}
   ogType="website"
   schemaData={homeSchema}
   branding={storefrontContent.branding}

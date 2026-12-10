@@ -22,6 +22,7 @@ from app.schemas_admin import (
     LeadFormIn,
     HeroSettingsIn,
     DropGallerySettingsIn,
+    StorefrontSeoSettingsIn,
 )
 
 
@@ -298,5 +299,27 @@ def test_final_cta_lead_form_optional_button_text():
         },
     })
     assert custom.lead_form.button_text == "QUIERO ACCESO"
+
+
+def test_storefront_seo_settings_validation():
+    valid = StorefrontSeoSettingsIn.model_validate({
+        "title": "  ZEZ ANOMALY · Arte Textil en Colombia  ",
+        "description": "  Camisetas de autor en algodón 240g confeccionadas en Colombia.  ",
+    })
+    assert valid.title == "ZEZ ANOMALY · Arte Textil en Colombia"
+    assert valid.description == "Camisetas de autor en algodón 240g confeccionadas en Colombia."
+
+    # Vacío o excediendo límites
+    for bad in (
+        {"title": "", "description": "Descripción válida"},
+        {"title": "Título válido", "description": ""},
+        {"title": "a" * 101, "description": "Descripción válida"},
+        {"title": "Título válido", "description": "b" * 221},
+        {"title": "Línea 1\nLínea 2", "description": "Descripción válida"},
+        {"title": "Título válido", "description": "Desc\r\ncon salto"},
+        {"title": "Título", "description": "Desc", "extra": "prohibido"},
+    ):
+        with pytest.raises(ValidationError):
+            StorefrontSeoSettingsIn.model_validate(bad)
 
 

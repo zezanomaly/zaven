@@ -45,6 +45,10 @@ const LIVE_ZEZ_PAYLOAD: PublicStorefrontContent = {
       alt_text: 'ZEZ Footer Light',
     },
   },
+  seo: {
+    title: 'ZEZ ANOMALY · Streetwear Gráfico de Autor en Colombia',
+    description: 'Ediciones limitadas en algodón 240g con ilustraciones originales de autor y confección ética en Colombia.',
+  },
   hero: {
     badge: 'Drop 02 · ZEZ Anomaly',
     title: 'ARTE QUE SE VISTE. IDENTIDAD QUE NO SE IMITA.',
@@ -208,11 +212,17 @@ const LIVE_ZEZ_PAYLOAD: PublicStorefrontContent = {
 };
 
 function mountFullStorefrontDom(): void {
+  document.title = 'Título Inicial · ZAVEN';
   document.head.innerHTML = `
+    <meta name="description" content="Descripción inicial" />
+    <meta property="og:title" content="Título Inicial" />
+    <meta property="og:description" content="Descripción inicial" />
+    <meta name="twitter:title" content="Título Inicial" />
+    <meta name="twitter:description" content="Descripción inicial" />
     <script type="application/ld+json">${JSON.stringify({
       '@context': 'https://schema.org',
       '@graph': [
-        { '@type': 'WebSite', '@id': 'https://zez-anomaly.com/#website', name: 'ZAVEN' },
+        { '@type': 'WebSite', '@id': 'https://zez-anomaly.com/#website', name: 'ZAVEN', description: 'Descripción inicial' },
         {
           '@type': 'FAQPage',
           '@id': 'https://zez-anomaly.com/#faq',
@@ -665,5 +675,44 @@ describe('Storefront Live Hydration Engine (Todas las 9 secciones del Admin CMS)
     expect(indexAstro).toContain('storefront-hydrator');
     expect(engineTs).toContain('tagActionText');
     expect(STOREFRONT_PUBLISHED_SIGNAL_KEY).toBe('zaven:storefront:published_at');
+  });
+
+  it('13. Hidrata los Metadatos SEO (title, meta description, OpenGraph, Twitter y JSON-LD WebSite) solo en scope full y no en scope branding', async () => {
+    applyStorefrontContent(LIVE_ZEZ_PAYLOAD, document);
+
+    expect(document.title).toBe('ZEZ ANOMALY · Streetwear Gráfico de Autor en Colombia · ZAVEN');
+    expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+      LIVE_ZEZ_PAYLOAD.seo.description
+    );
+    expect(document.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(
+      LIVE_ZEZ_PAYLOAD.seo.title
+    );
+    expect(document.querySelector('meta[property="og:description"]')?.getAttribute('content')).toBe(
+      LIVE_ZEZ_PAYLOAD.seo.description
+    );
+    expect(document.querySelector('meta[name="twitter:title"]')?.getAttribute('content')).toBe(
+      LIVE_ZEZ_PAYLOAD.seo.title
+    );
+    expect(document.querySelector('meta[name="twitter:description"]')?.getAttribute('content')).toBe(
+      LIVE_ZEZ_PAYLOAD.seo.description
+    );
+
+    const ldScript = document.querySelector('script[type="application/ld+json"]');
+    const parsed = JSON.parse(ldScript?.textContent || '{}');
+    const websiteNode = parsed['@graph'].find((n: any) => n['@type'] === 'WebSite');
+    expect(websiteNode.description).toBe(LIVE_ZEZ_PAYLOAD.seo.description);
+
+    // En scope: 'branding' (páginas secundarias), NO debe sobrescribir document.title ni meta description
+    resetHydrationCache();
+    document.title = 'Nosotros · ZAVEN';
+    document.querySelector('meta[name="description"]')?.setAttribute('content', 'SEO propio de Nosotros');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => LIVE_ZEZ_PAYLOAD,
+    }));
+
+    await hydrateStorefront({ scope: 'branding', force: true });
+    expect(document.title).toBe('Nosotros · ZAVEN');
+    expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe('SEO propio de Nosotros');
   });
 });
